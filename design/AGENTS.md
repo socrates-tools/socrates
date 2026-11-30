@@ -40,7 +40,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - A ticket names its blockers and its wave is derived from them, per ADR 44, and status is kept in the main ticket and nowhere else.
 - A ticket names under Left to other tickets each ticket whose work it could be mistaken for doing, and leaves the section out where there is none.
 - A change that fits one fresh context is one ticket, and a blocker is named only where its ticket cannot start without it.
-- Every ticket names the spec's user stories it delivers, the page names any story no card delivers, and a ticket that needs a person says what for.
+- Every ticket names the spec's user stories it delivers, a story no ticket delivers gets a ticket before the page is served, per ADR 99, and a ticket that needs a person says what for.
 - Every acceptance criterion names what would show it false and is false where its ticket starts.
 - Every card carries as markdown evidence the whole file its ticket would be written as, and each ticket is written as exactly the evidence its card carried in the round that came back all kept, so a person approves the acceptance criteria, stories and blockers that are written rather than a summary of them.
 - The breakdown is driven end to end through the real binary: every card arrives with *keep it* chosen, and a card answered in the person's own words reaches the session through `socrates agora poll`. What the binary cannot drive is the tickets themselves, which are the session's to write.

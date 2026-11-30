@@ -217,13 +217,12 @@ func TestABlockerIsNamedOnlyWhereTheTicketCannotStartWithoutIt(t *testing.T) {
 	)
 }
 
-func TestTheBreakdownAsksAboutGranularityAndBlockersAndNamesAStoryNoCardDelivers(t *testing.T) {
+func TestTheBreakdownAsksAboutGranularityAndBlockersAndLeavesNoStoryUndeliveredBeforeServing(t *testing.T) {
 	ticketsSaysEach(t, breakdownHeading, "a cut could be too fine, gated by blockers that do not gate, or leave a story out",
 		"whether it is cut too coarse or too fine",
 		"whether every blocker gates the ticket it blocks",
 		"the person reads its acceptance criteria, its stories and its blockers",
-		"names every user story no ticket delivers",
-		"card of its own offering no options",
+		"Before serving, cut a ticket for any user story in the spec that no ticket delivers",
 	)
 }
 

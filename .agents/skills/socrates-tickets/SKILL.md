@@ -87,7 +87,7 @@ A merge, a split or a different blocker is asked for in the words field of the c
 A breakdown answer runs nothing, so no option carries a command, and no card states a severity.
 
 The preamble asks in one sentence whether it is cut too coarse or too fine and whether every blocker gates the ticket it blocks.
-A card of its own offering no options names every user story no ticket delivers.
+Before serving, cut a ticket for any user story in the spec that no ticket delivers.
 
 Mint the session once, with the first `socrates agora serve`, so the person is given one address.
 Keep that session: serve every revision to the page the person already has with `socrates agora serve --session <session>`.
