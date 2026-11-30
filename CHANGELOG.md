@@ -8,6 +8,34 @@ While the major version is `0`, a minor release may change the surface half in w
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
+### Added
+
+- **The design and review pages show what they used to describe.**
+  A question or finding about a screen now shows the screen as it is today beside a mockup of each option, a workflow or an architecture carries a diagram, options that differ in several ways carry a table, and numbers carry a table or a chart.
+  Cards with a picture keep their own words to a few sentences, and every drawing is checked in a browser before the page is served.
+- **Markdown evidence on a card is drawn as formatted text,** tables included, rather than as its source.
+- **socrates-refactor runs an architecture review of a codebase on a page** and lets you pick which improvement to take forward.
+  It installs the skills it builds on where they are missing.
+
+### Changed
+
+- **A page's preamble is one sentence of at most 200 characters, and agora refuses a longer one** before anything is served.
+  A script that writes a longer preamble has to shorten it.
+- **The agora page is drawn in the browser** from the document it fetches, so it needs JavaScript, and says so where it is off.
+- **A design or tickets page is handed over as its address alone,** rather than with a summary of what is on it.
+- **socrates-tickets cuts a ticket for a user story no ticket delivers** before serving the breakdown, rather than asking you about it on the page.
+- **The design, implement and review skills lean on fresh subagents,** weigh the trade-offs of each seam, and prove a test fails before it passes.
+  Run `socrates skill` again to install the updated skills.
+
+### Fixed
+
+- **Cancelling a review can no longer be undone by a save that raced it.**
+- **Following a review no longer misses events** when its log is rotated mid-read.
+- **A diff with a hunk that misstates its line counts is drawn correctly,** including the files after it and lines that look like file headers.
+- **A page no longer jumps back to an older revision** when a slow answer arrives after a newer one.
+
 ## [0.11.0] - 2026-11-05
 
 ### Fixed
@@ -373,7 +401,8 @@ The first release anybody other than its author can install.
 - socrates reviews.
   It does not commit, push, open a pull request, or run your project's tests, so `clean` means an independent reviewer found nothing blocking rather than that your suite is green.
 
-[Unreleased]: https://github.com/socrates-tools/socrates/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/socrates-tools/socrates/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.12.0
 [0.11.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.11.0
 [0.10.1]: https://github.com/socrates-tools/socrates/releases/tag/v0.10.1
 [0.9.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.9.0
