@@ -59,17 +59,24 @@ func TestTheSessionIsMintedOnceAndKeptForTheWholeDesign(t *testing.T) {
 	}
 }
 
-func TestTheSkillSaysWhenAnIllustrationEarnsItsPlace(t *testing.T) {
-	page := sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading)
+func TestEveryRenderingTellsTheSessionToShowRatherThanTellOnce(t *testing.T) {
+	// scenario: A design question about a screen shows it rather than describing it
+	rule := strings.ReplaceAll(skillkit.ShowRatherThanTell, skillkit.InlineCodeMarker, skillkit.CodeMarker)
 
-	for _, said := range []string{
-		"A decision may also carry one illustration, an HTML file you write and name by path",
-		"Draw one where the choice is a shape",
-		"Skip it where the choice is a name, a threshold or a policy",
-		"An illustration that only repeats what the words already said costs the person attention and costs the skill its ceiling for nothing",
-	} {
-		if !strings.Contains(page, said) {
-			t.Errorf("the page section does not say %q, so a session has no rule for when an illustration earns its place:\n%s", said, page)
+	for _, host := range skillkit.Hosts() {
+		document := skill.Document(host)
+		page := sectionOf(t, document, pageHeading)
+
+		if counted := strings.Count(document, rule); counted != 1 {
+			t.Errorf("the %s rendering states the rule to show rather than tell %d times, want once in the page section", host.Flag, counted)
+		}
+		if !strings.Contains(page, rule) {
+			t.Errorf("the %s page section does not carry the rule to show rather than tell, so a round goes out as a wall of text", host.Flag)
+		}
+		for _, retired := range []string{"Draw one where the choice is a shape", "Skip it where the choice is a name", "costs the skill its ceiling"} {
+			if strings.Contains(document, retired) {
+				t.Errorf("the %s rendering still says %q, which tells a session to describe what it could show", host.Flag, retired)
+			}
 		}
 	}
 }

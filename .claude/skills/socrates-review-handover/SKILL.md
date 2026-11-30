@@ -88,8 +88,7 @@ Hold the page to this:
   A sentence they could not act on without opening the code is not plain English.
 - Say which option you would take, where you would take one, by marking that option and no other.
 - Where a finding is purely technical, show a small example of it going wrong.
-- Where what a finding costs is what a person sees, show them it rather than describing it.
-- Draw a diagram only where a workflow is what makes a finding hard to follow, and not otherwise.
+- Show what words would make a person picture, by the rule beside the illustration below.
 - Keep the preamble to one sentence of at most 200 characters, or nothing.
 - Spend tokens as though they were the person's.
 
@@ -107,9 +106,22 @@ A reference outside the file's folder, a missing file, a type not served or a to
 A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
 To look like the page, load /assets/tokens.css as a stylesheet.
 
-A finding decided by looking carries a before and after drawing: capture the screen before the change and after it with whatever browser you have, save the screenshots beside the HTML file, and lay the two side by side in it.
-Where you have no browser, say what changed in words.
-socrates review captures nothing itself.
+Show what words would make a person picture, rather than describing it.
+A card that would have the person build a picture in their head carries the picture instead, and these four always do:
+
+- A question or finding about what a person sees in a UI carries an illustration with the UI as it is today beside a mockup of each option, each under the label its option carries.
+  Capture today's UI as a screenshot of the running product with whatever browser you have.
+  Where you cannot reach it, draw it from the source and label it drawn, not captured, and where the screen does not exist yet, say so in its place.
+- A flow, an architecture, a sequence, a state machine, data moving or what depends on what carries a diagram in an illustration, drawn as SVG or with Mermaid loaded from cdn.jsdelivr.net.
+- Options that differ in more than one way carry a table, one row per option, as an evidence block whose `language` is `markdown`.
+- Numbers to compare, such as sizes, timings, thresholds or counts, carry a table or a chart.
+
+A card carrying a picture keeps its own words to at most three short sentences besides its options: what is at stake and the option you recommend.
+Open every illustration you wrote in a browser before you serve the page, and fix one that is blank, broken or overflows.
+Draw nothing that only repeats the words, and no picture for a choice that is a name or a single word.
+
+For a finding about a screen, the UI as it is today is the base of the change, laid beside what the change draws and a mockup of each fix the finding offers.
+Save the screenshots beside the HTML file, because socrates review captures nothing itself.
 
 Give every finding in the round a card of its own.
 Shorten no finding, reduce none of them to a list, and omit none.

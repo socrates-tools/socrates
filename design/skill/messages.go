@@ -1,5 +1,7 @@
 package skill
 
+import "github.com/socrates-tools/socrates/internal/skill"
+
 const (
 	description = "Interview a person over a page rather than a scrollback, and leave a spec and its decisions behind. Use when a change needs a spec before it has code."
 
@@ -90,10 +92,9 @@ A reference outside the file's folder, a missing file, a type not served or a to
 A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
 To look like the page, load /assets/tokens.css as a stylesheet.
 
-Draw one where the choice is a shape: a layout, an arrangement of panels, a screen recognised by its structure.
-Skip it where the choice is a name, a threshold or a policy, anything a sentence already carries in full.
 An illustration never draws code on its own: it may still show code inside a drawn screen or layout.
-An illustration that only repeats what the words already said costs the person attention and costs the skill its ceiling for nothing.
+
+` + skill.ShowRatherThanTell + `
 
 The person answers on the page.
 |socrates agora poll --session <session>| hands back what they chose and anything they wrote, in their own words.

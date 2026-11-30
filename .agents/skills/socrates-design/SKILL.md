@@ -83,10 +83,21 @@ A reference outside the file's folder, a missing file, a type not served or a to
 A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
 To look like the page, load /assets/tokens.css as a stylesheet.
 
-Draw one where the choice is a shape: a layout, an arrangement of panels, a screen recognised by its structure.
-Skip it where the choice is a name, a threshold or a policy, anything a sentence already carries in full.
 An illustration never draws code on its own: it may still show code inside a drawn screen or layout.
-An illustration that only repeats what the words already said costs the person attention and costs the skill its ceiling for nothing.
+
+Show what words would make a person picture, rather than describing it.
+A card that would have the person build a picture in their head carries the picture instead, and these four always do:
+
+- A question or finding about what a person sees in a UI carries an illustration with the UI as it is today beside a mockup of each option, each under the label its option carries.
+  Capture today's UI as a screenshot of the running product with whatever browser you have.
+  Where you cannot reach it, draw it from the source and label it drawn, not captured, and where the screen does not exist yet, say so in its place.
+- A flow, an architecture, a sequence, a state machine, data moving or what depends on what carries a diagram in an illustration, drawn as SVG or with Mermaid loaded from cdn.jsdelivr.net.
+- Options that differ in more than one way carry a table, one row per option, as an evidence block whose `language` is `markdown`.
+- Numbers to compare, such as sizes, timings, thresholds or counts, carry a table or a chart.
+
+A card carrying a picture keeps its own words to at most three short sentences besides its options: what is at stake and the option you recommend.
+Open every illustration you wrote in a browser before you serve the page, and fix one that is blank, broken or overflows.
+Draw nothing that only repeats the words, and no picture for a choice that is a name or a single word.
 
 The person answers on the page.
 `socrates agora poll --session <session>` hands back what they chose and anything they wrote, in their own words.

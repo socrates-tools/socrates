@@ -8,46 +8,47 @@ import (
 	"github.com/socrates-tools/socrates/review/skill"
 )
 
-const (
-	showing = "what a person sees"
-	drawing = "diagram"
-)
+func TestEveryRenderingTellsTheSessionToShowRatherThanTellOnceBesideTheIllustration(t *testing.T) {
+	// scenario: A finding about a screen shows it rather than describing it
+	rule := strings.ReplaceAll(skillkit.ShowRatherThanTell, skillkit.InlineCodeMarker, skillkit.CodeMarker)
 
-func barLine(t *testing.T, naming string) string {
-	t.Helper()
+	for _, host := range skillkit.Hosts() {
+		for name, document := range map[string]string{
+			"review":   skill.Document(host),
+			"handover": skill.HandoverDocument(host),
+		} {
+			if counted := strings.Count(document, rule); counted != 1 {
+				t.Errorf("the %s rendering of the %s skill states the rule to show rather than tell %d times, want once", host.Flag, name, counted)
+			}
 
-	var found []string
-	for line := range strings.SplitSeq(skill.PageBar, "\n") {
-		if strings.HasPrefix(line, "- ") && strings.Contains(strings.ToLower(line), naming) {
-			found = append(found, strings.TrimSpace(line))
+			mechanism := strings.Index(document, "A decision may also carry one illustration")
+			ruled := strings.Index(document, rule)
+			rest := strings.Index(document, "Give every finding in the round a card of its own.")
+			if mechanism < 0 || ruled < mechanism || rest < ruled {
+				t.Errorf("the %s rendering of the %s skill does not state the rule between the illustration and the cards, so a session reads how to draw apart from when it must", host.Flag, name)
+			}
+
+			for _, retired := range []string{"Draw a diagram only where", "not otherwise", "show them it rather than describing it"} {
+				if strings.Contains(document, retired) {
+					t.Errorf("the %s rendering of the %s skill still says %q, which tells a session to describe what it could show", host.Flag, name, retired)
+				}
+			}
 		}
 	}
-
-	if len(found) != 1 {
-		t.Fatalf("the bar states %d lines about %q, want one: %v", len(found), naming, found)
-	}
-	return found[0]
 }
 
-func TestShowingAndDrawingAreSeparateLines(t *testing.T) {
-	document := skill.Document(skillkit.ClaudeCode)
-
-	shown := barLine(t, showing)
-	drawn := barLine(t, drawing)
-
-	if shown == drawn {
-		t.Fatalf("one line carries both showing a person their own screen and drawing a diagram: %q", shown)
-	}
-	if strings.Contains(strings.ToLower(shown), drawing) {
-		t.Errorf("the line about what a person sees restates the one about diagrams: %q", shown)
-	}
-	if strings.Contains(strings.ToLower(drawn), showing) {
-		t.Errorf("the line about diagrams restates the one about what a person sees: %q", drawn)
-	}
-	for _, line := range []string{shown, drawn} {
-		if counted := strings.Count(document, line); counted != 1 {
-			t.Errorf("the skill states %q %d times, and the copy nobody reads while working is the one that stays", line, counted)
+func TestTheBarPointsAtTheRuleRatherThanRestatingIt(t *testing.T) {
+	var pointing []string
+	for line := range strings.SplitSeq(skill.PageBar, "\n") {
+		if strings.Contains(line, "Show what words would make a person picture") {
+			pointing = append(pointing, line)
 		}
+	}
+	if len(pointing) != 1 || !strings.Contains(pointing[0], "by the rule") {
+		t.Errorf("the bar carries %d lines pointing at the rule to show rather than tell, want one: %v", len(pointing), pointing)
+	}
+	if strings.Contains(strings.ToLower(skill.PageBar), "diagram") {
+		t.Error("the bar says something of its own about diagrams, and two statements of when to draw drift")
 	}
 }
 
@@ -75,27 +76,6 @@ func TestTheSkillNamesTheIllustrationAsAnHTMLFileDrawnInASandboxedFrame(t *testi
 	}
 }
 
-func TestHowToIllustrateIsStatedBesideWhenTo(t *testing.T) {
-	document := skill.Document(skillkit.ClaudeCode)
-
-	bar := strings.Index(document, skill.PageBar)
-	mechanism := strings.Index(document, "A decision may also carry one illustration")
-	rest := strings.Index(document, "Give every finding in the round a card of its own.")
-	if bar < 0 || mechanism < 0 || rest < 0 {
-		t.Fatal("the skill states either the bar or the mechanism nowhere at all")
-	}
-	if mechanism < bar+len(skill.PageBar) || mechanism > rest {
-		t.Error("the mechanism is not stated beside the bar, so a session reads when and how in two places")
-	}
-
-	beside := document[mechanism:rest]
-	for _, judged := range []string{barLine(t, showing), barLine(t, drawing), "not otherwise", "only where"} {
-		if strings.Contains(beside, judged) {
-			t.Errorf("the mechanism restates %q, and the copy beside the mechanism is the one that gets softened:\n%s", judged, beside)
-		}
-	}
-}
-
 func TestTheSkillTeachesWhatAnIllustrationBringsAndWhatIsRefused(t *testing.T) {
 	// scenario: Both skills teach the drawn illustration
 	page := strings.ToLower(sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading))
@@ -116,26 +96,18 @@ func TestTheSkillTeachesWhatAnIllustrationBringsAndWhatIsRefused(t *testing.T) {
 	}
 }
 
-func TestAFindingDecidedByLookingCarriesABeforeAndAfterDrawingOrWordsWhereThereIsNoBrowser(t *testing.T) {
-	// scenario: A UI finding is drawn as a before and after pair
-	document := skill.Document(skillkit.ClaudeCode)
-	mechanism := strings.Index(document, "A decision may also carry one illustration")
-	rest := strings.Index(document, "Give every finding in the round a card of its own.")
-	if mechanism < 0 || rest < mechanism {
-		t.Fatal("the skill states the mechanism nowhere")
-	}
-	beside := strings.ToLower(document[mechanism:rest])
+func TestAFindingAboutAScreenShowsTheBaseTheChangeAndEachFix(t *testing.T) {
+	// scenario: A UI finding is drawn as the base beside the change and each fix
+	page := strings.ToLower(sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading))
 
 	for _, said := range []string{
-		"a finding decided by looking carries a before and after drawing",
-		"capture the screen before the change and after it with whatever browser you have",
+		"for a finding about a screen, the ui as it is today is the base of the change",
+		"what the change draws and a mockup of each fix the finding offers",
 		"save the screenshots beside the html file",
-		"side by side",
-		"where you have no browser, say what changed in words",
 		"socrates review captures nothing itself",
 	} {
-		if !strings.Contains(beside, said) {
-			t.Errorf("the mechanism does not say %q, so a finding decided by looking is described instead of shown:\n%s", said, beside)
+		if !strings.Contains(page, said) {
+			t.Errorf("the page section does not say %q, so a finding about a screen is described instead of shown:\n%s", said, page)
 		}
 	}
 }

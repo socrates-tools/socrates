@@ -37,7 +37,7 @@ What holds them all:
 - `internal/e2e` - real binaries, a real repository, real git, real processes, each vendor's simulator on `PATH`, a real browser.
 - `internal/testing` - harness, temporary repository, simulator installer, source helpers.
 - `internal/tty` - whether a stream is a terminal at all, for every tool that draws something only a person can answer.
-- `internal/skill` - the machinery no tool owns: the ceiling a skill is held to, installing one under a directory, and reading which invocations a document names so one the binary does not offer fails the suite.
+- `internal/skill` - the machinery no tool owns: the ceiling a skill is held to, installing one under a directory, reading which invocations a document names so one the binary does not offer fails the suite, and the rule to show rather than tell that every skill serving a question page renders.
 - `internal/settingsmenu` - the menu a settings file is changed from, for any tool: the rows, the view, the write that leaves the rest of the file alone, the write offered one key at a time to a writer that is not the menu, and the reading of a line the loader could not read.
 - `site/` - the landing page GitHub Pages serves, styled with the utilities and the theme the decisions page uses and carrying its stylesheet as a generated file `make assets` writes, which `make site` assembles with the fonts and the mark the decisions page ships and which a release publishes, per ADR 71 as amended by ADR 84.
 
@@ -81,6 +81,7 @@ None is a matter of care, and the reasoning for each is in `docs/adr/`, or in th
 - Every skill any namespace ships is person-only by its host's own switch, stated once in `internal/skill`, per ADR 49 as amended by ADR 67.
   Claude Code's rendering carries `disable-model-invocation: true` in its front matter, and Codex's carries `agents/openai.yaml` beside it holding `policy.allow_implicit_invocation: false`.
   The suite fails over every committed skill under `.claude/skills` and `.agents/skills` and over everything `socrates <namespace> skill` installs, for each namespace in `convention.Tools` whose tree holds `skill`, rather than over a list, and fails where a Codex skill loses its `openai.yaml` as it fails where a Claude Code skill loses its field.
+- `socrates-design`, `socrates-review` and `socrates-review-handover` each carry the rule to show rather than tell exactly once, as `internal/skill` states it, per ADR 100: a question or finding about a UI shows the UI as it is today beside a mockup of each option, a flow or an architecture carries a diagram, options differing in more than one way carry a table, and numbers to compare carry a table or a chart.
 
 **The settings menu**
 

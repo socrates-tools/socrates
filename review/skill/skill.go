@@ -15,8 +15,8 @@ const (
 )
 
 var (
-	Ceilings         = skill.Ceilings{skill.ClaudeCode: 15772, skill.Codex: 16320}
-	HandoverCeilings = skill.Ceilings{skill.ClaudeCode: 17009, skill.Codex: 17557}
+	Ceilings         = skill.Ceilings{skill.ClaudeCode: 17030, skill.Codex: 17580}
+	HandoverCeilings = skill.Ceilings{skill.ClaudeCode: 18270, skill.Codex: 18820}
 )
 
 var Namespaces = map[string]string{

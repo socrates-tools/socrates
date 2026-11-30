@@ -1,5 +1,7 @@
 package skill
 
+import "github.com/socrates-tools/socrates/internal/skill"
+
 const (
 	description = "Have an independent reviewer read the change you just made, and drive that review to a verdict. Use after implementing anything nobody else has read."
 
@@ -38,8 +40,7 @@ If the person wants to watch, tell them to run |socrates review watch| in anothe
   A sentence they could not act on without opening the code is not plain English.
 - Say which option you would take, where you would take one, by marking that option and no other.
 - Where a finding is purely technical, show a small example of it going wrong.
-- Where what a finding costs is what a person sees, show them it rather than describing it.
-- Draw a diagram only where a workflow is what makes a finding hard to follow, and not otherwise.
+- Show what words would make a person picture, by the rule beside the illustration below.
 - Keep the preamble to one sentence of at most 200 characters, or nothing.
 - Spend tokens as though they were the person's.`
 
@@ -57,9 +58,10 @@ A reference outside the file's folder, a missing file, a type not served or a to
 A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
 To look like the page, load /assets/tokens.css as a stylesheet.
 
-A finding decided by looking carries a before and after drawing: capture the screen before the change and after it with whatever browser you have, save the screenshots beside the HTML file, and lay the two side by side in it.
-Where you have no browser, say what changed in words.
-socrates review captures nothing itself.`
+` + skill.ShowRatherThanTell + `
+
+For a finding about a screen, the UI as it is today is the base of the change, laid beside what the change draws and a mockup of each fix the finding offers.
+Save the screenshots beside the HTML file, because socrates review captures nothing itself.`
 
 	pageTemplate = pageHeading + `
 
