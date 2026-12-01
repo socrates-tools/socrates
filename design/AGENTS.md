@@ -69,6 +69,9 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - Its approval card is the vision's own and the one place a page asks a person to approve writing: the last card of every round is the current draft, and the interview goes on until the person approves it.
 - It mines `git log`, adds merged pull requests where `gh` can reach the repository, and stops where no history is readable, so it never invents a value.
 - It puts 8 to 12 hypotheticals to the person, each a single-choice decision of *accept* and *resist* with neither marked recommended, and serves every hypothetical that depends on no other in one round.
+  A card's own meaning names the principle it tests, and each option's meaning carries that side's case: *accept*'s the case for accepting, *resist*'s the case for resisting.
+  A hypothetical recommends nothing, in its options or in its words, and that governs its cards over the shared rule's "the option you recommend".
 - Where a `VISION.md` is committed at `HEAD` it proposes only line-level changes, each with its evidence, and an uncommitted one is not yet the vision.
 - Where the repository's instructions already hold a promise with a test, the vision states the refusal and why and leaves the test to those instructions.
-- It carries the rule to show rather than tell exactly once, per ADR 100, and `NOTICE` credits kunchenguid/vision for the anatomy it carries over.
+- Where a round comes back approved and also carries verdicts, it folds them in before anything is written: a changed draft is served alone for approval, an unchanged one is written, and a draft that leaves out verdicts the person gave is never written.
+- It carries the rule to show rather than tell exactly once, per ADR 100, and teaches the illustration field in the design skill's own words, one shared constant, with its files written outside the repository, and `NOTICE` credits kunchenguid/vision for the anatomy it carries over.

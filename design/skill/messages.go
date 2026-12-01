@@ -9,6 +9,22 @@ const (
 )
 
 const (
+	theIllustration = `A decision may also carry one illustration, an HTML file you write and name by path in a field of its own:
+
+    {"illustration": {"path": "q3.html"}}
+
+A relative path resolves against the document's folder, or the working directory where it is piped in.
+The file is drawn in a sandboxed frame on the card: its script runs, but it cannot reach the page or write into the answer.
+The frame grows to its drawing and can be expanded to fill the window.
+Write the files it references beside it, inside its folder, 16 MiB at most in all: HTML, CSS, JavaScript, JSON, SVG, PNG, JPEG, WebP, GIF, WOFF or WOFF2.
+A reference outside the file's folder, a missing file, a type not served or a total over the cap refuses the document, naming the decision and the file.
+A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
+To look like the page, load /assets/tokens.css as a stylesheet.
+
+An illustration never draws code on its own: it may still show code inside a drawn screen or layout.`
+)
+
+const (
 	designPage  = "the design questions page"
 	ticketsPage = "the ticket breakdown page"
 	visionPage  = "the vision interview page"
@@ -81,19 +97,7 @@ Two shapes are two captioned blocks:
 
 A block holds |code| or a |patch|, never both, and a before and after is a |patch| block.
 
-A decision may also carry one illustration, an HTML file you write and name by path in a field of its own:
-
-    {"illustration": {"path": "q3.html"}}
-
-A relative path resolves against the document's folder, or the working directory where it is piped in.
-The file is drawn in a sandboxed frame on the card: its script runs, but it cannot reach the page or write into the answer.
-The frame grows to its drawing and can be expanded to fill the window.
-Write the files it references beside it, inside its folder, 16 MiB at most in all: HTML, CSS, JavaScript, JSON, SVG, PNG, JPEG, WebP, GIF, WOFF or WOFF2.
-A reference outside the file's folder, a missing file, a type not served or a total over the cap refuses the document, naming the decision and the file.
-A drawing may load scripts, styles and fonts from cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com and nowhere else, and it sends nothing anywhere.
-To look like the page, load /assets/tokens.css as a stylesheet.
-
-An illustration never draws code on its own: it may still show code inside a drawn screen or layout.
+` + theIllustration + `
 
 ` + skill.ShowRatherThanTell + `
 
@@ -606,9 +610,10 @@ Write 8 to 12 hypotheticals, each a concrete change somebody might propose, aime
 
 Each is one single-choice decision with two options, |accept| and |resist|.
 The proposal is its question.
-Its meaning names the principle it tests, quoting the draft, and states the case for accepting it and the case for resisting it, each as strongly as its side can be made.
+The card's own meaning names the principle it tests, quoting the draft, and nothing more.
+Each option's meaning carries its side's case, as strongly as that side can be made: |accept|'s meaning the case for accepting, |resist|'s the case for resisting.
 Mark neither option |recommended|: the page arrives with nothing chosen, and no answer is the session's to steer.
-A hypothetical recommends nothing, in its options or in its words, and where a card carries a picture its words state what is at stake and the case for each side.
+A hypothetical recommends nothing, in its options or in its words.
 Replace any hypothetical whose answer you can predict.`
 
 	visionRoundSection = pageHeading + `
@@ -622,8 +627,8 @@ Hand the person that address alone, and never restate in the terminal what the p
 The document is one decision per hypothetical, numbered from 1 as first asked, and the draft as the last:
 
     {"title": "...", "preamble": "...",
-     "decisions": [{"id": "h1", "name": "Hypothetical 1", "question": "...", "meaning": "...", "mode": "single-choice",
-                    "options": [{"label": "accept", "meaning": "..."}, {"label": "resist", "meaning": "..."}]},
+     "decisions": [{"id": "h1", "name": "Hypothetical 1", "question": "...", "meaning": "the principle this tests, quoting the draft", "mode": "single-choice",
+                    "options": [{"label": "accept", "meaning": "the case for accepting"}, {"label": "resist", "meaning": "the case for resisting"}]},
                    {"id": "draft", "name": "The draft", "question": "Approve this draft as the vision?", "meaning": "...", "mode": "single-choice",
                     "evidence": [{"language": "markdown", "code": "# Vision\n..."}],
                     "options": [{"label": "approve", "meaning": "write it as it stands"},
@@ -635,7 +640,11 @@ A change to a line is asked for in the words field of that card, after taking *N
 The preamble is the line under the title, 200 characters at most: one sentence on what this round asks, or nothing.
 A vision interview answer runs nothing, so no option carries a command, and no card states a severity.
 
+` + theIllustration + `
+Write each illustration's files outside the repository, in the OS temp directory.
+
 ` + skill.ShowRatherThanTell + `
+On a hypothetical the rule above yields to this skill's own: its words name no option to recommend.
 
 |socrates agora poll --session <session>| hands back what the person chose and anything they wrote, in their own words.
 Carry each answered hypothetical into the next round's |settled| list, copied exactly as |poll| handed it back, because agora refuses one restated otherwise.
@@ -657,7 +666,10 @@ Silence is not approval, and a page the person ends without approving writes not
 
 	theWritingItSection = writingItHeading + `
 
-The round that comes back with the draft approved is the person's approval, so serve no further page to ask for it again.
+Where the round that comes back approved also carries verdicts, fold them in first, as the section above says.
+Where that changes the draft, serve the changed draft alone for approval, as a round of one card.
+Where it changes nothing, the approval stands and the file is written, and no further page is served to ask for it again.
+Never write a draft that leaves out verdicts the person gave.
 Close the page with |socrates agora end --session <session>|, and write ` + theVisionFile + ` as exactly the approved draft, or where one is committed, only the approved line changes to it.
 Leave it uncommitted: committing is the person's, and nothing reads an amendment until they have.
 Say the path in the terminal, and start no other skill: every socrates skill is a person's to start.`

@@ -110,10 +110,8 @@ func TestTheVisionSkillAsksForEightToTwelveHypotheticalsEachAcceptOrResistWithNe
 		"8 to 12 hypotheticals",
 		"single-choice decision with two options",
 		"`accept` and `resist`",
-		"the case for accepting it and the case for resisting it",
 		"Mark neither option `recommended`",
 		"A hypothetical recommends nothing, in its options or in its words",
-		"where a card carries a picture its words state what is at stake and the case for each side",
 		"Replace any hypothetical whose answer you can predict",
 	)
 	for _, one := range visionRenderings(t) {
@@ -221,4 +219,72 @@ func TestTheVisionSkillCarriesNoWordOfASpecOrATicket(t *testing.T) {
 			t.Errorf("%s for %s says %v beyond the one sentence that it leaves none, so it reads as a design", one.Name, one.Host.Name, found)
 		}
 	}
+}
+
+func TestTheVisionSkillPutsEachSidesCaseInThatOptionsMeaningAndKeepsTheCardsMeaningToThePrinciple(t *testing.T) {
+	// scenario: A hypothetical's picture and its card carry no recommendation and no case for either side
+	visionSaysEach(t, hypotheticalsHead, "a card's words could argue a side the person has not chosen",
+		"The card's own meaning names the principle it tests, quoting the draft, and nothing more",
+		"Each option's meaning carries its side's case, as strongly as that side can be made",
+		"`accept`'s meaning the case for accepting, `resist`'s the case for resisting",
+		"A hypothetical recommends nothing, in its options or in its words",
+	)
+	for _, one := range visionRenderings(t) {
+		hypotheticals := sectionOf(t, one.Rendered(), hypotheticalsHead)
+		for _, retired := range []string{"its words state what is at stake and the case for each side", "states the case for accepting it and the case for resisting it"} {
+			if strings.Contains(hypotheticals, retired) {
+				t.Errorf("%s for %s still puts both cases in the card's words with %q", one.Name, one.Host.Name, retired)
+			}
+		}
+	}
+}
+
+func TestTheVisionSkillsExampleHypotheticalCarriesEachCaseInItsOptionAndThePrincipleInTheCard(t *testing.T) {
+	// scenario: The example document shows where each side's case goes
+	visionSaysEach(t, pageHeading, "a session copies the example it is shown",
+		`"question": "...", "meaning": "the principle this tests, quoting the draft", "mode": "single-choice"`,
+		`{"label": "accept", "meaning": "the case for accepting"}`,
+		`{"label": "resist", "meaning": "the case for resisting"}`,
+	)
+}
+
+func TestTheVisionSkillTeachesTheIllustrationFieldWrittenOutsideTheRepository(t *testing.T) {
+	// scenario: A hypothetical about a screen names an HTML file drawn in a sandboxed frame
+	visionSaysEach(t, pageHeading, "the rule to show asks for illustrations and a session would guess the field",
+		`{"illustration": {"path": "q3.html"}}`,
+		"an HTML file you write and name by path",
+		"drawn in a sandboxed frame",
+		"cannot reach the page or write into the answer",
+		"Write each illustration's files outside the repository, in the OS temp directory",
+	)
+}
+
+func TestTheVisionAndTheDesignSkillsTeachTheIllustrationInTheSameWords(t *testing.T) {
+	// scenario: The illustration field is taught once, so the two skills cannot drift
+	for _, host := range skillkit.Hosts() {
+		design := sectionOf(t, skill.Document(host), pageHeading)
+		var vision string
+		for _, one := range visionRenderings(t) {
+			if one.Host.Name == host.Name {
+				vision = sectionOf(t, one.Rendered(), pageHeading)
+			}
+		}
+		taught := design[strings.Index(design, "A decision may also carry one illustration"):strings.Index(design, "An illustration never draws code")]
+		if len(taught) < 200 {
+			t.Fatalf("the design skill's teaching of the illustration was not found:\n%s", design)
+		}
+		if !strings.Contains(vision, taught) {
+			t.Errorf("the vision skill for %s does not teach the illustration in the design skill's words:\n%s", host.Name, taught)
+		}
+	}
+}
+
+func TestAnApprovingRoundThatAlsoCarriesVerdictsFoldsThemInBeforeAnythingIsWritten(t *testing.T) {
+	// scenario: A person answers hypotheticals and approves in the same round
+	visionSaysEach(t, writingItHeading, "a draft could be written that leaves out the verdicts given beside the approval",
+		"Where the round that comes back approved also carries verdicts, fold them in first",
+		"Where that changes the draft, serve the changed draft alone for approval",
+		"Where it changes nothing, the approval stands and the file is written",
+		"Never write a draft that leaves out verdicts the person gave",
+	)
 }

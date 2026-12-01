@@ -15,7 +15,7 @@ var (
 	Ceilings         = skill.Ceilings{skill.ClaudeCode: 15640, skill.Codex: 16140}
 	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 9800, skill.Codex: 10017}
 	RefactorCeilings = skill.Ceilings{skill.ClaudeCode: 3950, skill.Codex: 4150}
-	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 9290, skill.Codex: 9620}
+	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 10880, skill.Codex: 11212}
 )
 
 var Namespaces = map[string]string{
