@@ -13,8 +13,8 @@ import (
 	"github.com/socrates-tools/socrates/internal/process"
 	"github.com/socrates-tools/socrates/internal/refusal"
 	"github.com/socrates-tools/socrates/review/agent"
+	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/dialogue"
-	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/prompt"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/snapshot"
@@ -42,7 +42,8 @@ type Run struct {
 	Intent          string           `json:"intent,omitempty"`
 	NotMyChange     bool             `json:"not_my_change,omitempty"`
 	NobodyToAsk     bool             `json:"nobody_to_ask,omitempty"`
-	ReviewGuide     guidance.Outcome `json:"review_guide"`
+	ReviewGuide     basefile.Outcome `json:"review_guide"`
+	Vision          basefile.Outcome `json:"vision"`
 	GuidanceCeiling int64            `json:"guidance_ceiling,omitempty"`
 	Diff            prompt.Delivery  `json:"diff,omitempty"`
 	StartedAt       time.Time        `json:"started_at"`
@@ -136,7 +137,8 @@ type Start struct {
 	Intent          string
 	NotMyChange     bool
 	NobodyToAsk     bool
-	ReviewGuide     guidance.Outcome
+	ReviewGuide     basefile.Outcome
+	Vision          basefile.Outcome
 	GuidanceCeiling int64
 	ReviewerCLI     string
 }
@@ -254,6 +256,7 @@ func (s Store) Create(start Start) (*Run, error) {
 		NotMyChange:     start.NotMyChange,
 		NobodyToAsk:     start.NobodyToAsk,
 		ReviewGuide:     start.ReviewGuide,
+		Vision:          start.Vision,
 		GuidanceCeiling: start.GuidanceCeiling,
 		ReviewerCLI:     start.ReviewerCLI,
 		StartedAt:       start.StartedAt.UTC().Truncate(time.Second),
@@ -318,6 +321,9 @@ func (s Store) recorded(name string) (*Run, error) {
 	var run Run
 	if err := json.Unmarshal(content, &run); err != nil {
 		return nil, fmt.Errorf(parsing, path, err)
+	}
+	if run.Vision == "" {
+		run.Vision = basefile.None
 	}
 	return &run, nil
 }

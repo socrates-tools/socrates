@@ -16,7 +16,9 @@ Use them rather than synonyms.
 - **snapshot**: the commit a round freezes the head into. Built through a temporary index so the person's own index is never touched, content-addressed, and named by no ref.
 - **worktree**: the detached checkout of a snapshot that a reviewer is given as its working directory. Never the person's own repository directory.
 - **seal**: the write permission removed from every file and directory of a worktree while a round runs. Not a sandbox, and never described as one.
-- **guide**: `.socrates/review-guide.md`, the one file read out of the repository under review. Read at the run's base commit, so a guide a change writes governs the next run rather than this one.
+- **guide**: `.socrates/review-guide.md`, one of the two files read out of the repository under review, and what the project says about how its code is read. Read at the run's base commit, so a guide a change writes governs the next run rather than this one.
+- **vision**: `VISION.md`, the other file read out of the repository under review, defined in the root's `CONTEXT.md`. Carried in a section of its own after the guide's, read at the run's base commit as the guide is, and held to `guidance_ceiling` on its own. A change that works against a line of it is reported as a finding that asks a person.
+- **base file**: a file of the repository read at the run's base commit, bounded, neutralised and never truncated. The guide and the vision are each one, in `review/basefile`.
 
 ## The reviewer
 

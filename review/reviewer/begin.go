@@ -15,11 +15,13 @@ import (
 	"github.com/socrates-tools/socrates/internal/refusal"
 	"github.com/socrates-tools/socrates/internal/skill"
 	"github.com/socrates-tools/socrates/review/agent"
+	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/runlog"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/runstore"
 	"github.com/socrates-tools/socrates/review/snapshot"
+	"github.com/socrates-tools/socrates/review/vision"
 )
 
 const (
@@ -38,6 +40,9 @@ const (
 
 	EventGuidanceUnread         = "guidance-unread"
 	EventGuidanceOverTheCeiling = "guidance-over-the-ceiling"
+	EventVisionUnread           = "vision-unread"
+	EventVisionAmended          = "vision-amended"
+	EventVisionOverTheCeiling   = "vision-over-the-ceiling"
 )
 
 type Beginning struct {
@@ -132,6 +137,12 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 	}
 	reached := guide.Reached(taken.Changed)
 
+	projectVision, err := vision.At(ctx, taken.RepositoryRoot, taken.Base, beginning.GuidanceCeiling)
+	if err != nil {
+		return nil, err
+	}
+	visionReached := projectVision.Reached(taken.Changed)
+
 	if err := beginning.Store.Sweep(beginning.StartedAt, beginning.Retention); err != nil {
 		return nil, err
 	}
@@ -145,6 +156,7 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 		NotMyChange:     beginning.NotMyChange,
 		NobodyToAsk:     beginning.NobodyToAsk,
 		ReviewGuide:     reached,
+		Vision:          visionReached,
 		GuidanceCeiling: guide.Ceiling,
 		ReviewerCLI:     reviewerCLI,
 	})
@@ -170,7 +182,7 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 	}
 
 	switch reached {
-	case guidance.OnlyInTheChange:
+	case basefile.OnlyInTheChange:
 		if err := beginning.record(run, runlog.Event{
 			Kind:    EventGuidanceUnread,
 			Subject: run.Name,
@@ -178,11 +190,40 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 		}); err != nil {
 			return nil, err
 		}
-	case guidance.OverTheCeiling:
+	case basefile.OverTheCeiling:
 		if err := beginning.record(run, runlog.Event{
 			Kind:    EventGuidanceOverTheCeiling,
 			Subject: run.Name,
 			Fields:  map[string]any{"guide": guidance.Path, "size": guide.Size, "ceiling": guide.Ceiling},
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	switch visionReached {
+	case basefile.OnlyInTheChange:
+		if err := beginning.record(run, runlog.Event{
+			Kind:    EventVisionUnread,
+			Subject: run.Name,
+			Fields:  map[string]any{"vision": vision.Path},
+		}); err != nil {
+			return nil, err
+		}
+	case basefile.Carried:
+		if projectVision.Amended(taken.Changed) {
+			if err := beginning.record(run, runlog.Event{
+				Kind:    EventVisionAmended,
+				Subject: run.Name,
+				Fields:  map[string]any{"vision": vision.Path},
+			}); err != nil {
+				return nil, err
+			}
+		}
+	case basefile.OverTheCeiling:
+		if err := beginning.record(run, runlog.Event{
+			Kind:    EventVisionOverTheCeiling,
+			Subject: run.Name,
+			Fields:  map[string]any{"vision": vision.Path, "size": projectVision.Size, "ceiling": projectVision.Ceiling},
 		}); err != nil {
 			return nil, err
 		}

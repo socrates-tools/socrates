@@ -25,7 +25,9 @@ Running the reviewed project's own tests is not in the core layer either, so `cl
 - `review/dialogue` - what a round leads to, which rounds wait on a person, which resolutions a finding accepts, the round cap, and the response document.
 - `review/hunks` - the lines a change touches, read from its own diff, and whether a finding's location is one of them.
 - `review/hygiene` - model output neutralised before it re-enters a prompt.
-- `review/guidance` - the one file review reads out of the repository under review, the commit it is read at, and the ceiling it is held to.
+- `review/basefile` - what reading a file of the repository under review at the run's base commit means: the commit it is read at, the ceiling it is held to, the neutralising, and what a run records about it.
+- `review/guidance` - the guide, `.socrates/review-guide.md`, read through `review/basefile`.
+- `review/vision` - the vision, `VISION.md`, read through `review/basefile`. It and `review/guidance` know nothing of each other.
 - `review/prompt` - the delivered prompt, assembled from named sections.
 - `review/testquality` - the test-quality rule, shared by every role that needs it.
 - `internal/platform` - the one place the supported platforms are stated, and the basis on which one qualifies.
@@ -56,8 +58,12 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - A base a person names resolves to the fork point of that ref and `HEAD`, is recorded once when the run begins and is reused by every round. A ref that does not resolve, and a ref with no merge base against `HEAD`, are refused before a snapshot is taken and before a reviewer is spawned.
 - Nothing fetches and nothing rebases: no ref is written, no commit is rewritten, and the reflog is untouched by resolving a base.
 - A write in the snapshot worktree is refused by the filesystem, and the worktree is compared against its commit after the round.
-- One file is read out of it, `.socrates/review-guide.md`, at the run's base commit and never from the working tree or the snapshot, so a guide the change writes governs the next run rather than this one.
-- That guide is bounded, neutralised on the way into the prompt, and additive: it withdraws no rule review delivers, and nothing review decides is derived from a word of it, per ADR 62.
+- Two files are read out of it, `.socrates/review-guide.md` and `VISION.md`, each at the run's base commit and never from the working tree or the snapshot, so a guide or a vision the change writes governs the next run rather than this one.
+- Each is held to `guidance_ceiling` on its own, so one cannot spend the other's share and no setting of its own exists, never truncated, and neutralised on the way into the prompt.
+- Each is additive: it withdraws no rule review delivers, and nothing review decides is derived from a word of it, per ADR 62 and ADR 102.
+- The vision is carried in a section of its own after the guide's, with a preamble of its own that asks for a finding whose action is `ask-user`, quoting the line, where a change works against it, and asks nothing of severity, verdict, state or exit code.
+- A vision only in the change is not carried and the run says the change amends the vision, a vision the base carries and the change edits is read as the base has it and the run says the change amends the vision and the next review carries the amendment, decided from the path being among the changed files and never from the vision's words, a vision over the ceiling is not carried and the run says its size and the ceiling, and where there is no vision the run says nothing about one.
+- The run records whether the vision was carried beside whether the guide was, and a run stored before the vision existed reads its vision as `none`.
 
 **The reviewer**
 

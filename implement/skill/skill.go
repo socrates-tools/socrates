@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 12290, skillkit.Codex: 12995}
+	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 13267, skillkit.Codex: 13972}
 	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 1757, skillkit.Codex: 1775}
 )
 

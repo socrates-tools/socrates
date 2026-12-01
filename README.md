@@ -95,6 +95,10 @@ For somebody else's change, check it out in its own worktree and run `/socrates-
 
 The reviewer reads none of your `CLAUDE.md`, `AGENTS.md`, settings or skills, because the change could have written them.
 To tell it what it should know about your repository, commit `.socrates/review-guide.md`.
+To tell it what your repository refuses to become, commit `VISION.md` at the repository root.
+It reads both as they stood at the base commit, so a change cannot rewrite what it is judged by, and a change that edits either is read against the version already committed.
+A change that works against a line of the vision comes back as a finding that asks you, quoting the line.
+Each file is held to `guidance_ceiling` on its own, and one over it is left out whole, with its size and the ceiling printed.
 
 ### Which CLI reviews
 

@@ -68,6 +68,9 @@ func TestEveryKindTheCoreWritesIsRendered(t *testing.T) {
 		reviewer.EventResponse,
 		reviewer.EventGuidanceUnread,
 		reviewer.EventGuidanceOverTheCeiling,
+		reviewer.EventVisionUnread,
+		reviewer.EventVisionAmended,
+		reviewer.EventVisionOverTheCeiling,
 		agent.EventStarted,
 		agent.EventCompleted,
 		agent.EventFailed,
@@ -281,6 +284,51 @@ func TestASessionThatSaidNothingIsRenderedWithWhatSocratesAskedFor(t *testing.T)
 	for _, asked := range agent.ToolsAskedFor() {
 		if !strings.Contains(line[0], asked) {
 			t.Errorf("the line does not name %s, which socrates asked for: %q", asked, line[0])
+		}
+	}
+}
+
+func TestAVisionTheChangeAmendsIsRenderedAsAnAmendmentTheNextReviewCarries(t *testing.T) {
+	line := presentation.Lines([]runlog.Event{{
+		At:      at,
+		Kind:    reviewer.EventVisionUnread,
+		Subject: "a-run",
+		Fields:  map[string]any{"vision": "VISION.md"},
+	}})[0]
+
+	for _, needed := range []string{"VISION.md", "amends the vision", "the next review carries it"} {
+		if !strings.Contains(line, needed) {
+			t.Errorf("a change that amends the vision is rendered without %q: %q", needed, line)
+		}
+	}
+}
+
+func TestAVisionOverTheCeilingIsRenderedWithItsSizeAndTheCeiling(t *testing.T) {
+	line := presentation.Lines([]runlog.Event{{
+		At:      at,
+		Kind:    reviewer.EventVisionOverTheCeiling,
+		Subject: "a-run",
+		Fields:  map[string]any{"vision": "VISION.md", "size": float64(20000), "ceiling": float64(16384)},
+	}})[0]
+
+	for _, needed := range []string{"VISION.md", "20000 bytes", "16384 byte ceiling", "edit it down", "the next review carries it"} {
+		if !strings.Contains(line, needed) {
+			t.Errorf("a vision over the ceiling is rendered without %q: %q", needed, line)
+		}
+	}
+}
+
+func TestAVisionTheChangeEditsIsRenderedAsReadAtTheBaseWithTheAmendmentCarriedNext(t *testing.T) {
+	line := presentation.Lines([]runlog.Event{{
+		At:      at,
+		Kind:    reviewer.EventVisionAmended,
+		Subject: "a-run",
+		Fields:  map[string]any{"vision": "VISION.md"},
+	}})[0]
+
+	for _, needed := range []string{"VISION.md", "amends the vision", "as it stands at the base commit", "the next review carries the amendment"} {
+		if !strings.Contains(line, needed) {
+			t.Errorf("a change that edits the vision is rendered without %q: %q", needed, line)
 		}
 	}
 }

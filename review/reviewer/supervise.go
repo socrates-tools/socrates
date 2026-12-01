@@ -19,6 +19,7 @@ import (
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/runstore"
 	"github.com/socrates-tools/socrates/review/snapshot"
+	"github.com/socrates-tools/socrates/review/vision"
 )
 
 const firstRound = 1
@@ -75,6 +76,11 @@ func Supervise(ctx context.Context, supervision Supervision) error {
 		return supervision.end(run, runstate.Failed, err.Error())
 	}
 
+	projectVision, err := vision.At(ctx, run.Repository, run.Base, run.GuidanceCeiling)
+	if err != nil {
+		return supervision.end(run, runstate.Failed, err.Error())
+	}
+
 	if err := round.WriteChange(hunks.Of(reviewed.diff)); err != nil {
 		return err
 	}
@@ -90,6 +96,7 @@ func Supervise(ctx context.Context, supervision Supervision) error {
 		Ceiling:    supervision.Ceiling,
 		Prior:      prior,
 		Guidance:   guide.Text,
+		Vision:     projectVision.Text,
 
 		DocumentEndsTheMessage: supervision.Vendor.Tier == agent.Parsed,
 	})
