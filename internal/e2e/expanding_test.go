@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/input"
+	"github.com/chromedp/cdproto/target"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 )
@@ -91,25 +93,51 @@ func (r *reader) tellTheDrawing(message string) map[string]any {
 	return heard
 }
 
+func (r *reader) frameTargetServing(file string) target.ID {
+	r.t.Helper()
+
+	for {
+		targets, err := chromedp.Targets(r.context)
+		if err != nil {
+			r.t.Fatalf("listing the browser's targets: %v", err)
+		}
+		for _, held := range targets {
+			if held.Type == "iframe" && strings.HasSuffix(held.URL, "/"+file) {
+				return held.TargetID
+			}
+		}
+		select {
+		case <-r.context.Done():
+			r.t.Fatalf("waiting for a frame of its own to serve %s: %v", file, r.context.Err())
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
 func (r *reader) pressInsideTheFrameServing(file, key string) {
 	r.t.Helper()
 
-	targets, err := chromedp.Targets(r.context)
-	if err != nil {
-		r.t.Fatalf("listing the browser's targets: %v", err)
+	frame, release := chromedp.NewContext(r.context, chromedp.WithTargetID(r.frameTargetServing(file)), chromedp.WithDetachOnCancel())
+	defer release()
+	if _, err := chromedp.Run(frame, chromedp.Poll[bool](`document.readyState === 'complete'`)); err != nil {
+		r.t.Fatalf("waiting for the frame serving %s to load: %v", file, err)
 	}
-	for _, held := range targets {
-		if held.Type == "iframe" && strings.HasSuffix(held.URL, "/"+file) {
-			frame, release := chromedp.NewContext(r.context, chromedp.WithTargetID(held.TargetID), chromedp.WithDetachOnCancel())
-			defer release()
-			if _, err := chromedp.Run(frame, chromedp.KeyEvent(key)); err != nil {
-				r.t.Fatalf("pressing %q inside the frame serving %s: %v", key, file, err)
-			}
-			return
-		}
+	if _, err := chromedp.Run(frame, chromedp.KeyEvent(key)); err != nil {
+		r.t.Fatalf("pressing %q inside the frame serving %s: %v", key, file, err)
 	}
-	r.t.Fatalf("no frame of its own serves %s among %d targets", file, len(targets))
 }
+
+func (r *reader) pressEscapeWithTheCursorInsideTheExpandedDrawing() {
+	r.t.Helper()
+
+	var centre struct{ X, Y float64 }
+	r.evaluate(`(() => { const box = `+frameOfC1+`.getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+	r.clickAt(centre.X, centre.Y)
+	r.waitFor(`document.activeElement === ` + frameOfC1)
+	r.pressInsideTheFrameServing("counting.html", kb.Escape)
+}
+
+const theDrawingIsClosed = `!document.querySelector('.drawing-stage[data-expanded]')`
 
 func aPageWithACountingDrawing(t *testing.T) *reader {
 	t.Helper()
@@ -191,18 +219,9 @@ func TestEscapePressedInsideAnExpandedDrawingReturnsToTheCardWithTheCursorOnTheE
 		t.Fatal("the drawing did not expand")
 	}
 
-	var centre struct{ X, Y float64 }
-	page.evaluate(`(() => { const box = `+frameOfC1+`.getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
-	page.clickAt(centre.X, centre.Y)
-	page.waitFor(`document.activeElement === ` + frameOfC1)
+	page.pressEscapeWithTheCursorInsideTheExpandedDrawing()
 
-	page.pressInsideTheFrameServing("counting.html", kb.Escape)
-
-	var closed bool
-	page.evaluate(`new Promise((settled) => { const began = performance.now(); const look = () => { if (!document.querySelector('.drawing-stage[data-expanded]')) { settled(true) } else if (performance.now() - began > 3000) { settled(false) } else { requestAnimationFrame(look) } }; look() })`, &closed, awaitingThePromise)
-	if !closed {
-		t.Fatal("escape pressed inside the expanded drawing left it expanded")
-	}
+	page.waitFor(theDrawingIsClosed)
 	after := page.whereTheFrameStands()
 	if after.fillsTheWindow() || after.CloseShown || after.Position == "fixed" {
 		t.Errorf("escape inside the drawing leaves it over the window: %+v", after)
@@ -224,10 +243,19 @@ func TestAnEscapeMessageFromAnywhereButTheExpandedDrawingLeavesItExpanded(t *tes
 	page.click(expandControl)
 
 	var stillExpanded bool
-	page.evaluate(`new Promise((settled) => { window.postMessage('agora-escape', '*'); setTimeout(() => settled(!!document.querySelector('.drawing-stage[data-expanded]')), 500) })`, &stillExpanded, awaitingThePromise)
+	page.evaluate(`new Promise((settled) => {
+  window.addEventListener('message', (event) => {
+    if (event.data === 'after-the-escape') settled(!!document.querySelector('.drawing-stage[data-expanded]'));
+  });
+  window.postMessage('agora-escape', '*');
+  window.postMessage('after-the-escape', '*');
+})`, &stillExpanded, awaitingThePromise)
 	if !stillExpanded {
-		t.Error("an Escape message the page posted to itself closed the expanded drawing")
+		t.Fatal("an Escape message the page posted to itself closed the expanded drawing")
 	}
+
+	page.pressEscapeWithTheCursorInsideTheExpandedDrawing()
+	page.waitFor(theDrawingIsClosed)
 }
 
 func TestADrawingKeepsTheStateItsScriptBuiltAcrossExpandingAndClosing(t *testing.T) {
