@@ -52,4 +52,4 @@ Run `npx -y skills add` and `npx -y lavish-axi` outside the sandbox, which denie
 ## Installing elsewhere
 
 This document installs with every skill of `socrates design skill`, under `~/.agents/skills`.
-Write all three somewhere else instead with `socrates design skill --host codex --to <directory>`.
+Write all four somewhere else instead with `socrates design skill --host codex --to <directory>`.

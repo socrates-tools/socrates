@@ -1,7 +1,7 @@
 # socrates design
 
 `socrates design` is a skill rather than a tool.
-The namespace holds one operation, `socrates design skill`, which installs its three skills: `socrates-design`, which runs the interview, `socrates-tickets`, which cuts the spec it left into tickets, and `socrates-refactor`, which runs an architecture review on a lavish page.
+The namespace holds one operation, `socrates design skill`, which installs its four skills: `socrates-design`, which runs the interview, `socrates-tickets`, which cuts the spec it left into tickets, `socrates-refactor`, which runs an architecture review on a lavish page, and `socrates-vision`, which interviews a person about what their project refuses to become and writes `VISION.md`.
 A design interviews a person over agora and leaves a spec and its decisions behind, and it knows nothing about review or implement.
 
 This file is design's layout and invariants.
@@ -9,8 +9,8 @@ This file is design's layout and invariants.
 
 ## Layout
 
-- `design/command` - the command tree: one operation, `skill`, that installs all three skills.
-- `design/skill` - the source of all three skills. The design's: the rounds, the page, what was settled, the glossary, the spec, the decisions, when the frontier empties, ending early, and installing elsewhere. The tickets': the spec it starts from, slicing, blockers and waves, the breakdown on a page, writing them, the main ticket, a ticket, and leaving them to be committed. The refactor's: the skills it composes, installing what is missing, running it, and installing elsewhere.
+- `design/command` - the command tree: one operation, `skill`, that installs all four skills.
+- `design/skill` - the source of all four skills. The design's: the rounds, the page, what was settled, the glossary, the spec, the decisions, when the frontier empties, ending early, and installing elsewhere. The tickets': the spec it starts from, slicing, blockers and waves, the breakdown on a page, writing them, the main ticket, a ticket, and leaving them to be committed. The refactor's: the skills it composes, installing what is missing, running it, and installing elsewhere. The vision's: reading what is there, mining the history, drafting, the hypotheticals, putting a round on a page, folding the verdicts, writing it, and installing elsewhere.
 
 ## Invariants
 
@@ -20,7 +20,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 **The design skill**
 
 - `design/skill` is tested through its rendered documents: their ceiling is enforced, the committed copies must match what the package renders, and every invocation it names must exist in the binary's command surface with the flags it names, across both namespaces it covers.
-- No page asks a person to approve writing: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, and starts no other skill, per ADR 49: every socrates skill is a person's to start.
+- No page asks a person to approve writing a spec or a set of tickets: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, and starts no other skill, per ADR 49: every socrates skill is a person's to start.
 - The skill writes no severity, no `None of these` option and no command on any option it composes: a design answer runs nothing, and a design question is earlier or later in the argument rather than more or less severe.
 - A settled question is written to the document's `settled` list rather than as a decision, stating the question, the labels chosen and the person's own words, and a person reopens one through the page's message, per ADR 46.
   The skill says to copy each one exactly as `socrates agora poll` handed it back, because agora refuses one restated otherwise, per ADR 59.
@@ -52,3 +52,15 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - It names every skill it composes and where each comes from, and installs a missing one with `npx -y skills add` for its own host and no other.
 - It reads `improve-codebase-architecture` rather than invoking it, puts the report and the pick of a candidate on a lavish page rather than in the terminal, and names no other socrates skill, per ADR 49.
 - Codex's rendering escalates the installs and the lavish page out of the sandbox, and Claude Code's says nothing of it.
+
+**The vision skill**
+
+- `socrates-vision` is a fourth skill of `design/skill`, installed by `socrates design skill` beside the other three, held to a ceiling of its own and to the same gates, per ADR 101.
+- It writes `VISION.md` at the repository root and nowhere else, and writes no answers file anywhere.
+- It leaves `VISION.md` uncommitted and starts no other skill, per ADR 49: every socrates skill is a person's to start.
+- Its approval card is the vision's own and the one place a page asks a person to approve writing: the last card of every round is the current draft, and the interview goes on until the person approves it.
+- It mines `git log`, adds merged pull requests where `gh` can reach the repository, and stops where no history is readable, so it never invents a value.
+- It puts 8 to 12 hypotheticals to the person, each a single-choice decision of *accept* and *resist* with neither marked recommended, and serves every hypothetical that depends on no other in one round.
+- Where a `VISION.md` is committed at `HEAD` it proposes only line-level changes, each with its evidence, and an uncommitted one is not yet the vision.
+- Where the repository's instructions already hold a promise with a test, the vision states the refusal and why and leaves the test to those instructions.
+- It carries the rule to show rather than tell exactly once, per ADR 100, and `NOTICE` credits kunchenguid/vision for the anatomy it carries over.

@@ -11,6 +11,7 @@ const (
 const (
 	designPage  = "the design questions page"
 	ticketsPage = "the ticket breakdown page"
+	visionPage  = "the vision interview page"
 )
 
 const (
@@ -425,7 +426,7 @@ Say what was written and where, and say that the folder must be committed before
 	ticketsInstallingElsewhereTemplate = installingHeading + `
 
 This document installs beside |socrates-design|, under %s.
-Write all three somewhere else instead with |socrates design skill --host %s --to <directory>|.`
+Write all four somewhere else instead with |socrates design skill --host %s --to <directory>|.`
 )
 
 const (
@@ -486,5 +487,156 @@ Run |npx -y skills add| and |npx -y lavish-axi| outside the sandbox, which denie
 	refactorInstallingElsewhereTemplate = installingHeading + `
 
 This document installs with every skill of |socrates design skill|, under %s.
-Write all three somewhere else instead with |socrates design skill --host %s --to <directory>|.`
+Write all four somewhere else instead with |socrates design skill --host %s --to <directory>|.`
+)
+
+const (
+	theVisionFile = "|VISION.md| at the repository root"
+
+	theVisionAsCommitted = theVisionFile + ", as committed at |HEAD|"
+
+	anUncommittedVisionIsNone = "An uncommitted |VISION.md| is not yet the vision."
+)
+
+const (
+	visionDescription = "Interview a person over a page about what their project accepts and refuses to become, and write VISION.md at the repository root. Use when a project has no vision yet or its vision needs amending."
+
+	visionPurpose = `# socrates vision
+
+A vision interview writes a project's vision: what it accepts, and what it refuses to become.
+It is about no change, and leaves no spec and no ticket.
+
+The one file it writes is ` + theVisionFile + `, written nowhere else.
+It is an acceptance policy: a person or a tool can accept or resist a real change from that file alone.
+
+The interview is put to a person on a page rather than as prose in a terminal:
+
+    socrates design skill          install every design skill
+    socrates agora serve           put a round of hypotheticals in front of a person
+    socrates agora poll            read what they answered`
+
+	readingHeading = "## Reading what is there"
+
+	theReadingSection = readingHeading + `
+
+Read ` + theVisionAsCommitted + ` with |git show HEAD:VISION.md|, and the repository's own instructions, such as |AGENTS.md|, |CONTRIBUTING.md| and |CONTEXT.md|.
+` + anUncommittedVisionIsNone + `
+
+Where one is committed, this run amends it: that vision is the baseline, and only line-level additions or edits are proposed, each with its evidence, each backed by history newer than the last commit that touched it, and each acceptable on its own.
+Never rewrite a vision a person already approved, and never write a second document beside it.
+
+Where the instructions already hold a promise with a test, the vision states the refusal and why, and leaves the test to those instructions.
+The instructions say which test holds it, and neither repeats the other.`
+
+	miningHeading = "## Mining the history"
+
+	theMiningSection = miningHeading + `
+
+Read |git log| on the current branch, and add the pull requests merged into it through |gh pr list --state merged| where |gh| can reach the repository.
+Where the repository is offline or has no forge, |git log| alone is enough: a forge gives richer evidence and is never required.
+Where no history is readable at all, stop and say so in the terminal.
+Never invent a value, a commit or a pull request: a vision built on invented evidence is worse than none.
+
+Keep an evidence sheet outside the repository, in the OS temp directory: each value the history shows, with the commits, pull requests or files that show it.
+Every line of the draft traces to it, and no line names a virtue the history does not show.`
+
+	draftingHeading = "## Drafting"
+
+	theDraftingSection = draftingHeading + `
+
+Draft to this anatomy, in declarative present tense, one sentence per line, with no em dash, in 40 to 70 lines:
+
+    # Vision
+
+    |{project}| exists so that {the reason the project exists}.
+    It serves {the named user}, and it {what it turns their input into}.
+    It owns exactly one thing: {the single owned surface}.
+
+    ## {a principle, three to six of these}
+
+    {Testable commitments and refusals, and why.}
+
+    ## Scope
+
+    {What this project is not, named concretely.}
+
+    A change aligns when {testable positive criteria}.
+    A change should be resisted when {testable negative criteria}.
+
+It carries no roadmap, no feature list and no marketing voice.
+A file written to this anatomy by another tool is read unchanged.`
+
+	hypotheticalsHeading = "## The hypotheticals"
+
+	theHypotheticalsSection = hypotheticalsHeading + `
+
+Write 8 to 12 hypotheticals, each a concrete change somebody might propose, aimed where the draft could go either way:
+
+- a tempting feature off the mission
+- principles colliding
+- a slippery slope, where one step makes the next ordinary
+- scope growing to new users, content or hosts
+- an identity the draft leaves open
+
+Each is one single-choice decision with two options, |accept| and |resist|.
+The proposal is its question.
+Its meaning names the principle it tests, quoting the draft, and states the case for accepting it and the case for resisting it, each as strongly as its side can be made.
+Mark neither option |recommended|: the page arrives with nothing chosen, and no answer is the session's to steer.
+Replace any hypothetical whose answer you can predict.`
+
+	visionRoundSection = pageHeading + `
+
+Never interview a person in the terminal.
+Serve every hypothetical that depends on no other in one round.
+One whose answer depends on another waits for a later round.
+|socrates agora serve --document ./round.json| prints the loopback address of its page, which is served on this machine and sends nothing beyond it.
+Hand the person that address alone, and never restate in the terminal what the page shows.
+
+The document is one decision per hypothetical, numbered from 1 as first asked, and the draft as the last:
+
+    {"title": "...", "preamble": "...",
+     "decisions": [{"id": "h1", "name": "Hypothetical 1", "question": "...", "meaning": "...", "mode": "single-choice",
+                    "options": [{"label": "accept", "meaning": "..."}, {"label": "resist", "meaning": "..."}]},
+                   {"id": "draft", "name": "The draft", "question": "Approve this draft as the vision?", "meaning": "...", "mode": "single-choice",
+                    "evidence": [{"language": "markdown", "code": "# Vision\n..."}],
+                    "options": [{"label": "approve", "meaning": "write it as it stands"},
+                                {"label": "not yet", "meaning": "fold the answers in and ask again"}]}]}
+
+The last card of every round is the current draft, whole, as a |markdown| evidence block, asking for approval.
+Not approved means serve another round, with the draft changed and the hypotheticals that remain, and the interview goes on until the person approves.
+A change to a line is asked for in the words field of that card, after taking *None of these*, which the page already renders, so never write that option yourself.
+The preamble is the line under the title, 200 characters at most: one sentence on what this round asks, or nothing.
+A vision interview answer runs nothing, so no option carries a command, and no card states a severity.
+
+` + skill.ShowRatherThanTell + `
+
+|socrates agora poll --session <session>| hands back what the person chose and anything they wrote, in their own words.
+Carry each answered hypothetical into the next round's |settled| list, copied exactly as |poll| handed it back, because agora refuses one restated otherwise.
+
+Mint the session once, with the first |socrates agora serve|, so the person is given one address.
+Keep it for the whole interview: serve every later round to the page they already have with |socrates agora serve --session <session>|.`
+
+	foldingHeading = "## Folding the verdicts"
+
+	theFoldingSection = foldingHeading + `
+
+Each verdict teaches the draft something, so change the draft by it: fold the person's reasoning into the prose wherever it matters, in whatever form reads best.
+Never copy a hypothetical, its identifier or the person's words into the vision as a ledger of questions and answers.
+Write no answers file anywhere: not in the repository, beside it, or pointed to from it.
+
+Silence is not approval, and a page the person ends without approving writes nothing.`
+
+	writingItHeading = "## Writing it"
+
+	theWritingItSection = writingItHeading + `
+
+The round that comes back with the draft approved is the person's approval, so serve no further page to ask for it again.
+Close the page with |socrates agora end --session <session>|, and write ` + theVisionFile + ` as exactly the approved draft, or where one is committed, only the approved line changes to it.
+Leave it uncommitted: committing is the person's, and nothing reads an amendment until they have.
+Say the path in the terminal, and start no other skill: every socrates skill is a person's to start.`
+
+	visionInstallingElsewhereTemplate = installingHeading + `
+
+This document installs with every skill of |socrates design skill|, under %s.
+Write all four somewhere else instead with |socrates design skill --host %s --to <directory>|.`
 )

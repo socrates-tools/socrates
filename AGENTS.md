@@ -81,7 +81,7 @@ None is a matter of care, and the reasoning for each is in `docs/adr/`, or in th
 - Every skill any namespace ships is person-only by its host's own switch, stated once in `internal/skill`, per ADR 49 as amended by ADR 67.
   Claude Code's rendering carries `disable-model-invocation: true` in its front matter, and Codex's carries `agents/openai.yaml` beside it holding `policy.allow_implicit_invocation: false`.
   The suite fails over every committed skill under `.claude/skills` and `.agents/skills` and over everything `socrates <namespace> skill` installs, for each namespace in `convention.Tools` whose tree holds `skill`, rather than over a list, and fails where a Codex skill loses its `openai.yaml` as it fails where a Claude Code skill loses its field.
-- `socrates-design`, `socrates-review` and `socrates-review-handover` each carry the rule to show rather than tell exactly once, as `internal/skill` states it, per ADR 100: a question or finding about a UI shows the UI as it is today beside a mockup of each option, a flow or an architecture carries a diagram, options differing in more than one way carry a table, and numbers to compare carry a table or a chart.
+- `socrates-design`, `socrates-vision`, `socrates-review` and `socrates-review-handover` each carry the rule to show rather than tell exactly once, as `internal/skill` states it, per ADR 100: a question or finding about a UI shows the UI as it is today beside a mockup of each option, a flow or an architecture carries a diagram, options differing in more than one way carry a table, and numbers to compare carry a table or a chart.
 
 **The settings menu**
 

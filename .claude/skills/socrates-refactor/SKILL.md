@@ -49,4 +49,4 @@ Answer the person's annotations with `npx -y lavish-axi reply` as its help descr
 ## Installing elsewhere
 
 This document installs with every skill of `socrates design skill`, under `$CLAUDE_CONFIG_DIR/skills`, or `~/.claude/skills` where it is unset.
-Write all three somewhere else instead with `socrates design skill --host claude --to <directory>`.
+Write all four somewhere else instead with `socrates design skill --host claude --to <directory>`.

@@ -171,4 +171,4 @@ Say what was written and where, and say that the folder must be committed before
 ## Installing elsewhere
 
 This document installs beside `socrates-design`, under `$CLAUDE_CONFIG_DIR/skills`, or `~/.claude/skills` where it is unset.
-Write all three somewhere else instead with `socrates design skill --host claude --to <directory>`.
+Write all four somewhere else instead with `socrates design skill --host claude --to <directory>`.

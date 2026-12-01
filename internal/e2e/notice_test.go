@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/socrates-tools/socrates/agora/assets"
+	designskill "github.com/socrates-tools/socrates/design/skill"
 	"github.com/socrates-tools/socrates/internal/convention"
 	"github.com/socrates-tools/socrates/internal/testing/source"
 )
@@ -207,5 +208,40 @@ func TestEveryLicenceFileOfAModuleTheBinaryLinksIsCarriedByItsNoticeEntry(t *tes
 			continue
 		}
 		t.Errorf("the entry for %s in %s does not carry %s as the linked version publishes it: copy the file from %s into the entry unchanged", disagreement.Module, convention.NoticeFile, disagreement.File, directories[disagreement.Module])
+	}
+}
+
+var licenceOfTheVisionSkillsSource = []string{
+	"kunchenguid/vision",
+	"MIT License",
+	"Copyright (c) 2026 kunchenguid",
+	"Permission is hereby granted, free of charge, to any person obtaining a copy",
+	`THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND`,
+}
+
+var textTheVisionSkillCarriesFromItsSource = []string{
+	"It owns exactly one thing",
+	"A change aligns when",
+	"A change should be resisted when",
+}
+
+func TestTheTextTheVisionSkillCarriesFromKunchenguidsVisionIsCreditedInTheNotice(t *testing.T) {
+	t.Parallel()
+	notice := rootDocument(t, convention.NoticeFile)
+
+	for _, one := range designskill.All() {
+		if one.Name != designskill.VisionName {
+			continue
+		}
+		for _, carried := range textTheVisionSkillCarriesFromItsSource {
+			if !strings.Contains(one.Rendered(), carried) {
+				continue
+			}
+			for _, clause := range licenceOfTheVisionSkillsSource {
+				if !strings.Contains(notice, clause) {
+					t.Errorf("%s for %s carries %q from kunchenguid/vision and %s carries no %q", one.Name, one.Host.Name, carried, convention.NoticeFile, clause)
+				}
+			}
+		}
 	}
 }

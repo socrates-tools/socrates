@@ -22,6 +22,7 @@ In your coding session, run these skills in order:
 
 Each step works on its own, so you can review any change without a spec.
 `/socrates-refactor` stands apart: it reviews a codebase's architecture on a page you annotate.
+`/socrates-vision` stands apart too: it interviews you about what your project refuses to become and writes `VISION.md`.
 
 ## What it needs
 
@@ -79,6 +80,12 @@ Nothing is pushed.
 Run `/socrates-refactor` to find where a codebase would gain from deeper modules.
 It runs `improve-codebase-architecture` and shows its report on a `lavish` page you annotate, and installs either skill first where it is missing, which needs `npx`.
 Pick a candidate on the page, and it grills you through it in the terminal.
+
+## Vision
+
+Run `/socrates-vision` to state what your project accepts and what it refuses to become.
+It reads your history, drafts `VISION.md`, and puts hypotheticals to you in the browser, each to accept or resist, until you approve the draft.
+It writes `VISION.md` at the repository root and leaves it uncommitted, for you to commit.
 
 ## Review
 
