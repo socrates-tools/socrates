@@ -475,6 +475,17 @@ Say in one line what was installed, and read each from where it now is.
 Where an install fails, stop, and hand the person the command that failed with what it printed.
 Install nothing that is already there.`
 
+	weighingTheVisionHeading = "## Weighing the vision"
+
+	theWeighingSection = weighingTheVisionHeading + `
+
+Before the report is written, read ` + theVisionAsCommitted + `.
+` + anUncommittedVisionIsNone + `
+Each candidate card names the principle of the vision it serves or strains, quoting its line.
+The vision ranks nothing: the person still picks on the page, and a candidate that strains a principle stays on it.
+Never write |VISION.md|.
+` + noVisionSaysNothing
+
 	runningHeading = "## Running it"
 
 	theRunningSection = runningHeading + `

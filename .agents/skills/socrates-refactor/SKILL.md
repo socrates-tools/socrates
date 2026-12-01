@@ -29,6 +29,15 @@ Say in one line what was installed, and read each from where it now is.
 Where an install fails, stop, and hand the person the command that failed with what it printed.
 Install nothing that is already there.
 
+## Weighing the vision
+
+Before the report is written, read `VISION.md` at the repository root, as committed at `HEAD`.
+An uncommitted `VISION.md` is not yet the vision.
+Each candidate card names the principle of the vision it serves or strains, quoting its line.
+The vision ranks nothing: the person still picks on the page, and a candidate that strains a principle stays on it.
+Never write `VISION.md`.
+Where there is none, say nothing about a vision.
+
 ## Running it
 
 `improve-codebase-architecture` is a person's to start, so no session can invoke it by name.

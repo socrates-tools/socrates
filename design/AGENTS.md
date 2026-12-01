@@ -53,10 +53,13 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 
 **The refactor skill**
 
-- `socrates-refactor` is a third skill of `design/skill`, installed by `socrates design skill` beside the other two, held to a ceiling of its own and to the same gates, per ADR 95.
+- `socrates-refactor` is a third skill of `design/skill`, installed by `socrates design skill` beside the other three, held to a ceiling of its own and to the same gates, per ADR 95.
 - It names every skill it composes and where each comes from, and installs a missing one with `npx -y skills add` for its own host and no other.
 - It reads `improve-codebase-architecture` rather than invoking it, puts the report and the pick of a candidate on a lavish page rather than in the terminal, and names no other socrates skill, per ADR 49.
 - Codex's rendering escalates the installs and the lavish page out of the sandbox, and Claude Code's says nothing of it.
+- It reads `VISION.md` as committed at `HEAD` before the report is written, and an uncommitted one is no vision.
+  Each candidate card names the principle of the vision it serves or strains, quoting its line, and the vision ranks nothing: the person still picks on the page, and a candidate that strains a principle stays on it.
+  It never writes `VISION.md` and names no other skill to amend it, and where there is no vision it says nothing about one, per ADR 101.
 
 **The vision skill**
 

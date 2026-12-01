@@ -11,7 +11,7 @@ const RefactorName = "socrates-refactor"
 
 func RefactorDocument(host skill.Host) string {
 	return assembled(skill.FrontMatter(host, RefactorName, refactorDescription), refactorPurpose, theComposedSkillsSection, installingWhatIsMissing(host),
-		theRunningSection, refactorEscalation(host), refactorInstallingElsewhere(host))
+		theWeighingSection, theRunningSection, refactorEscalation(host), refactorInstallingElsewhere(host))
 }
 
 func installingWhatIsMissing(host skill.Host) string {

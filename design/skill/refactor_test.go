@@ -88,3 +88,47 @@ func TestOnlyCodexsRefactorRenderingEscalatesWhatLeavesTheSandbox(t *testing.T) 
 		}
 	}
 }
+
+const weighingTheVisionHeading = "## Weighing the vision"
+
+func TestTheRefactorSkillReadsTheVisionAsCommittedAtHeadBeforeTheReport(t *testing.T) {
+	for _, one := range refactorRenderings(t) {
+		document := one.Rendered()
+		section := sectionOf(t, document, weighingTheVisionHeading)
+		for _, said := range []string{
+			"Before the report is written, read `VISION.md` at the repository root, as committed at `HEAD`",
+			"An uncommitted `VISION.md` is not yet the vision.",
+		} {
+			if !strings.Contains(section, said) {
+				t.Errorf("%s for %s does not say %q, so a report may weigh a vision nobody committed:\n%s", one.Name, one.Host.Name, said, section)
+			}
+		}
+		if strings.Index(document, weighingTheVisionHeading) > strings.Index(document, "## Running it") {
+			t.Errorf("%s for %s weighs the vision after it runs, so the report is written before the vision is read", one.Name, one.Host.Name)
+		}
+	}
+}
+
+func TestEachRefactorCandidateCardNamesThePrincipleItServesOrStrainsAndThePersonStillPicks(t *testing.T) {
+	for _, one := range refactorRenderings(t) {
+		section := sectionOf(t, one.Rendered(), weighingTheVisionHeading)
+		for _, said := range []string{
+			"Each candidate card names the principle of the vision it serves or strains, quoting its line.",
+			"The vision ranks nothing: the person still picks on the page, and a candidate that strains a principle stays on it.",
+			"Never write `VISION.md`.",
+		} {
+			if !strings.Contains(section, said) {
+				t.Errorf("%s for %s does not say %q:\n%s", one.Name, one.Host.Name, said, section)
+			}
+		}
+	}
+}
+
+func TestARefactorWithNoVisionSaysNothingAboutOne(t *testing.T) {
+	for _, one := range refactorRenderings(t) {
+		section := sectionOf(t, one.Rendered(), weighingTheVisionHeading)
+		if !strings.Contains(section, "Where there is none, say nothing about a vision.") {
+			t.Errorf("%s for %s does not say to stay silent about a vision where there is none:\n%s", one.Name, one.Host.Name, section)
+		}
+	}
+}
