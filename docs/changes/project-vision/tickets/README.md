@@ -21,5 +21,5 @@ Spec: [../spec.md](../spec.md). Decisions: [ADR 101](../../../adr/0101-a-project
 | [1.1: socrates-vision writes a project's vision through an interview](1.1-vision-interview.md) | None | done |
 | [1.2: socrates-design reads the vision and puts a collision to the person](1.2-design-reads-the-vision.md) | None | in progress |
 | [1.3: socrates-implement briefs and reviews against the vision and asks the person about a collision](1.3-implement-respects-the-vision.md) | None | done |
-| [1.4: socrates-refactor says which principle each candidate serves or strains](1.4-refactor-weighs-the-vision.md) | None | pending |
+| [1.4: socrates-refactor says which principle each candidate serves or strains](1.4-refactor-weighs-the-vision.md) | None | in progress |
 | [1.5: socrates review carries the vision read at the base commit](1.5-review-carries-the-vision.md) | None | done |
