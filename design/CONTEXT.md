@@ -14,6 +14,11 @@ These are design's words, on top of the suite's shared ones in `/CONTEXT.md`.
 - **prototype**: throwaway code a design builds outside the repository to answer one question a card cannot settle in words. Removed once the question settles, and what the spec keeps of it is the snippet that states the decision.
 - **settled**: a question the person has answered. It stays on every later page in the document's settled list, stating the answer and offering nothing.
 
+## The vision
+
+- **vision interview**: one interview that writes or amends a project's vision, from the history it mines to the `VISION.md` the person approves. Not a design: it is about no change, and leaves no spec and no ticket.
+- **hypothetical**: a concrete proposal a vision interview puts to the person to accept or resist, aimed where the draft could go either way, with the case for each side stated. Offers no recommended answer, and is replaced where its answer can be predicted.
+
 ## The tickets
 
 - **ticket**: one tracer-bullet slice of a change, a Markdown file committed under `docs/changes/<slug>/tickets/` and named `{N}-{task}.md`. It names the tickets that block it and carries no status of its own.

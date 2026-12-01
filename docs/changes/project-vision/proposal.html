@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-lavish-annotate="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision in socrates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f2ea; --card: #ffffff; --sunk: #fbf9f5; --muted: #f0ebe1;
+  --ink: #14283c; --ink-2: #3e4f5f; --ink-3: #66727f;
+  --rule: #e5ded1; --rule-2: #d2c8b6;
+  --accent: #1259a8; --accent-wash: #e8f0fa;
+  --sea: #0b6e79; --sea-wash: #e2f0f1;
+  --olive: #4f6b25; --olive-wash: #ebf0df;
+  --ochre: #8a5a00; --ochre-wash: #faefd8;
+  --red: #b42e24; --red-wash: #fbe6e3;
+  --clay: #a3471f;
+  --display: 'Cinzel', Georgia, serif;
+  --body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a26; --card: #16232f; --sunk: #12202b; --muted: #1c2b38;
+    --ink: #e9eef3; --ink-2: #b9c4cf; --ink-3: #8794a1;
+    --rule: #263646; --rule-2: #34475a;
+    --accent: #7fb0e8; --accent-wash: #17304b;
+    --sea: #5fc0c9; --sea-wash: #123237;
+    --olive: #a9c77a; --olive-wash: #1f2d14;
+    --ochre: #e0b25a; --ochre-wash: #33270f;
+    --red: #f08a80; --red-wash: #3a1a17;
+    --clay: #e39468;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a26; --card: #16232f; --sunk: #12202b; --muted: #1c2b38;
+  --ink: #e9eef3; --ink-2: #b9c4cf; --ink-3: #8794a1;
+  --rule: #263646; --rule-2: #34475a;
+  --accent: #7fb0e8; --accent-wash: #17304b;
+  --sea: #5fc0c9; --sea-wash: #123237;
+  --olive: #a9c77a; --olive-wash: #1f2d14;
+  --ochre: #e0b25a; --ochre-wash: #33270f;
+  --red: #f08a80; --red-wash: #3a1a17;
+  --clay: #e39468;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 96px; }
+h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: .02em; line-height: 1.2; }
+h1 { font-size: clamp(28px, 5vw, 42px); margin: 0 0 12px; }
+h2 { font-size: 22px; margin: 64px 0 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 19px; color: var(--ink-2); max-width: 760px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { background: var(--muted); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--accent); }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 20px; min-width: 0; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.pill { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--ink-2); white-space: nowrap; }
+.pill.rec { background: var(--sea-wash); color: var(--sea); }
+.pill.new { background: var(--accent-wash); color: var(--accent); }
+.pill.warn { background: var(--ochre-wash); color: var(--ochre); }
+.callout { border-left: 3px solid var(--sea); background: var(--sea-wash); padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+.callout.warn { border-color: var(--ochre); background: var(--ochre-wash); }
+.quote { font-family: var(--mono); font-size: 13px; background: var(--sunk); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); background: var(--sunk); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.tablewrap table { min-width: 720px; }
+figure { margin: 0; }
+svg text { font-family: var(--body); }
+.fig { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; }
+figcaption { font-size: 13px; color: var(--ink-3); margin-top: 8px; padding: 0 4px; }
+ul.tight { margin: 0; padding-left: 20px; }
+ul.tight li { margin-bottom: 6px; }
+.q { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.q legend { font-weight: 700; font-size: 16px; padding: 0; margin-bottom: 4px; }
+.q fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.q .why { color: var(--ink-2); font-size: 14px; margin-bottom: 12px; }
+.opt { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: var(--sunk); }
+.opt:hover { border-color: var(--rule-2); }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-wash); }
+.opt input { margin-top: 4px; accent-color: var(--accent); }
+.opt b { display: block; font-size: 14px; }
+.opt span { font-size: 13px; color: var(--ink-2); }
+textarea { width: 100%; min-height: 56px; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink); margin-top: 4px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+button { font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+:root[data-theme="dark"] button, .dark-btn { color: #0f1a26; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button { color: #0f1a26; } }
+.status { font-size: 13px; color: var(--ink-3); }
+.status.queued { color: var(--olive); font-weight: 600; }
+.step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; margin-bottom: 14px; }
+.step .n { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-wash); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">Proposal · borrowing kunchenguid/vision · not built yet</div>
+<h1>A vision every socrates tool respects</h1>
+<p class="lede">Add one committed file, <code>VISION.md</code>, that says what the project accepts and what it refuses to become. A new <code>socrates-vision</code> skill writes it through an interview. Design, tickets, implement, review and refactor read it and never change it on their own.</p>
+
+<div class="grid g3" style="margin-top:28px">
+  <div class="card"><h3>What vision does</h3><p style="font-size:14px;color:var(--ink-2)">Mines merged PRs and commits, drafts an acceptance policy, then stress-tests it with 8-12 hard hypotheticals the author answers one card at a time.</p></div>
+  <div class="card"><h3>What it leaves behind</h3><p style="font-size:14px;color:var(--ink-2)">One page, 40-70 lines: an identity line, 3-6 principles, a Scope with named non-goals, and two closing tests: <i>aligns when</i> and <i>resisted when</i>.</p></div>
+  <div class="card"><h3>What socrates lacks today</h3><p style="font-size:14px;color:var(--ink-2)">socrates knows <b>how</b> code is written (<code>AGENTS.md</code>, review guide) and <b>what one change is for</b> (the spec). Nothing says what the project <b>refuses</b>.</p></div>
+</div>
+
+<h2>Where the vision sits</h2>
+<p>Today each layer answers a different question. The vision is the one layer that is missing, and it sits above the rest.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Layer</th><th>Answers</th><th>Lives in</th><th>Written by</th></tr></thead>
+<tbody>
+<tr><td>Vision <span class="pill new">new</span></td><td>Should this change exist at all? What do we refuse to become?</td><td><code>VISION.md</code></td><td><code>socrates-vision</code>, author approves</td></tr>
+<tr><td>Spec</td><td>What is this one change for?</td><td><code>docs/changes/&lt;slug&gt;/spec.md</code></td><td><code>socrates-design</code></td></tr>
+<tr><td>ADRs</td><td>Why was this hard choice made, and what was rejected?</td><td><code>docs/adr/</code></td><td><code>socrates-design</code></td></tr>
+<tr><td>Glossary</td><td>What does each word mean here?</td><td><code>CONTEXT.md</code></td><td><code>socrates-design</code></td></tr>
+<tr><td>Conventions</td><td>How is code written here?</td><td><code>AGENTS.md</code>, <code>.socrates/review-guide.md</code></td><td>maintainer</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>One writer, five readers</h2>
+<figure class="fig">
+<svg viewBox="0 0 960 400" width="100%" role="img" aria-labelledby="flowtitle">
+  <title id="flowtitle">VISION.md is written only by socrates-vision and read by every other socrates tool</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"/></marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+  </defs>
+  <g id="writer"><title>socrates-vision: the only writer</title>
+    <rect x="20" y="150" width="190" height="96" rx="12" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="115" y="186" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">socrates-vision</text>
+    <text x="115" y="210" text-anchor="middle" font-size="12" fill="var(--ink-2)">history + hypotheticals</text>
+    <text x="115" y="228" text-anchor="middle" font-size="12" fill="var(--ink-2)">on agora</text>
+  </g>
+  <path d="M212 198 L330 198" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrA)"/>
+  <text x="271" y="188" text-anchor="middle" font-size="11" fill="var(--accent)">writes</text>
+  <g id="file"><title>VISION.md, committed at the repo root</title>
+    <rect x="335" y="140" width="190" height="116" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="430" y="176" text-anchor="middle" font-weight="700" font-size="17" fill="var(--ink)" font-family="JetBrains Mono, monospace">VISION.md</text>
+    <line x1="355" y1="192" x2="505" y2="192" stroke="var(--rule-2)"/>
+    <text x="430" y="214" text-anchor="middle" font-size="12" fill="var(--olive)">A change aligns when ...</text>
+    <text x="430" y="236" text-anchor="middle" font-size="12" fill="var(--red)">Resisted when ...</text>
+  </g>
+  <g fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="5 4">
+    <path d="M527 170 C600 120, 620 60, 680 52" marker-end="url(#arr)"/>
+    <path d="M527 185 C600 160, 630 130, 680 124" marker-end="url(#arr)"/>
+    <path d="M527 198 L680 198" marker-end="url(#arr)"/>
+    <path d="M527 212 C600 240, 630 268, 680 272" marker-end="url(#arr)"/>
+    <path d="M527 228 C600 280, 620 340, 680 346" marker-end="url(#arr)"/>
+  </g>
+  <text x="600" y="190" text-anchor="middle" font-size="11" fill="var(--ink-3)">reads</text>
+  <g font-size="13">
+    <g id="r-design"><title>design: spec states which lines it serves</title><rect x="684" y="30" width="256" height="44" rx="8" fill="var(--card)" stroke="var(--rule-2)"/><text x="700" y="57" font-weight="700" fill="var(--ink)">design</text><text x="770" y="57" fill="var(--ink-2)">spec cites what it serves</text></g>
+    <g id="r-tickets"><title>tickets: none cut for a resisted story</title><rect x="684" y="102" width="256" height="44" rx="8" fill="var(--card)" stroke="var(--rule-2)"/><text x="700" y="129" font-weight="700" fill="var(--ink)">tickets</text><text x="770" y="129" fill="var(--ink-2)">inherits through the spec</text></g>
+    <g id="r-implement"><title>implement: brief points at it, overseer escalates a collision</title><rect x="684" y="176" width="256" height="44" rx="8" fill="var(--card)" stroke="var(--rule-2)"/><text x="700" y="203" font-weight="700" fill="var(--ink)">implement</text><text x="782" y="203" fill="var(--ink-2)">collision goes to person</text></g>
+    <g id="r-review"><title>review: read at the base commit like the review guide</title><rect x="684" y="250" width="256" height="44" rx="8" fill="var(--sea-wash)" stroke="var(--sea)"/><text x="700" y="277" font-weight="700" fill="var(--sea)">review</text><text x="766" y="277" fill="var(--ink-2)">read at the base commit</text></g>
+    <g id="r-refactor"><title>refactor: candidates marked aligned or resisted</title><rect x="684" y="324" width="256" height="44" rx="8" fill="var(--card)" stroke="var(--rule-2)"/><text x="700" y="351" font-weight="700" fill="var(--ink)">refactor</text><text x="772" y="351" fill="var(--ink-2)">ranks candidates by it</text></g>
+  </g>
+</svg>
+<figcaption>Only <code>socrates-vision</code> writes the file. Every other tool reads it, and none changes it. A tool that hits a collision asks the person instead.</figcaption>
+</figure>
+
+<h2>What each tool does with it</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Tool</th><th>When it reads</th><th>What changes</th><th>When work collides with the vision</th></tr></thead>
+<tbody>
+<tr><td>design</td><td>Before round 1, with <code>CONTEXT.md</code></td><td>The spec gains a short <b>Vision</b> section that quotes the lines the change serves. A card whose option the vision resists says so in its <code>meaning</code>.</td><td>A card of its own, like a glossary conflict today: reshape the change, or amend the vision in a separate <code>socrates-vision</code> run. Never applied silently.</td></tr>
+<tr><td>tickets</td><td>Through the spec</td><td>Nothing new. Tickets point at the spec, and the spec already cites the vision.</td><td>Cannot happen if design held. A story the vision resists never got into the spec.</td></tr>
+<tr><td>implement</td><td>Before the first hand-out</td><td>Every brief points at <code>VISION.md</code> beside the spec and ADRs. The overseer reviews on a third count, kept apart: the vision, quoting the line.</td><td>The ticket is held and goes to the person, like <i>needs a person</i>. An implementer never decides the vision is wrong.</td></tr>
+<tr><td>review</td><td>At the run's <b>base commit</b></td><td>A new prompt section, "What this project refuses to become", next to the review guide. Findings cite the line.</td><td>A normal finding. No code reads a word of it, so it sets no severity or verdict (same rule as ADR 62).</td></tr>
+<tr><td>refactor</td><td>Before the report</td><td>Each candidate card says which principle it serves or strains.</td><td>Shown on the card. The person still picks.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout">
+<b>The neat part: review already solved the hard problem.</b>
+ADR 62 reads <code>.socrates/review-guide.md</code> at the base commit so a change cannot write the rules that judge it.
+The vision is the same kind of text with higher stakes, so it gets the same rule.
+A change that edits <code>VISION.md</code> is reviewed against the old vision, and the run records "this change amends the vision" the way it records a guide only in the change.
+</div>
+
+<h2>Should there be a socrates-vision skill?</h2>
+<p><b>Yes.</b> Reading a vision is cheap, but a vision nobody wrote is worth nothing, and the interview is exactly what socrates design already does well. It ships beside <code>socrates-refactor</code> and <code>socrates-tickets</code>, installed by <code>socrates design skill</code>, person-only like every other skill.</p>
+<p>The real choice is <b>how</b> it is built:</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Option</th><th>Page</th><th>Owns the steps</th><th>Fits socrates</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>A. Native on agora <span class="pill rec">recommended</span></td><td>agora rounds. Each hypothetical is a decision with <i>accept</i> / <i>resist</i>, both sides steelmanned in its <code>meaning</code>.</td><td>socrates, borrowing the steps and the anatomy (MIT, credited in <code>NOTICE</code>)</td><td>Best. Frontier, settled list, show-don't-tell and person-only rules all apply for free.</td><td>We write and maintain the skill text and its tests.</td></tr>
+<tr><td>B. Compose kunchenguid/vision</td><td>Its own lavish card board, as published</td><td>kunchenguid, installed on demand like <code>socrates-refactor</code> does</td><td>Fair. A second page style, and its rules can change under us.</td><td>Small now. Drift later.</td></tr>
+<tr><td>C. No skill, read only</td><td>None</td><td>Nobody in socrates. Write it by hand or run <code>/vision</code>.</td><td>Weak. Most repos will never have one, so the readers do nothing.</td><td>Smallest.</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:12px">With A, the skill writes the <b>same anatomy</b> kunchenguid/vision writes, into <code>VISION.md</code>. So a repo whose VISION.md came from <code>/vision</code> works with socrates unchanged, and the other way round.</p>
+
+<div class="grid g2" style="margin-top:16px">
+<div class="card">
+<h3>How a vision round looks on agora</h3>
+<div class="quote">{"id": "q4", "name": "Question 4",
+ "question": "A team asks for socrates review to post findings to every PR by default.",
+ "meaning": "Tests: 'review reaches no network'. For: adoption, ... Against: the reviewer becomes a bot that gates, ...",
+ "mode": "single-choice",
+ "options": [{"label": "Accept", "meaning": "..."},
+             {"label": "Resist", "meaning": "..."}]}</div>
+<p style="font-size:13px;color:var(--ink-3);margin-top:8px">No option marked recommended: vision's rule is that if the answer is predictable, the card is replaced.</p>
+</div>
+<div class="card">
+<h3>What it keeps from vision, as rules</h3>
+<ul class="tight" style="font-size:14px">
+<li>Every principle cites real PRs or commits. No history, no vision.</li>
+<li>8-12 hypotheticals per run, none predictable.</li>
+<li>Delta mode when a vision exists: only line-level edits, each with its evidence.</li>
+<li>The answers fold into the prose. No answers file, nothing kept outside the vision.</li>
+<li>The author approves. Silence is not approval.</li>
+</ul>
+</div>
+</div>
+
+<h2>Rules that keep it honest</h2>
+<div class="grid g2">
+<div class="card"><h3>Read at the base, never the working tree</h3><p style="font-size:14px;color:var(--ink-2)">For review this is ADR 62's trust anchor. For design and implement it is the default branch, so a change in flight cannot quietly widen what it is allowed to be.</p></div>
+<div class="card"><h3>Only socrates-vision writes it</h3><p style="font-size:14px;color:var(--ink-2)">design, implement and refactor may <i>propose</i> an amendment on a card. Accepting one means running <code>socrates-vision</code> in delta mode, so the change shows up in its own commit.</p></div>
+<div class="card"><h3>It informs, it never decides</h3><p style="font-size:14px;color:var(--ink-2)">No Go code reads a word of it. It sets no severity, no verdict, no exit code. Models judge, a person settles.</p></div>
+<div class="card"><h3>Held to a ceiling</h3><p style="font-size:14px;color:var(--ink-2)">vision's own bar is 40-70 lines. review carries it under a ceiling like the guide's 16 KiB, and over it says so rather than truncating.</p></div>
+</div>
+
+<h2>Risks</h2>
+<div class="grid g2">
+<div class="callout warn" style="margin:0"><b>Vision becomes a veto stick.</b> An overseer or reviewer that over-reads "resisted when" blocks honest work. Mitigation: a collision always goes to a person, never auto-rejects.</div>
+<div class="callout warn" style="margin:0"><b>Prompt weight.</b> Another document in every review and brief. Mitigation: the ceiling, and pointing at the file rather than pasting it in briefs.</div>
+<div class="callout warn" style="margin:0"><b>Stale vision.</b> A vision that stopped matching what gets merged misleads every tool. Mitigation: <code>socrates-vision</code> delta mode flags lines the recent history contradicts.</div>
+<div class="callout warn" style="margin:0"><b>Too many hypotheticals per run.</b> vision asks 8-12 per run, and a design round already serves a whole frontier. Mitigation: a vision round is its own design, never mixed into a change's design.</div>
+</div>
+
+<h2>Decisions for you</h2>
+<p>All five settled. Next step: <code>/socrates-design</code>.</p>
+
+<div class="q" style="border-color:var(--olive);background:var(--olive-wash)"><b>1. How is socrates-vision built?</b><div style="margin-top:6px"><span class="pill" style="background:var(--card);color:var(--olive)">settled</span> Native on agora, writing the same file format as kunchenguid/vision.</div></div>
+
+<div class="q" style="border-color:var(--olive);background:var(--olive-wash)"><b>2. Where does the vision live?</b><div style="margin-top:6px"><span class="pill" style="background:var(--card);color:var(--olive)">settled</span> VISION.md only. STRATEGY.md is ignored: neither socrates nor the repos it serves use one.</div></div>
+
+<div class="q" style="border-color:var(--olive);background:var(--olive-wash)"><b>3. When design or implement hits a line the vision resists?</b><div style="margin-top:6px"><span class="pill" style="background:var(--card);color:var(--olive)">settled</span> Stop and ask the person: a card in design, a held ticket in implement.</div></div>
+
+<div class="q" style="border-color:var(--olive);background:var(--olive-wash)"><b>4. When a repo has no vision?</b><div style="margin-top:6px"><span class="pill" style="background:var(--card);color:var(--olive)">settled</span> Say nothing anywhere. Readers skip it, and review does not even note it.</div></div>
+
+<div class="q" style="border-color:var(--olive);background:var(--olive-wash)"><b>5. What next?</b><div style="margin-top:6px"><span class="pill" style="background:var(--card);color:var(--olive)">settled</span> Run socrates-design on this idea to write the spec, then dogfood socrates-vision on socrates itself.</div></div>
+
+<h2>Where this would touch the repo</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Where</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td><code>design/skill</code></td><td>New <code>vision.go</code> rendering <code>socrates-vision</code>, like <code>refactor.go</code> and <code>tickets.go</code>. The design skill reads the vision before round 1 and writes a Vision section into the spec.</td></tr>
+<tr><td><code>implement/skill</code></td><td>Briefs point at the vision. The overseer's review gains a third count. A collision holds the ticket for the person.</td></tr>
+<tr><td><code>review/guidance</code></td><td>Reads <code>VISION.md</code> at the base, neutralised and under a ceiling, into its own prompt section. Run log records carried, over the ceiling, or amended by the change, and nothing when there is none.</td></tr>
+<tr><td><code>CONTEXT.md</code></td><td>Define <b>vision</b> once, at the root, since every tool shares it.</td></tr>
+<tr><td><code>docs/adr/</code></td><td>One ADR (0101): a project states what it refuses to become in one file, read at the base, written by one skill. Records options B and C as rejected.</td></tr>
+<tr><td><code>NOTICE</code></td><td>Credit kunchenguid/vision (MIT) for the method, if any of its text is carried over.</td></tr>
+</tbody>
+</table>
+</div>
+
+</main>
+<script>
+function queueAnswer(event, question, label) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const answer = data.get(question);
+  const note = (data.get('note') || '').trim();
+  if (!answer) return false;
+  const text = label + ': ' + answer + (note ? ' (note: ' + note + ')' : '');
+  if (window.lavish && window.lavish.queuePrompt) {
+    window.lavish.queuePrompt(text, { tag: 'choice', text: text, element: form, data: { question: question, answer: answer, note: note } });
+  }
+  const status = form.querySelector('[data-status]');
+  status.textContent = 'Queued: ' + answer;
+  status.classList.add('queued');
+  return false;
+}
+</script>
+</body>
+</html>
