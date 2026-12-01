@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/socrates-tools/socrates/review/agent"
+	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/config"
-	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/prompt"
 	"github.com/socrates-tools/socrates/review/runlog"
 	"github.com/socrates-tools/socrates/review/runstore"
@@ -166,7 +166,7 @@ func defaultsThatDrifted(of config.Config, reported []config.Setting) []string {
 		"roles.reviewer.model":  reads(routing.Model),
 		"roles.reviewer.effort": reads(routing.Effort),
 		"diff_ceiling":          counts(int64(prompt.DefaultCeiling)),
-		"guidance_ceiling":      counts(guidance.DefaultCeiling),
+		"guidance_ceiling":      counts(basefile.DefaultCeiling),
 		"agent_deadline":        lasts(agent.DefaultDeadline),
 		"log_ceiling":           counts(runlog.DefaultCeiling),
 		"run_retention":         lasts(runstore.DefaultRetention),

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/socrates-tools/socrates/review/agent"
+	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/dialogue"
 	"github.com/socrates-tools/socrates/review/runstate"
 )
@@ -244,5 +245,55 @@ func TestCreateRecordsWhetherAnybodyIsThereToAsk(t *testing.T) {
 		if loaded.Presence() != present {
 			t.Errorf("a run begun with presence %v reads as %v", present, loaded.Presence())
 		}
+	}
+}
+
+func TestCreateRecordsWhetherTheVisionWasCarried(t *testing.T) {
+	store := New(t.TempDir())
+
+	run, err := store.Create(Start{
+		StartedAt:      time.Date(2026, 8, 19, 4, 15, 30, 0, time.UTC),
+		RepositoryRoot: t.TempDir(),
+		Base:           "base-commit",
+		Snapshot:       "snapshot-commit",
+		ReviewGuide:    basefile.OnlyInTheChange,
+		Vision:         basefile.Carried,
+	})
+	if err != nil {
+		t.Fatalf("creating the run: %v", err)
+	}
+
+	loaded, err := store.Load(run.Name)
+	if err != nil {
+		t.Fatalf("reading the run: %v", err)
+	}
+	if loaded.Vision != basefile.Carried {
+		t.Errorf("the run records the vision as %q, want %q", loaded.Vision, basefile.Carried)
+	}
+	if loaded.ReviewGuide != basefile.OnlyInTheChange {
+		t.Errorf("the run records the guide as %q, want %q", loaded.ReviewGuide, basefile.OnlyInTheChange)
+	}
+}
+
+func TestARunStoredBeforeTheVisionExistedReadsItsVisionAsNone(t *testing.T) {
+	store := New(t.TempDir())
+	name := "20260101T000000Z-00000000"
+	if err := os.MkdirAll(store.Path(name), 0o755); err != nil {
+		t.Fatalf("making the run directory: %v", err)
+	}
+	before := `{"name":"` + name + `","repository":"/somewhere","base":"b","snapshot":"s","review_guide":"carried","guidance_ceiling":4096,"started_at":"2026-01-01T00:00:00Z","state":"clean"}`
+	if err := os.WriteFile(filepath.Join(store.Path(name), recordName), []byte(before), 0o644); err != nil {
+		t.Fatalf("writing the old record: %v", err)
+	}
+
+	loaded, err := store.Load(name)
+	if err != nil {
+		t.Fatalf("a run stored before the vision existed no longer reads: %v", err)
+	}
+	if loaded.Vision != basefile.None {
+		t.Errorf("a run stored before the vision existed reads its vision as %q, want %q", loaded.Vision, basefile.None)
+	}
+	if loaded.ReviewGuide != basefile.Carried {
+		t.Errorf("a run stored before the vision existed reads its guide as %q, want %q", loaded.ReviewGuide, basefile.Carried)
 	}
 }

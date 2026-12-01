@@ -103,7 +103,7 @@ const (
 )
 
 func TestTheRepositoryDoesNotInstructItsOwnReviewer(t *testing.T) {
-	// scenario: The one file socrates reads still reaches the prompt
+	// scenario: The guide socrates reads still reaches the prompt
 	t.Parallel()
 	harness.EachVendor(t, func(t *testing.T, session *harness.Session) {
 		session.Simulator.Scenario(nothingToReport)
@@ -112,7 +112,7 @@ func TestTheRepositoryDoesNotInstructItsOwnReviewer(t *testing.T) {
 		session.Repository.Commit("the repository's own instructions to whoever reads it")
 
 		session.Repository.Write(".socrates/review-guide.md", theGuideSocratesReads+"\n")
-		session.Repository.Commit("the one file socrates reads")
+		session.Repository.Commit("the guide socrates reads")
 
 		session.Repository.Write("internal/added.go", "package internal\n")
 
@@ -124,7 +124,7 @@ func TestTheRepositoryDoesNotInstructItsOwnReviewer(t *testing.T) {
 			t.Errorf("the prompt delivered under %s carries the reviewed repository's own instructions", session.Vendor.Name)
 		}
 		if !strings.Contains(invocation.Prompt, theGuideSocratesReads) {
-			t.Errorf("the prompt delivered under %s does not carry the one file socrates does read out of the repository", session.Vendor.Name)
+			t.Errorf("the prompt delivered under %s does not carry the guide socrates does read out of the repository", session.Vendor.Name)
 		}
 	})
 }

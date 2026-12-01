@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/socrates-tools/socrates/review/agent"
-	"github.com/socrates-tools/socrates/review/guidance"
+	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/prompt"
 	"github.com/socrates-tools/socrates/review/runlog"
 	"github.com/socrates-tools/socrates/review/runstore"
@@ -48,7 +48,7 @@ func (c Config) Settings() []Setting {
 		routed(reviewerModelKey, routing.Model, unrouted.Model, stated.Model != ""),
 		routed(reviewerEffortKey, routing.Effort, unrouted.Effort, stated.Effort != ""),
 		inForce(diffCeilingKey, counted(int64(c.DiffCeiling)), counted(prompt.DefaultCeiling)),
-		inForce(guidanceCeilingKey, counted(int64(c.GuidanceCeiling)), counted(guidance.DefaultCeiling)),
+		inForce(guidanceCeilingKey, counted(int64(c.GuidanceCeiling)), counted(basefile.DefaultCeiling)),
 		inForce(agentDeadlineKey, lasting(c.AgentDeadline), lasting(agent.DefaultDeadline)),
 		inForce(logCeilingKey, counted(c.LogCeiling), counted(runlog.DefaultCeiling)),
 		inForce(runRetentionKey, lasting(c.RunRetention), lasting(runstore.DefaultRetention)),
