@@ -112,6 +112,8 @@ func TestTheVisionSkillAsksForEightToTwelveHypotheticalsEachAcceptOrResistWithNe
 		"`accept` and `resist`",
 		"the case for accepting it and the case for resisting it",
 		"Mark neither option `recommended`",
+		"A hypothetical recommends nothing, in its options or in its words",
+		"where a card carries a picture its words state what is at stake and the case for each side",
 		"Replace any hypothetical whose answer you can predict",
 	)
 	for _, one := range visionRenderings(t) {
