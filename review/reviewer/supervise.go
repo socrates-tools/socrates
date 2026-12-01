@@ -76,7 +76,7 @@ func Supervise(ctx context.Context, supervision Supervision) error {
 		return supervision.end(run, runstate.Failed, err.Error())
 	}
 
-	held, err := vision.At(ctx, run.Repository, run.Base, run.GuidanceCeiling)
+	projectVision, err := vision.At(ctx, run.Repository, run.Base, run.GuidanceCeiling)
 	if err != nil {
 		return supervision.end(run, runstate.Failed, err.Error())
 	}
@@ -96,7 +96,7 @@ func Supervise(ctx context.Context, supervision Supervision) error {
 		Ceiling:    supervision.Ceiling,
 		Prior:      prior,
 		Guidance:   guide.Text,
-		Vision:     held.Text,
+		Vision:     projectVision.Text,
 
 		DocumentEndsTheMessage: supervision.Vendor.Tier == agent.Parsed,
 	})

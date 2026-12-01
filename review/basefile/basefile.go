@@ -69,3 +69,7 @@ func (f File) Reached(changed []string) Outcome {
 	}
 	return None
 }
+
+func (f File) Amended(changed []string) bool {
+	return f.AtTheBase && slices.Contains(changed, f.Path)
+}

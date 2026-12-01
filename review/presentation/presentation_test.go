@@ -69,6 +69,7 @@ func TestEveryKindTheCoreWritesIsRendered(t *testing.T) {
 		reviewer.EventGuidanceUnread,
 		reviewer.EventGuidanceOverTheCeiling,
 		reviewer.EventVisionUnread,
+		reviewer.EventVisionAmended,
 		reviewer.EventVisionOverTheCeiling,
 		agent.EventStarted,
 		agent.EventCompleted,
@@ -313,6 +314,21 @@ func TestAVisionOverTheCeilingIsRenderedWithItsSizeAndTheCeiling(t *testing.T) {
 	for _, needed := range []string{"VISION.md", "20000 bytes", "16384 byte ceiling", "edit it down", "the next review carries it"} {
 		if !strings.Contains(line, needed) {
 			t.Errorf("a vision over the ceiling is rendered without %q: %q", needed, line)
+		}
+	}
+}
+
+func TestAVisionTheChangeEditsIsRenderedAsReadAtTheBaseWithTheAmendmentCarriedNext(t *testing.T) {
+	line := presentation.Lines([]runlog.Event{{
+		At:      at,
+		Kind:    reviewer.EventVisionAmended,
+		Subject: "a-run",
+		Fields:  map[string]any{"vision": "VISION.md"},
+	}})[0]
+
+	for _, needed := range []string{"VISION.md", "amends the vision", "as it stands at the base commit", "the next review carries the amendment"} {
+		if !strings.Contains(line, needed) {
+			t.Errorf("a change that edits the vision is rendered without %q: %q", needed, line)
 		}
 	}
 }

@@ -41,6 +41,7 @@ const (
 	EventGuidanceUnread         = "guidance-unread"
 	EventGuidanceOverTheCeiling = "guidance-over-the-ceiling"
 	EventVisionUnread           = "vision-unread"
+	EventVisionAmended          = "vision-amended"
 	EventVisionOverTheCeiling   = "vision-over-the-ceiling"
 )
 
@@ -136,11 +137,11 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 	}
 	reached := guide.Reached(taken.Changed)
 
-	held, err := vision.At(ctx, taken.RepositoryRoot, taken.Base, beginning.GuidanceCeiling)
+	projectVision, err := vision.At(ctx, taken.RepositoryRoot, taken.Base, beginning.GuidanceCeiling)
 	if err != nil {
 		return nil, err
 	}
-	visionReached := held.Reached(taken.Changed)
+	visionReached := projectVision.Reached(taken.Changed)
 
 	if err := beginning.Store.Sweep(beginning.StartedAt, beginning.Retention); err != nil {
 		return nil, err
@@ -208,11 +209,21 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 		}); err != nil {
 			return nil, err
 		}
+	case basefile.Carried:
+		if projectVision.Amended(taken.Changed) {
+			if err := beginning.record(run, runlog.Event{
+				Kind:    EventVisionAmended,
+				Subject: run.Name,
+				Fields:  map[string]any{"vision": vision.Path},
+			}); err != nil {
+				return nil, err
+			}
+		}
 	case basefile.OverTheCeiling:
 		if err := beginning.record(run, runlog.Event{
 			Kind:    EventVisionOverTheCeiling,
 			Subject: run.Name,
-			Fields:  map[string]any{"vision": vision.Path, "size": held.Size, "ceiling": held.Ceiling},
+			Fields:  map[string]any{"vision": vision.Path, "size": projectVision.Size, "ceiling": projectVision.Ceiling},
 		}); err != nil {
 			return nil, err
 		}

@@ -225,3 +225,30 @@ func TestTwoFilesAreEachHeldToTheCeilingOnTheirOwn(t *testing.T) {
 		}
 	}
 }
+
+func TestAFileAtTheBaseThatTheChangeTouchesIsAmendedAndOneItDoesNotTouchIsNot(t *testing.T) {
+	repository := gitrepo.New(t)
+	repository.Write(aPath, "one convention\n")
+	base := repository.Commit("a file")
+
+	read := at(t, repository, base)
+	if !read.Amended([]string{aPath}) {
+		t.Error("a file at the base that the change touches does not read as amended")
+	}
+	if read.Amended([]string{"docs/another-file.md"}) {
+		t.Error("a file the change does not touch reads as amended")
+	}
+	if read.Amended(nil) {
+		t.Error("a change touching nothing amends the file")
+	}
+}
+
+func TestAFileNotAtTheBaseIsNotAmendedByTheChangeThatAddsIt(t *testing.T) {
+	repository := gitrepo.New(t)
+	base := repository.Head()
+	repository.Write(aPath, "what the change says\n")
+
+	if at(t, repository, base).Amended([]string{aPath}) {
+		t.Error("a file the base does not carry reads as amended rather than added")
+	}
+}

@@ -121,6 +121,40 @@ func TestAVisionTheChangeEditsIsDeliveredAsTheBaseHadIt(t *testing.T) {
 	}
 }
 
+func TestAChangeThatEditsTheVisionIsToldItAmendsItAndTheNextReviewCarriesTheAmendment(t *testing.T) {
+	// scenario: A change that edits the vision is told so
+	t.Parallel()
+	session := harness.Start(t)
+	commitTheVision(session, "What the base commit refuses to become.\n")
+	session.Repository.Write(vision.Path, "What the change would rather the project accepted.\n")
+	session.Repository.Write("internal/added.go", "package internal\n")
+
+	name := session.Begin()
+	session.WaitForTerminal(name)
+
+	told := strings.Join(presentation.Lines(session.Events(name)), "\n")
+	for _, named := range []string{vision.Path, "amends the vision", "as it stands at the base commit", "the next review carries the amendment"} {
+		if !strings.Contains(told, named) {
+			t.Errorf("what a person reads does not say %q:\n%s", named, told)
+		}
+	}
+}
+
+func TestAChangeThatLeavesTheVisionAloneIsToldNothingAboutIt(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	commitTheVision(session, aVision)
+	session.Repository.Write("internal/added.go", "package internal\n")
+
+	name := session.Begin()
+	session.WaitForTerminal(name)
+
+	told := strings.Join(presentation.Lines(session.Events(name)), "\n")
+	if strings.Contains(told, "amends the vision") || strings.Contains(told, vision.Path) {
+		t.Errorf("a change that leaves the vision alone was told something about it:\n%s", told)
+	}
+}
+
 func TestAVisionOnlyInTheChangeIsNotCarriedAndThePersonIsToldTheChangeAmendsIt(t *testing.T) {
 	// scenario: A vision only in the change governs the next review
 	t.Parallel()
