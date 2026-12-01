@@ -7,6 +7,7 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/input"
+	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 )
 
@@ -90,6 +91,26 @@ func (r *reader) tellTheDrawing(message string) map[string]any {
 	return heard
 }
 
+func (r *reader) pressInsideTheFrameServing(file, key string) {
+	r.t.Helper()
+
+	targets, err := chromedp.Targets(r.context)
+	if err != nil {
+		r.t.Fatalf("listing the browser's targets: %v", err)
+	}
+	for _, held := range targets {
+		if held.Type == "iframe" && strings.HasSuffix(held.URL, "/"+file) {
+			frame, release := chromedp.NewContext(r.context, chromedp.WithTargetID(held.TargetID), chromedp.WithDetachOnCancel())
+			defer release()
+			if _, err := chromedp.Run(frame, chromedp.KeyEvent(key)); err != nil {
+				r.t.Fatalf("pressing %q inside the frame serving %s: %v", key, file, err)
+			}
+			return
+		}
+	}
+	r.t.Fatalf("no frame of its own serves %s among %d targets", file, len(targets))
+}
+
 func aPageWithACountingDrawing(t *testing.T) *reader {
 	t.Helper()
 
@@ -158,6 +179,54 @@ func TestEscapeTheCloseButtonAndTheBackdropEachReturnToTheCardWithTheCursorOnThe
 				t.Errorf("closing by %s leaves the cursor off the expand control", closing.by)
 			}
 		})
+	}
+}
+
+func TestEscapePressedInsideAnExpandedDrawingReturnsToTheCardWithTheCursorOnTheExpandControl(t *testing.T) {
+	// scenario: Escape pressed while the cursor is inside an expanded drawing returns to the card with the cursor on the expand control
+	t.Parallel()
+	page := aPageWithACountingDrawing(t)
+	page.click(expandControl)
+	if !page.whereTheFrameStands().fillsTheWindow() {
+		t.Fatal("the drawing did not expand")
+	}
+
+	var centre struct{ X, Y float64 }
+	page.evaluate(`(() => { const box = `+frameOfC1+`.getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+	page.clickAt(centre.X, centre.Y)
+	page.waitFor(`document.activeElement === ` + frameOfC1)
+
+	page.pressInsideTheFrameServing("counting.html", kb.Escape)
+
+	var closed bool
+	page.evaluate(`new Promise((settled) => { const began = performance.now(); const look = () => { if (!document.querySelector('.drawing-stage[data-expanded]')) { settled(true) } else if (performance.now() - began > 3000) { settled(false) } else { requestAnimationFrame(look) } }; look() })`, &closed, awaitingThePromise)
+	if !closed {
+		t.Fatal("escape pressed inside the expanded drawing left it expanded")
+	}
+	after := page.whereTheFrameStands()
+	if after.fillsTheWindow() || after.CloseShown || after.Position == "fixed" {
+		t.Errorf("escape inside the drawing leaves it over the window: %+v", after)
+	}
+	var unreachable int
+	page.evaluate(`document.querySelectorAll('[inert]').length`, &unreachable)
+	if unreachable != 0 {
+		t.Errorf("%d elements are still unreachable after escape inside the drawing closed it", unreachable)
+	}
+	if !after.HeldFocus {
+		t.Error("escape inside the drawing leaves the cursor off the expand control")
+	}
+}
+
+func TestAnEscapeMessageFromAnywhereButTheExpandedDrawingLeavesItExpanded(t *testing.T) {
+	// scenario: Only the expanded drawing's own frame can close it by relaying Escape
+	t.Parallel()
+	page := aPageWithACountingDrawing(t)
+	page.click(expandControl)
+
+	var stillExpanded bool
+	page.evaluate(`new Promise((settled) => { window.postMessage('agora-escape', '*'); setTimeout(() => settled(!!document.querySelector('.drawing-stage[data-expanded]')), 500) })`, &stillExpanded, awaitingThePromise)
+	if !stillExpanded {
+		t.Error("an Escape message the page posted to itself closed the expanded drawing")
 	}
 }
 

@@ -20,7 +20,7 @@ What agora/assets embeds, by the path it embeds it under:
   bundle/surface.js                          agora's client, carrying highlight.js, Lit and marked
   bundle/surface.css                         agora's stylesheet, carrying Tailwind CSS
   bundle/tokens.css                          agora's colour tokens, type scale and fonts, which a drawing may link
-  bundle/height.js                           the script the surface adds to a drawing, which posts its height to the page
+  bundle/height.js                           the script the surface adds to a drawing, which posts its height and an Escape pressed inside it to the page
   bundle/socrates-mark.svg                   the socrates mark
   bundle/fonts/Cinzel-Variable.woff2         Cinzel, every weight
   bundle/fonts/Manrope-Variable.woff2        Manrope, every weight

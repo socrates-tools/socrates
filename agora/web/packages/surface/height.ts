@@ -18,6 +18,12 @@ window.addEventListener('message', (event) => {
   }
 })
 
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !event.defaultPrevented) {
+    parent.postMessage('agora-escape', '*')
+  }
+})
+
 const watching = new ResizeObserver(postWhenChanged)
 watching.observe(document.documentElement)
 watching.observe(document.body)

@@ -58,6 +58,12 @@ function collapseTheExpanded(): void {
   }
 }
 
+function isFromTheExpandedDrawing(event: MessageEvent): boolean {
+  const stage = expandedStage()
+  const frame = stage ? find<HTMLIFrameElement>('iframe.drawing', stage) : null
+  return frame !== null && frame.contentWindow === event.source
+}
+
 function stageOfTheEvent(event: Event): HTMLElement | null {
   const target = event.target
   return target instanceof Element ? stageOf(target) : null
@@ -84,6 +90,11 @@ export function followTheExpanding(): void {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && expandedStage()) {
       event.preventDefault()
+      collapseTheExpanded()
+    }
+  })
+  window.addEventListener('message', (event) => {
+    if (event.data === 'agora-escape' && isFromTheExpandedDrawing(event)) {
       collapseTheExpanded()
     }
   })
