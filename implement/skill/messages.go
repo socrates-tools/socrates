@@ -23,6 +23,7 @@ What the change rests on:
 - |docs/changes/<slug>/spec.md|, the spec.
 - |docs/changes/<slug>/tickets/README.md|, the main ticket that holds the order and the status.
 - Each ADR the spec's Decisions line names, and |CONTEXT.md|, or the glossaries a |CONTEXT-MAP.md| names.
+- |VISION.md| at the repository root, where there is one.
 
 The commands you run are these, beside review's own at the last read, and every other step is git, the repository's own verification and your own reading:
 
@@ -37,11 +38,14 @@ The one file you edit is the main ticket, and only its status table.
 What an implementer got wrong goes back to that implementer as feedback, and what needs another implementer goes to a fresh one.
 A conflict is never yours to resolve.
 Invoke no skill: not this one again and not another, because every skill is a person's to start.
-Settle everything a capable engineer would decide by your own best judgement, and do not ask the person.`
+Settle everything a capable engineer would decide by your own best judgement, and do not ask the person, except whether to build work the vision resists, which is never yours to decide.`
 
 	startingSection = `## Starting a run
 
-Start every run by reading the main ticket, the spec, every ADR the spec names and the glossaries, before anything is handed out.
+Start every run by reading the main ticket, the spec, every ADR the spec names, the glossaries and |VISION.md| as committed at |HEAD|, before anything is handed out.
+Read the vision with |git show HEAD:VISION.md|.
+An uncommitted |VISION.md| is not yet the vision.
+Where there is none, say nothing about a vision.
 
 Read the settings with |socrates implement config| at the start of every run.
 |concurrency| is the most implementers running at once.
@@ -95,14 +99,15 @@ Make each implementer's worktree and branch yourself, with git, off the change's
 The branch is a sibling of the change's branch rather than a child.
 
 %s
-Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, and the spec and ADRs the ticket rests on.`
+Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the spec and ADRs the ticket rests on, and |VISION.md| where there is one.`
 
 	theReviewSection = `## Review
 
 Before the first review, find every file that says how code is written here, and always |AGENTS.md| and |CONTRIBUTING.md| wherever they exist.
 When an implementer reports done, review its diff against the ticket, the spec and the ADRs.
 Read the diff itself rather than taking the report for the work.
-Review it on two counts kept apart: what the ticket, the spec and the ADRs ask, quoting the line it falls short of, and the repository's own standards, citing the rule it breaks.
+Review it on three counts kept apart: what the ticket, the spec and the ADRs ask, quoting the line it falls short of, the repository's own standards, citing the rule it breaks, and what |VISION.md| resists, quoting the line the diff works against.
+Where there is no vision, this count is empty and you say nothing about it.
 Name too what the diff does that the ticket does not ask for, above all what another ticket delivers.
 An acceptance criterion holds only where something would fail without the work.
 Where it falls short, send feedback to the same implementer, which patches its own work and reports again.
@@ -151,7 +156,13 @@ What the person says mid-run, relay it at once to every implementer it concerns,
 
 Reach the person in the terminal, in your own reply, and only about what coding cannot fix: a security block, a credential, an account or a permission you cannot grant yourself.
 Ask while every implementer the question does not concern keeps working.
-Where a ticket names what it needs a person for, ask for it in the terminal before handing the ticket out.`
+Where a ticket names what it needs a person for, ask for it in the terminal before handing the ticket out.
+
+Where a ticket collides with the vision, read before it is handed out or found in its diff, ask in the terminal, quoting the line.
+The person reshapes the ticket or amends the vision, and you do neither.
+While the question stands the ticket stays pending, the main ticket gains no status for it, and every other ticket keeps going.
+Where the diff is what collides, land nothing of it until the person answers.
+Whether to build work the vision resists is never yours to decide.`
 
 	theLastReadSection = `## The last read
 
