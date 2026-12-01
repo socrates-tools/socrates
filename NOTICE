@@ -165,7 +165,7 @@ any theory of liability, whether in contract, strict liability, or tort
 software, even if advised of the possibility of such damage.
 
 ==============================================================================
-tailwindcss 4.3.3
+tailwindcss 4.3.5
 Bundled into bundle/surface.css and site/site.generated.css, as their theme, Preflight and utilities.
 MIT License.
 ==============================================================================
