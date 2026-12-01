@@ -258,13 +258,9 @@ func TestTabFromTheCloseButtonNeverLandsOnAControlBehindTheExpandedDrawing(t *te
 		}
 	}
 
-	page.press(kb.Escape)
-	page.evaluate(`document.querySelector('.decision[data-decision="c-1"] .choice').focus()`, nil)
-	var back focusAt
-	page.evaluate(whereTheFocusIs, &back)
-	if back.Named == "BODY" || !back.Behind {
-		t.Errorf("after closing, the controls behind the drawing cannot take the cursor again: %+v", back)
-	}
+	page.click(".decision[data-decision=\"c-1\"] .drawing-close")
+	page.waitFor(`!document.querySelector('.drawing-stage[data-expanded]') && document.querySelectorAll('[inert]').length === 0`)
+	page.waitFor(`(() => { document.querySelector('.decision[data-decision="c-1"] .choice').focus(); return document.activeElement === document.querySelector('.decision[data-decision="c-1"] .choice'); })()`)
 }
 
 func TestARevisionTakenWhileADrawingIsExpandedLeavesNothingOnThePageUnreachable(t *testing.T) {
