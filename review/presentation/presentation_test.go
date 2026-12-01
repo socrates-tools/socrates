@@ -70,6 +70,7 @@ func TestEveryKindTheCoreWritesIsRendered(t *testing.T) {
 		reviewer.EventGuidanceOverTheCeiling,
 		reviewer.EventVisionUnread,
 		reviewer.EventVisionAmended,
+		reviewer.EventVisionRemoved,
 		reviewer.EventVisionOverTheCeiling,
 		agent.EventStarted,
 		agent.EventCompleted,
@@ -329,6 +330,26 @@ func TestAVisionTheChangeEditsIsRenderedAsReadAtTheBaseWithTheAmendmentCarriedNe
 	for _, needed := range []string{"VISION.md", "amends the vision", "as it stands at the base commit", "the next review carries the amendment"} {
 		if !strings.Contains(line, needed) {
 			t.Errorf("a change that edits the vision is rendered without %q: %q", needed, line)
+		}
+	}
+}
+
+func TestAVisionTheChangeRemovesIsRenderedAsReadAtTheBaseWithNoneCarriedNext(t *testing.T) {
+	line := presentation.Lines([]runlog.Event{{
+		At:      at,
+		Kind:    reviewer.EventVisionRemoved,
+		Subject: "a-run",
+		Fields:  map[string]any{"vision": "VISION.md"},
+	}})[0]
+
+	for _, needed := range []string{"VISION.md", "removes the vision", "as it stands at the base commit", "the next review carries none"} {
+		if !strings.Contains(line, needed) {
+			t.Errorf("a change that removes the vision is rendered without %q: %q", needed, line)
+		}
+	}
+	for _, refused := range []string{"amends", "carries the amendment"} {
+		if strings.Contains(line, refused) {
+			t.Errorf("a change that removes the vision is told it %q: %q", refused, line)
 		}
 	}
 }

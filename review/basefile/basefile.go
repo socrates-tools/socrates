@@ -73,3 +73,14 @@ func (f File) Reached(changed []string) Outcome {
 func (f File) Amended(changed []string) bool {
 	return f.AtTheBase && slices.Contains(changed, f.Path)
 }
+
+func (f File) Removed(ctx context.Context, repositoryRoot, commit string) (bool, error) {
+	if !f.AtTheBase {
+		return false, nil
+	}
+	_, present, err := snapshot.BlobSizeAt(ctx, repositoryRoot, commit, f.Path)
+	if err != nil {
+		return false, fmt.Errorf(readingTheFileAt, f.Path, commit, err)
+	}
+	return !present, nil
+}

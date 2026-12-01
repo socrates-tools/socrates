@@ -42,6 +42,7 @@ const (
 	EventGuidanceOverTheCeiling = "guidance-over-the-ceiling"
 	EventVisionUnread           = "vision-unread"
 	EventVisionAmended          = "vision-amended"
+	EventVisionRemoved          = "vision-removed"
 	EventVisionOverTheCeiling   = "vision-over-the-ceiling"
 )
 
@@ -211,8 +212,16 @@ func Begin(ctx context.Context, beginning Beginning) (*runstore.Run, error) {
 		}
 	case basefile.Carried:
 		if projectVision.Amended(taken.Changed) {
+			removed, err := projectVision.Removed(ctx, taken.RepositoryRoot, taken.Commit)
+			if err != nil {
+				return nil, err
+			}
+			kind := EventVisionAmended
+			if removed {
+				kind = EventVisionRemoved
+			}
 			if err := beginning.record(run, runlog.Event{
-				Kind:    EventVisionAmended,
+				Kind:    kind,
 				Subject: run.Name,
 				Fields:  map[string]any{"vision": vision.Path},
 			}); err != nil {

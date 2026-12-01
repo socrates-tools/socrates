@@ -140,6 +140,57 @@ func TestAChangeThatEditsTheVisionIsToldItAmendsItAndTheNextReviewCarriesTheAmen
 	}
 }
 
+func TestAChangeThatDeletesTheVisionIsToldItRemovesItAndTheNextReviewCarriesNone(t *testing.T) {
+	// scenario: A change that deletes the vision is not told it amends it
+	t.Parallel()
+	session := harness.Start(t)
+	commitTheVision(session, "What the base commit refuses to become.\n")
+	session.Repository.Delete(vision.Path)
+	session.Repository.Write("internal/added.go", "package internal\n")
+
+	name := session.Begin()
+	run := session.WaitForTerminal(name)
+
+	if run.Vision != basefile.Carried {
+		t.Errorf("the run records the vision as %q, want %q", run.Vision, basefile.Carried)
+	}
+	if stated := visionSection(t, session); !strings.Contains(stated, "What the base commit refuses to become") {
+		t.Errorf("the vision section does not carry what the base commit said:\n%s", stated)
+	}
+
+	told := strings.Join(presentation.Lines(session.Events(name)), "\n")
+	for _, named := range []string{vision.Path, "removes the vision", "as it stands at the base commit", "the next review carries none"} {
+		if !strings.Contains(told, named) {
+			t.Errorf("what a person reads does not say %q:\n%s", named, told)
+		}
+	}
+	for _, refused := range []string{"amends the vision", "carries the amendment"} {
+		if strings.Contains(told, refused) {
+			t.Errorf("a change that deletes the vision was told it %q:\n%s", refused, told)
+		}
+	}
+}
+
+func TestAChangeThatEditsAVisionThatNeutralisesToNothingIsToldNothingAboutIt(t *testing.T) {
+	// scenario: A base vision that neutralises to empty text is no vision and says nothing
+	t.Parallel()
+	session := harness.Start(t)
+	commitTheVision(session, "## #\n<<<<<<<\n=======\n>>>>>>>\n#\n")
+	session.Repository.Write(vision.Path, "What the change would rather the project accepted.\n")
+	session.Repository.Write("internal/added.go", "package internal\n")
+
+	name := session.Begin()
+	run := session.WaitForTerminal(name)
+
+	if run.Vision != basefile.None {
+		t.Errorf("the run records the vision as %q, want %q", run.Vision, basefile.None)
+	}
+	told := strings.Join(presentation.Lines(session.Events(name)), "\n")
+	if strings.Contains(told, "the vision") || strings.Contains(told, vision.Path) {
+		t.Errorf("a change editing a vision that neutralises to nothing was told something about it:\n%s", told)
+	}
+}
+
 func TestAChangeThatLeavesTheVisionAloneIsToldNothingAboutIt(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)

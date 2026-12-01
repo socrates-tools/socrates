@@ -76,6 +76,8 @@ func sentence(event runlog.Event) string {
 		return fmt.Sprintf(visionUnreadSentence, stated(held, visionField))
 	case visionAmendedKind:
 		return fmt.Sprintf(visionAmendedSentence, stated(held, visionField))
+	case visionRemovedKind:
+		return fmt.Sprintf(visionRemovedSentence, stated(held, visionField))
 	case visionTooLargeKind:
 		return fmt.Sprintf(visionTooLargeSentence, stated(held, visionField), counted(held, sizeField), counted(held, ceilingField))
 	case toolsUnreportedKind:

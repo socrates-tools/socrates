@@ -20,6 +20,7 @@ const (
 	visionUnreadKind      = "vision-unread"
 	visionTooLargeKind    = "vision-over-the-ceiling"
 	visionAmendedKind     = "vision-amended"
+	visionRemovedKind     = "vision-removed"
 	rotatedKind           = "log-rotated"
 
 	repositoryField   = "repository"
@@ -66,6 +67,7 @@ const (
 	guidanceTooLargeSentence  = "the review guide at %s is %d bytes at the base commit, over the %d byte ceiling socrates review carries into a review, so this reviewer was not given it: edit it down, and the next review carries it"
 	visionUnreadSentence      = "this change amends the vision by adding %s, which the base commit does not carry, so this reviewer was not given it: commit the vision, and the next review carries it"
 	visionAmendedSentence     = "this change amends the vision by editing %s, so this review read it as it stands at the base commit: commit the amendment, and the next review carries the amendment"
+	visionRemovedSentence     = "this change removes the vision by deleting %s, so this review read it as it stands at the base commit: commit the removal, and the next review carries none"
 	visionTooLargeSentence    = "the vision at %s is %d bytes at the base commit, over the %d byte ceiling socrates review carries into a review, so this reviewer was not given it: edit it down, and the next review carries it"
 	rotationNotice            = "earlier events were discarded when the log reached its ceiling, so this rendering does not begin where the run did"
 

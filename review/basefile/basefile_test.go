@@ -252,3 +252,46 @@ func TestAFileNotAtTheBaseIsNotAmendedByTheChangeThatAddsIt(t *testing.T) {
 		t.Error("a file the base does not carry reads as amended rather than added")
 	}
 }
+
+func TestAFileAtTheBaseThatTheReviewedCommitLacksIsRemovedAndOneItKeepsIsNot(t *testing.T) {
+	repository := gitrepo.New(t)
+	repository.Write(aPath, "one convention\n")
+	base := repository.Commit("a file")
+	repository.Write("docs/another-file.md", "something else\n")
+	kept := repository.Commit("another file")
+	repository.Delete(aPath)
+	removed := repository.Commit("remove the file")
+
+	read := at(t, repository, base)
+
+	gone, err := read.Removed(context.Background(), repository.Root, removed)
+	if err != nil {
+		t.Fatalf("asking whether the file is removed: %v", err)
+	}
+	if !gone {
+		t.Error("a file the reviewed commit lacks does not read as removed")
+	}
+
+	gone, err = read.Removed(context.Background(), repository.Root, kept)
+	if err != nil {
+		t.Fatalf("asking whether the file is removed: %v", err)
+	}
+	if gone {
+		t.Error("a file the reviewed commit keeps reads as removed")
+	}
+}
+
+func TestAFileNotAtTheBaseIsNotRemovedByAnyCommit(t *testing.T) {
+	repository := gitrepo.New(t)
+	base := repository.Head()
+	repository.Write(aPath, "what the change says\n")
+	added := repository.Commit("add the file")
+
+	gone, err := at(t, repository, base).Removed(context.Background(), repository.Root, added)
+	if err != nil {
+		t.Fatalf("asking whether the file is removed: %v", err)
+	}
+	if gone {
+		t.Error("a file the base does not carry reads as removed")
+	}
+}
