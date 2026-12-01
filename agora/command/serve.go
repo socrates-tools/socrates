@@ -195,7 +195,7 @@ func start(command *cobra.Command, given written, address string, said stated, s
 		if err != nil {
 			return err
 		}
-		opening, cancel := context.WithTimeout(command.Context(), reachTimeout())
+		opening, cancel := context.WithTimeout(command.Context(), surface.ReachTimeout)
 		defer cancel()
 
 		named, err := onTheSurfaceStanding(opening, surface.Reach(open), given, session)
@@ -239,7 +239,7 @@ func start(command *cobra.Command, given written, address string, said stated, s
 		return err
 	}
 
-	opening, cancel := context.WithTimeout(command.Context(), reachTimeout())
+	opening, cancel := context.WithTimeout(command.Context(), surface.ReachTimeout)
 	defer cancel()
 
 	opened, err := surface.Reach(open).Open(opening, given.raw, given.base)
@@ -256,7 +256,7 @@ func replaceWhileIdle(ctx context.Context, found surface.Whereabouts, file strin
 		return false, err
 	}
 
-	retiring, cancel := context.WithTimeout(ctx, reachTimeout())
+	retiring, cancel := context.WithTimeout(ctx, surface.ReachTimeout)
 	defer cancel()
 	retired, err := surface.Reach(open).Retire(retiring)
 	if err != nil || !retired {
@@ -334,8 +334,4 @@ func waitUntilReachable(ctx context.Context, binding string) (surface.Record, er
 		case <-time.After(reachInterval):
 		}
 	}
-}
-
-func reachTimeout() time.Duration {
-	return 2 * time.Second
 }

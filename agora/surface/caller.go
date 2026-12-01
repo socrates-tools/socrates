@@ -12,7 +12,7 @@ import (
 	"github.com/socrates-tools/socrates/internal/refusal"
 )
 
-const reachTimeout = 5 * time.Second
+const ReachTimeout = 10 * time.Second
 
 type Caller struct {
 	open    Record
@@ -51,7 +51,7 @@ func (c *Caller) Open(ctx context.Context, raw []byte, base string) (Opened, err
 }
 
 func (c *Caller) Await(ctx context.Context, session string, within time.Duration) (Answered, bool, error) {
-	waiting := &http.Client{Timeout: within + reachTimeout}
+	waiting := &http.Client{Timeout: within + ReachTimeout}
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.under(session, "/answer?within="+within.String()), nil)
 	if err != nil {
