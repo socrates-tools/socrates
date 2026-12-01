@@ -161,10 +161,26 @@ func TestTheOverseerWritesNoCode(t *testing.T) {
 	)
 }
 
-func TestTheOverseerReadsTheMainTicketTheSpecAndTheADRsBeforeHandingOutAnything(t *testing.T) {
-	saysEach(t, startingHeading, "tickets would be reviewed against their own text alone",
-		"reading the main ticket, the spec, every ADR the spec names and the glossaries, before anything is handed out",
+func TestTheOverseerReadsTheMainTicketTheSpecTheADRsAndTheVisionBeforeHandingOutAnything(t *testing.T) {
+	saysEach(t, startingHeading, "tickets would be reviewed against their own text alone, or built against a vision nobody read",
+		"reading the main ticket, the spec, every ADR the spec names, the glossaries and `VISION.md` as committed at `HEAD`, before anything is handed out",
 	)
+}
+
+func TestTheOverseerReadsTheVisionAtHeadAndSaysNothingWhereThereIsNone(t *testing.T) {
+	saysEach(t, startingHeading, "an uncommitted amendment could be read as the vision, or a repository without one could be told about it",
+		"`git show HEAD:VISION.md`",
+		"An uncommitted `VISION.md` is not yet the vision",
+		"Where there is none, say nothing about a vision",
+	)
+}
+
+func TestTheVisionIsNamedAmongWhatTheChangeRestsOn(t *testing.T) {
+	for _, host := range skillkit.Hosts() {
+		if !strings.Contains(skill.Document(host), "- `VISION.md` at the repository root, where there is one.") {
+			t.Errorf("the skill for %s does not list the vision among what the change rests on", host.Name)
+		}
+	}
 }
 
 func TestTheNotesComeFromAFreshSubagentAndNameTheCommitTheyWereReadAt(t *testing.T) {
@@ -263,7 +279,14 @@ func TestAnImplementerIsBriefedWithPointersAndRunsInTheBackgroundOnClaudeCode(t 
 func TestAnImplementerIsBriefedWithPointers(t *testing.T) {
 	saysEach(t, worktreesHeading, "the overseer could hand over a paraphrase that drifts",
 		"Brief it with pointers rather than a paraphrase",
-		"its worktree, its branch, the change's branch, its ticket, the notes, and the spec and ADRs the ticket rests on",
+		"its worktree, its branch, the change's branch, its ticket, the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one",
+	)
+}
+
+func TestAnImplementerIsPointedAtTheVisionRatherThanToldWhatItSays(t *testing.T) {
+	saysEach(t, worktreesHeading, "an implementer could build against the vision out of ignorance of it, or against a paraphrase that drifted from it",
+		"`VISION.md` where there is one",
+		"pointers rather than a paraphrase",
 	)
 }
 
@@ -353,6 +376,34 @@ func TestThePersonIsReachedInTheTerminalAndOnlyAboutWhatCodingCannotFix(t *testi
 		"a security block, a credential, an account or a permission you cannot grant yourself",
 		"every implementer the question does not concern keeps working",
 	)
+}
+
+func TestACollisionWithTheVisionIsAskedAboutInTheTerminalWhileTheTicketStaysPending(t *testing.T) {
+	saysEach(t, personHeading, "a collision could be settled silently, stop every ticket, or earn a status the main ticket does not have",
+		"Where a ticket collides with the vision, read before it is handed out or found in its diff, ask in the terminal",
+		"quoting the line",
+		"the ticket stays pending",
+		"the main ticket gains no status for it",
+		"every other ticket keeps going",
+		"land nothing of it until the person answers",
+	)
+}
+
+func TestWhetherToBuildWorkTheVisionResistsIsNeverTheOverseersToDecide(t *testing.T) {
+	saysEach(t, writesNoCodeHeading, "the overseer could settle by her own judgement whether to build what the vision resists",
+		"except whether to build work the vision resists, which is never yours to decide",
+	)
+	saysEach(t, personHeading, "the person could be left unsure the overseer will not decide it",
+		"Whether to build work the vision resists is never yours to decide",
+	)
+}
+
+func TestTheOverseerSkillNamesNoSkillForTheVisionToBeAmended(t *testing.T) {
+	for _, one := range skill.All() {
+		if strings.Contains(one.Rendered(), "socrates-vision") {
+			t.Errorf("the skill for %s names the vision skill, and an overseer invokes no skill", one.Host.Name)
+		}
+	}
 }
 
 func TestWhatThePersonSaysMidRunIsRelayedAtOnceToEveryImplementerItConcerns(t *testing.T) {
@@ -456,12 +507,19 @@ func TestOneSubagentWritesNotesOutsideTheRepositoryBeforeTheFirstHandOut(t *test
 	)
 }
 
-func TestTheOverseerReviewsOnTwoCountsQuotingTheLineOrRuleMissed(t *testing.T) {
+func TestTheOverseerReviewsOnThreeCountsQuotingTheLineOrRuleMissed(t *testing.T) {
 	saysEach(t, reviewHeading, "feedback could say something falls short without saying of what",
-		"two counts kept apart",
+		"three counts kept apart",
 		"quoting the line it falls short of",
 		"citing the rule it breaks",
 		"An acceptance criterion holds only where something would fail without the work",
+	)
+}
+
+func TestTheThirdCountIsWhatTheVisionResistsQuotingTheLineTheDiffWorksAgainst(t *testing.T) {
+	saysEach(t, reviewHeading, "a vision problem could be mistaken for a convention problem, or reported without the line it works against",
+		"what `VISION.md` resists, quoting the line the diff works against",
+		"Where there is no vision, this count is empty and you say nothing about it",
 	)
 }
 
