@@ -19,6 +19,7 @@ func TestTheSkillNamesTheSpecsPathOnTheRepositorysTemplate(t *testing.T) {
 
 	for _, section := range []string{
 		"Problem Statement",
+		"Vision",
 		"Solution",
 		"User Stories",
 		"Implementation Decisions",
@@ -37,6 +38,7 @@ func TestTheSpecSectionsAreNamedInTemplateOrder(t *testing.T) {
 
 	order := []string{
 		"Problem Statement",
+		"Vision",
 		"Solution",
 		"User Stories",
 		"Implementation Decisions",

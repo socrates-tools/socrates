@@ -141,6 +141,16 @@ Look facts up in subagents, while the round goes out.
 Start each one fresh rather than as a fork of this session.
 A lookup still running is an unsettled prerequisite: only the questions downstream of it wait for it, and the rest of the frontier is served now.
 
+## The vision
+
+Before the first round, read `VISION.md` at the repository root, as committed at `HEAD`.
+An uncommitted `VISION.md` is not yet the vision.
+A card whose option the vision resists says so in that option's `meaning`, quoting the line.
+A change that collides with the vision gets a card of its own, offering two ways forward: reshape the change, or amend the vision in a separate `socrates-vision` run.
+Neither way forward is ever taken silently.
+Only `socrates-vision` writes the vision.
+Where there is none, say nothing about a vision.
+
 ## Keeping the glossary
 
 `CONTEXT.md` is maintained during the interview, not after it.
@@ -176,9 +186,10 @@ The spec keeps the snippet that states the decision, trimmed to it and marked as
 ## Writing the spec
 
 The spec goes to `docs/changes/<slug>/spec.md`, on this repository's own template.
-Title it, state the ADRs it produced on the line beneath the title, and write these sections in this order and no other: Problem Statement, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope, Further Notes.
+Title it, state the ADRs it produced on the line beneath the title, and write these sections in this order and no other: Problem Statement, Vision, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope, Further Notes.
+Vision quotes the lines of the vision the change serves, each with one sentence on how, and you leave Vision out where there is no vision.
 Write the user stories at length, and the implementation and testing decisions in enough detail to say which modules change, how their interfaces change and which seams the tests use.
-Further Notes carries anything that fits none of the six above it, including, where a design ends early, what it left open.
+Further Notes carries anything that fits none of the sections above it, including, where a design ends early, what it left open.
 
 ## Writing the decisions
 

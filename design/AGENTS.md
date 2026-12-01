@@ -10,7 +10,7 @@ This file is design's layout and invariants.
 ## Layout
 
 - `design/command` - the command tree: one operation, `skill`, that installs all four skills.
-- `design/skill` - the source of all four skills. The design's: the rounds, the page, what was settled, the glossary, the spec, the decisions, when the frontier empties, ending early, and installing elsewhere. The tickets': the spec it starts from, slicing, blockers and waves, the breakdown on a page, writing them, the main ticket, a ticket, and leaving them to be committed. The refactor's: the skills it composes, installing what is missing, running it, and installing elsewhere. The vision's: reading what is there, mining the history, drafting, the hypotheticals, putting a round on a page, folding the verdicts, writing it, and installing elsewhere.
+- `design/skill` - the source of all four skills. The design's: the rounds, the page, what was settled, the vision, the glossary, the spec, the decisions, when the frontier empties, ending early, and installing elsewhere. The tickets': the spec it starts from, slicing, blockers and waves, the breakdown on a page, writing them, the main ticket, a ticket, and leaving them to be committed. The refactor's: the skills it composes, installing what is missing, running it, and installing elsewhere. The vision's: reading what is there, mining the history, drafting, the hypotheticals, putting a round on a page, folding the verdicts, writing it, and installing elsewhere.
 
 ## Invariants
 
@@ -20,12 +20,17 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 **The design skill**
 
 - `design/skill` is tested through its rendered documents: their ceiling is enforced, the committed copies must match what the package renders, and every invocation it names must exist in the binary's command surface with the flags it names, across both namespaces it covers.
-- No page asks a person to approve writing a spec or a set of tickets: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, and starts no other skill, per ADR 49: every socrates skill is a person's to start.
+- No design or tickets page asks a person to approve writing a spec or a set of tickets: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, and starts no other skill, per ADR 49: every socrates skill is a person's to start.
 - The skill writes no severity, no `None of these` option and no command on any option it composes: a design answer runs nothing, and a design question is earlier or later in the argument rather than more or less severe.
 - A settled question is written to the document's `settled` list rather than as a decision, stating the question, the labels chosen and the person's own words, and a person reopens one through the page's message, per ADR 46.
   The skill says to copy each one exactly as `socrates agora poll` handed it back, because agora refuses one restated otherwise, per ADR 59.
 - The ADR criterion the skill states is a conjunction, tested as one: hard to reverse, surprising without context, and the result of a real trade-off, never any one or two of the three.
 - Facts are looked up while the round goes out, so only the questions downstream of a running lookup wait for it.
+- It reads `VISION.md` as committed at `HEAD` before the first round, and an uncommitted one is no vision.
+  An option the vision resists says so in that option's meaning, quoting the line.
+  A change that collides with the vision gets a card of its own offering to reshape the change or to amend the vision in a separate `socrates-vision` run, and neither is taken silently, per ADR 101.
+  The spec names Vision between Problem Statement and Solution, quoting the lines the change serves, each with one sentence on how, and leaves it out where there is no vision.
+  Where there is no vision, the skill says nothing about one.
 - The glossary is challenged on cards: a fuzzy word, a scenario at the boundary between two terms, and a claim the code contradicts.
 - A card asks where the change is tested, an interface question offers drafts made under different constraints, and a prototype is written outside the repository and removed once its question settles.
 - There is no round cap: a person can end a design at any round, on the page or with `socrates agora end`, and either way the exchange ends carrying only what was actually answered, leaving everything else for the session to record as unsettled.

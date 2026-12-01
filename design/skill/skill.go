@@ -12,7 +12,7 @@ const (
 )
 
 var (
-	Ceilings         = skill.Ceilings{skill.ClaudeCode: 14940, skill.Codex: 15440}
+	Ceilings         = skill.Ceilings{skill.ClaudeCode: 15640, skill.Codex: 16140}
 	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 9800, skill.Codex: 10017}
 	RefactorCeilings = skill.Ceilings{skill.ClaudeCode: 3600, skill.Codex: 3800}
 	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 9290, skill.Codex: 9620}
@@ -29,7 +29,7 @@ func Binaries() []string {
 
 func Document(host skill.Host) string {
 	return assembled(skill.FrontMatter(host, Name, description), purpose, host.Guidance(designPage, true), theRoundsSection, pageTemplate, theSettledSection, theFactsSection,
-		theGlossarySection, theSeamsSection, theSpecSection, theDecisionsSection, theFrontierEmptiesSection, theEndingSection, installingElsewhere(host))
+		theVisionSection, theGlossarySection, theSeamsSection, theSpecSection, theDecisionsSection, theFrontierEmptiesSection, theEndingSection, installingElsewhere(host))
 }
 
 func assembled(parts ...string) string {
