@@ -637,8 +637,8 @@ func TestEveryCodexRenderingThatServesAPageEscalatesServePollAndEnd(t *testing.T
 			}
 		}
 	}
-	if checked != 4 {
-		t.Errorf("%d Codex renderings serve a page, want the four design, tickets, review and review handover", checked)
+	if checked != 5 {
+		t.Errorf("%d Codex renderings serve a page, want the five design, tickets, vision, review and review handover", checked)
 	}
 }
 
