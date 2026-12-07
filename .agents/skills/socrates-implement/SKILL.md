@@ -91,7 +91,12 @@ Write no blocker into the tickets for it: they stay as the person approved them.
 
 ## Worktrees and briefs
 
-Make each implementer's worktree and branch yourself, with git, off the change's branch:
+Make each implementer's worktree and branch yourself, off the change's branch.
+Where `treehouse` is on the path, lease it from there:
+
+    treehouse get --lease --base <type>/<slug> -b <type>/<slug>-<ticket>
+
+Otherwise use git:
 
     git worktree add -b <type>/<slug>-<ticket> <worktrees>/socrates-implement-<slug>-<ticket> <type>/<slug>
 
@@ -125,7 +130,7 @@ Then run the repository's own verification, the command its instructions name, o
 Have a subagent run it, so you stay free to talk to the person while it runs, as the implementers do.
 Run it after every landing, so two tickets that each passed alone but fail together are caught at the landing that broke them.
 A failure goes back to the implementer whose ticket landed last, which patches its own branch and reports again, and you land that the same way.
-Remove a ticket's worktree and branch once its landing has passed.
+Remove a ticket's worktree and branch once its landing has passed, with `treehouse return <path>` where it was leased.
 
 Every status commit you make on the change's branch puts an implementer that already merged one commit behind, so its landing is no longer a fast-forward.
 Implementers never touch the main ticket.
