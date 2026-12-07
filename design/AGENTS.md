@@ -20,7 +20,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 **The design skill**
 
 - `design/skill` is tested through its rendered documents: their ceiling is enforced, the committed copies must match what the package renders, and every invocation it names must exist in the binary's command surface with the flags it names, across both namespaces it covers.
-- No design or tickets page asks a person to approve writing a spec or a set of tickets: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, and starts no other skill, per ADR 49: every socrates skill is a person's to start.
+- No design or tickets page asks a person to approve writing a spec or a set of tickets: once the frontier is empty, or every ticket card comes back kept, the session closes the page with `socrates agora end` and writes, says the usual next step is `socrates-tickets` with the line to type, and starts no other skill, per ADR 49 as amended by ADR 103: every socrates skill is a person's to start.
 - The skill writes no severity, no `None of these` option and no command on any option it composes: a design answer runs nothing, and a design question is earlier or later in the argument rather than more or less severe.
 - A settled question is written to the document's `settled` list rather than as a decision, stating the question, the labels chosen and the person's own words, and a person reopens one through the page's message, per ADR 46.
   The skill says to copy each one exactly as `socrates agora poll` handed it back, because agora refuses one restated otherwise, per ADR 59.
@@ -39,9 +39,10 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 **The tickets skill**
 
 - `socrates-tickets` is a second skill of `design/skill`, installed by `socrates design skill` beside the first, held to a ceiling of its own and to the same gates: the committed copy matches its source, and every invocation it names exists.
-- It says nothing about a design handing on to it and mints its own session, per ADR 49.
+- It mints its own session, and starts no other skill, per ADR 49.
 - It writes no severity, no `None of these` option and no command on any option, and names no `socrates review` invocation: how a ticket is implemented is the implementing session's own.
-- It cuts from a spec under `docs/changes/<slug>/` and nothing else, refuses a tickets folder that already exists by name, and leaves what it writes uncommitted.
+- It cuts from a spec under `docs/changes/<slug>/` and nothing else, refuses a tickets folder that already exists by name, and leaves what it writes uncommitted until the person says yes to its one question, whether to commit and push `<type>/<slug>`, never a `docs` branch, per ADR 103.
+  It then gives the line that runs `socrates-implement` on the change, for a compacted or a clean session, and does not run it.
 - A ticket names its blockers and its wave is derived from them, per ADR 44, and status is kept in the main ticket and nowhere else.
 - A ticket names under Left to other tickets each ticket whose work it could be mistaken for doing, and leaves the section out where there is none.
 - A change that fits one fresh context is one ticket, and a blocker is named only where its ticket cannot start without it.

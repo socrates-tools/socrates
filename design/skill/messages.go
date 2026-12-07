@@ -235,7 +235,11 @@ Close the page they hold with |socrates agora end --session <session>|, so it sa
 
 The spec goes to |docs/changes/<slug>/spec.md|, in the change's own folder and nowhere else.
 Once it is written, say in the terminal every path you wrote.
-Start no other skill: every socrates skill is a person's to start, so once the spec is written you stop, and the person types the next skill themselves.`
+Then say that the usual next step is cutting the spec into tickets, with this line to type:
+
+    %s docs/changes/<slug>
+
+Start no other skill: every socrates skill is a person's to start, so you stop, and the person types it themselves.`
 
 	endingHeading = "## Ending early"
 
@@ -437,8 +441,20 @@ Each criterion names what somebody would observe were it false, and is false at 
 
 	theCommittingSection = committingHeading + `
 
-Leave the tickets uncommitted, as a design leaves its spec: committing is the person's.
-Say what was written and where, and say that the folder must be committed before any ticket is handed out, because an implementer working in a worktree of its own reads only what is committed.`
+Say what was written and where, and that the folder must be committed before any ticket is handed out, because an implementer in a worktree of its own reads only what is committed.
+Ask the person in your own reply whether to commit and push the change's branch now, and commit nothing until they say yes.
+
+The branch is |<type>/<slug>|, where |<slug>| is the folder under |docs/changes/| and |<type>| is |feature|, |fix|, |refactor| or |chore|, whichever the spec says the change is, never |docs|: the change is built on this branch.
+Where the current branch is |docs/<slug>| and unpushed, rename it with |git branch -m <type>/<slug>|; otherwise cut it from |HEAD| and check it out.
+
+On yes, commit the change's folder, the ADRs whose Part of names its slug and the glossaries the design touched, with a subject line that says what the change is, then run |git push -u origin <type>/<slug>|.
+Leave anything else uncommitted and say so.
+
+Then give the person this in a fenced code block to copy, and say to compact this conversation and type it here, or to start a clean session and paste it there:
+
+    %s docs/changes/<slug>
+
+Start no other skill: the person types it themselves.`
 
 	ticketsInstallingElsewhereTemplate = installingHeading + `
 

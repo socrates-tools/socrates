@@ -10,7 +10,7 @@ const TicketsName = "socrates-tickets"
 
 func TicketsDocument(host skill.Host) string {
 	return assembled(skill.FrontMatter(host, TicketsName, ticketsDescription), ticketsPurpose, host.Guidance(ticketsPage, false), theStartingSection, theSlicingSection, theWavesSection,
-		theBreakdownSection, theWritingThemSection, theMainTicketSection, theTicketSection, theCommittingSection, ticketsInstallingElsewhere(host))
+		theBreakdownSection, theWritingThemSection, theMainTicketSection, theTicketSection, fmt.Sprintf(theCommittingSection, host.Starts("socrates-implement")), ticketsInstallingElsewhere(host))
 }
 
 func ticketsInstallingElsewhere(host skill.Host) string {
