@@ -71,12 +71,27 @@ func TestTheFrontierEmptiesSectionComesAfterTheDecisionsSection(t *testing.T) {
 func TestAWrittenSpecStartsNoOtherSkill(t *testing.T) {
 	frontier := sectionOf(t, skill.Document(skillkit.ClaudeCode), frontierEmptiesHeading)
 
-	for _, unsaid := range []string{"cut its tickets", skill.TicketsName, "cut the tickets", "tickets next"} {
+	for _, unsaid := range []string{"cut its tickets", "cut the tickets", "tickets next"} {
 		if strings.Contains(frontier, unsaid) {
 			t.Errorf("the frontier section names %q, so a design could start another skill:\n%s", unsaid, frontier)
 		}
 	}
 	if !strings.Contains(frontier, "Start no other skill") {
 		t.Errorf("the frontier section does not forbid starting another skill:\n%s", frontier)
+	}
+}
+
+func TestOnceTheSpecIsWrittenTheSkillNamesTheTicketsSkillForThePersonToType(t *testing.T) {
+	frontier := sectionOf(t, skill.Document(skillkit.ClaudeCode), frontierEmptiesHeading)
+
+	for _, said := range []string{
+		"the usual next step is cutting the spec into tickets",
+		"/socrates-tickets docs/changes/<slug>",
+		"the person types it themselves",
+		"Start no other skill",
+	} {
+		if !strings.Contains(frontier, said) {
+			t.Errorf("the frontier section does not say %q, so a person could be left without the next step or have a skill started for them:\n%s", said, frontier)
+		}
 	}
 }

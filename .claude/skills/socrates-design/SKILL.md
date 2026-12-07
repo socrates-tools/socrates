@@ -212,7 +212,11 @@ Close the page they hold with `socrates agora end --session <session>`, so it sa
 
 The spec goes to `docs/changes/<slug>/spec.md`, in the change's own folder and nowhere else.
 Once it is written, say in the terminal every path you wrote.
-Start no other skill: every socrates skill is a person's to start, so once the spec is written you stop, and the person types the next skill themselves.
+Then say that the usual next step is cutting the spec into tickets, with this line to type:
+
+    /socrates-tickets docs/changes/<slug>
+
+Start no other skill: every socrates skill is a person's to start, so you stop, and the person types it themselves.
 
 ## Ending early
 

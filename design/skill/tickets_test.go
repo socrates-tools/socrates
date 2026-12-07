@@ -169,9 +169,27 @@ func TestTheMainTicketSaysToCommitBeforeAnythingIsHandedOut(t *testing.T) {
 	ticketsSaysEach(t, mainTicketHeading, "an implementer in a worktree of its own could be handed a ticket it cannot read",
 		"Commit this folder before handing out any ticket",
 	)
-	ticketsSaysEach(t, committingHeading, "the skill could commit on the person's behalf",
-		"Leave the tickets uncommitted",
-		"committing is the person's",
+	ticketsSaysEach(t, committingHeading, "the skill could commit without being asked",
+		"Ask the person in your own reply whether to commit and push the change's branch now",
+		"commit nothing until they say yes",
+	)
+}
+
+func TestTheCommitGoesOnTheChangesFeatureBranchNotADocsBranch(t *testing.T) {
+	ticketsSaysEach(t, committingHeading, "the implementation could start on a branch named for documents",
+		"<type>/<slug>",
+		"never `docs`",
+		"git push -u origin <type>/<slug>",
+		"docs/<slug>",
+	)
+}
+
+func TestTheTicketsSkillGivesAPromptForAFreshSessionToRunImplement(t *testing.T) {
+	ticketsSaysEach(t, committingHeading, "a person could not start the implementation with the spec and tickets in hand",
+		"/socrates-implement docs/changes/<slug>",
+		"compact this conversation",
+		"fenced code block",
+		"the person types it themselves",
 	)
 }
 
