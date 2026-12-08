@@ -208,3 +208,33 @@ func TestEndingADesignSessionFromTheCommandLineLeavesNothingForTheSessionToPoll(
 		t.Error("closing a design session from the command line left its exchange open")
 	}
 }
+
+func TestAServeSettlingACollectedAnswerInWordsThePersonNeverWroteIsRefusedAndNamesWhatWasCollected(t *testing.T) {
+	const inTheirOwnWords = "leave it, the cache is rebuilt hourly"
+	const paraphrased = `{
+  "title": "one thing left",
+  "settled": [
+    {"id": "c-1", "question": "should the cache be read before the lock is taken", "chosen": ["leave it"], "words": "leave it, since the cache is rebuilt every hour"}
+  ],
+  "decisions": [
+    {"id": "c-3", "question": "is the lock the right shape", "mode": "single-choice", "options": [{"label": "yes", "command": "agree c-3"}]}
+  ]
+}`
+
+	held := here(t).stands()
+	held.serve(oneDecisionDocument)
+	held.answer(surface.Sent{Decisions: []surface.Choice{{ID: "c-1", Chosen: []int{1}, Words: inTheirOwnWords}}})
+	if result := held.poll(); result.Code != exit.NothingAsked {
+		t.Fatalf("agora poll exited %d: %s", result.Code, result.Failures)
+	}
+
+	result := held.serving(paraphrased, "--address", aPortTheOperatingSystemChooses, "--session", held.opened)
+	if result.Code != exit.Failed {
+		t.Fatalf("agora serve exited %d for a settled answer the person never wrote, want %d: %s", result.Code, exit.Failed, result.Failures)
+	}
+	for _, named := range []string{"c-1", "words", inTheirOwnWords, "agora poll"} {
+		if !strings.Contains(result.Failures, named) {
+			t.Errorf("the refusal does not name %q:\n%s", named, result.Failures)
+		}
+	}
+}
