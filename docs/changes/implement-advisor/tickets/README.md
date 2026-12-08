@@ -20,5 +20,5 @@ Spec: ../spec.md. Decisions: [ADR 104](../../../../implement/docs/adr/0104-an-ad
 | --- | --- | --- |
 | [1.1: Implementers default to medium effort](1.1-implementers-default-to-medium-effort.md) | None | done |
 | [1.2: Install the advisor](1.2-install-the-advisor.md) | None | done |
-| [2.1: Configure the advisor](2.1-configure-the-advisor.md) | 1.2 | in progress |
+| [2.1: Configure the advisor](2.1-configure-the-advisor.md) | 1.2 | done |
 | [2.2: The overseer relays to the advisor](2.2-overseer-relays-to-the-advisor.md) | 1.2 | in progress |
