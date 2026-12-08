@@ -19,8 +19,8 @@ Spec: ../spec.md. Decisions: [ADR 106](../../../adr/0106-an-end-to-end-test-is-a
 |---|---|---|
 | [1: The rule is stated and the end-to-end count is held](1-the-rule-and-the-ceiling.md) | none | done |
 | [2: Tests a package already proves, or that prove nothing, are deleted](2-duplicates-deleted.md) | 1 | done |
-| [3.1: review's commands are tested in process](3.1-review-commands-in-process.md) | 2 | in progress |
-| [3.2: agora's, design's, implement's and the dispatcher's commands are tested in process](3.2-other-commands-in-process.md) | 2 | pending |
+| [3.1: review's commands are tested in process](3.1-review-commands-in-process.md) | 2 | done |
+| [3.2: agora's, design's, implement's and the dispatcher's commands are tested in process](3.2-other-commands-in-process.md) | 2 | in progress |
 | [3.3: The settings menus are tested through the model](3.3-menus-through-the-model.md) | 2 | pending |
 | [4.1: The page has a test home with one shared browser and no binary](4.1-the-page-test-home.md) | 1 | done |
 | [4.2: What the page does is tested in its home](4.2-page-behaviour-moved.md) | 2, 4.1 | pending |
