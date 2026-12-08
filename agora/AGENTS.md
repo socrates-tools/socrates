@@ -183,6 +183,6 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 
 **The suite**
 
-- The page half is driven by a real browser against the real binary; asserting on served markup would test the shell and nothing a person sees.
+- The page half is driven by a real browser against the real handler, served in process by `surface.Serve` in the external tests of `agora/surface` on one Chrome that `internal/testing/browser` shares across the package, with the journeys in `internal/e2e` against the real binary; asserting on served markup would test the shell and nothing a person sees.
 - A revision settling an identifier the exchange collected an answer for states the question, the labels, the words and the attachment names that were collected, exactly, or is refused before it is written or served, per ADR 59.
   Only a collected answer binds, the last one collected for an identifier is the one that does, and what the exchange remembers is never sent to the page.

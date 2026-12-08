@@ -89,6 +89,12 @@ func servingWith(t *testing.T, read document.Document, idle time.Duration, optio
 	t.Helper()
 
 	t.Setenv(state.HomeVariable, t.TempDir())
+	return servingInTheHomeAlreadySet(t, read, idle, options...)
+}
+
+func servingInTheHomeAlreadySet(t *testing.T, read document.Document, idle time.Duration, options ...surface.Option) *standing {
+	t.Helper()
+
 	home, err := surface.Home()
 	if err != nil {
 		t.Fatalf("resolving where the surface writes: %v", err)

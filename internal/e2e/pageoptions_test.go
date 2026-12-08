@@ -105,37 +105,6 @@ func TestEveryOptionPostsBackThePositionTheDocumentGaveIt(t *testing.T) {
 	}
 }
 
-func TestADocumentThatMarksNothingIsUnaffected(t *testing.T) {
-	t.Parallel()
-	_, page := read(t, written(t, aDocument("one thing to settle", nil, threeOptions("multiple-choice"))))
-
-	var drawn struct {
-		Labels      []string `json:"labels"`
-		Recommended int      `json:"recommended"`
-		Marks       int      `json:"marks"`
-		Chosen      []string `json:"chosen"`
-	}
-	page.evaluate(`({
-  labels: Array.from(document.querySelectorAll('.option .option-label'), (held) => held.textContent.trim()),
-  recommended: document.querySelectorAll('.option[data-recommended]').length,
-  marks: document.querySelectorAll('.option .option-mark').length,
-  chosen: Array.from(document.querySelectorAll('ui-choice'), (held) => held.checked ? held.value : '').filter(Boolean),
-})`, &drawn)
-
-	if want := []string{"take the lock first", "leave it", "shard the map"}; !slices.Equal(want, drawn.Labels) {
-		t.Errorf("a document that marks nothing draws its options as %v, want the order it listed them %v", drawn.Labels, want)
-	}
-	if drawn.Recommended != 0 {
-		t.Errorf("%d options are marked, and the document marked nothing", drawn.Recommended)
-	}
-	if drawn.Marks != 0 {
-		t.Errorf("the page carries %d marks, and the document marked nothing", drawn.Marks)
-	}
-	if len(drawn.Chosen) != 0 {
-		t.Errorf("the options %v arrive chosen, and the document marked nothing", drawn.Chosen)
-	}
-}
-
 func TestASingleChoiceDecisionOffersTakingNoneOfThem(t *testing.T) {
 	t.Parallel()
 	_, page := read(t, written(t, oneCacheDocument("single-choice")))
