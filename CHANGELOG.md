@@ -8,6 +8,36 @@ While the major version is `0`, a minor release may change the surface half in w
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
+### Added
+
+- **socrates-vision writes `VISION.md`, a statement of what your project accepts and what it refuses to become.**
+  It reads your history, drafts the file, and puts hypotheticals to you in the browser, each to accept or resist, until you approve the draft.
+  It leaves the file uncommitted, for you to commit.
+- **Review reads `VISION.md` from the base commit** and reports a change that works against a line of it as a finding that asks you, quoting the line.
+  A change cannot rewrite the vision it is judged by: one that edits it is reviewed against the committed version, and the run says the change amends it.
+  The vision is held to `guidance_ceiling` on its own, apart from `.socrates/review-guide.md`, and one over it is left out whole, with its size and the ceiling printed.
+- **socrates-design and socrates-refactor read the vision too.**
+  Design puts a collision with the vision on a card of its own, and refactor weighs each candidate against it.
+- **Each implement run gets an advisor** that answers what an implementer cannot settle from the ticket, the spec and the ADRs, so every implementer of the change gets the same ruling instead of a guess.
+  It runs on a stronger model, `fable` on Claude Code and `gpt-6.2-astra` on Codex, writes nothing but a rulings log outside the repository, and refers product decisions to you.
+  Change it under `roles.advisor` in `~/.socrates/implement/config.yaml` or with `socrates implement configure`.
+- **The implement skill leases each implementer's worktree from `treehouse`** where it is installed.
+
+### Changed
+
+- **Implementers on both hosts now default to `medium` effort** rather than `high`.
+  Set `high` again in `socrates implement configure` if you relied on it.
+- **The design skill ends by naming socrates-tickets for you to type, and the tickets skill offers to commit and push the change's branch** before giving the socrates-implement line.
+- **The review run log has four new events about the vision:** `vision-unread`, `vision-over-the-ceiling`, `vision-amended` and `vision-removed`.
+  A script that reads the log should expect them.
+- Run `socrates skill` again to install the updated skills and the advisor.
+
+### Fixed
+
+- **`socrates agora serve` reaches a page that is slow to answer on a busy machine,** rather than giving up after two seconds.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
@@ -401,7 +431,8 @@ The first release anybody other than its author can install.
 - socrates reviews.
   It does not commit, push, open a pull request, or run your project's tests, so `clean` means an independent reviewer found nothing blocking rather than that your suite is green.
 
-[Unreleased]: https://github.com/socrates-tools/socrates/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/socrates-tools/socrates/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.13.0
 [0.12.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.12.0
 [0.11.0]: https://github.com/socrates-tools/socrates/releases/tag/v0.11.0
 [0.10.1]: https://github.com/socrates-tools/socrates/releases/tag/v0.10.1
