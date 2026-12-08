@@ -160,8 +160,10 @@ func TestTheCatalogInksEachCodeBlockNumberInTheMutedForeground(t *testing.T) {
 	t.Parallel()
 	page := numberedInTheCatalog(t)
 
-	if inked := page.colouredPixelsOf(codeBlockOf(catalogUnknownLanguage), "--fg-3"); inked == 0 {
-		t.Error("the block draws no pixel in the muted foreground, so its numbers are not drawn in the gutter's ink")
+	var gutterInk string
+	page.Evaluate(`getComputedStyle(document.querySelector(`+jsonOf(t, codeBlockOf(catalogUnknownLanguage))+`).renderRoot.querySelector('[data-number]'), '::before').color`, &gutterInk)
+	if want := page.pageColourOf("--fg-3"); gutterInk != want {
+		t.Errorf("the numbers are inked %q, want the muted foreground %q", gutterInk, want)
 	}
 }
 
@@ -318,13 +320,14 @@ func TestTheCatalogLeavesACodeBlockAsItWasWhenItIsMovedWithinThePage(t *testing.
 		After  []string `json:"after"`
 		Text   string   `json:"text"`
 	}
-	page.Evaluate(`(() => {
+	page.Evaluate(`(async () => {
   const block = document.querySelector('`+codeBlockOf(catalogTabIndentedLine)+`');
   const numbers = () => block.drawnLines.map((line) => line.number);
   const before = numbers();
   block.parentNode.appendChild(block);
+  await block.updateComplete;
   return { before, after: numbers(), text: block.statedText() };
-})()`, &held)
+})()`, &held, browser.AwaitingThePromise)
 
 	if diff := cmp.Diff(held.Before, held.After); diff != "" {
 		t.Errorf("moving the block changed its lines (-before +after):\n%s", diff)
@@ -566,12 +569,18 @@ func TestTheCatalogRaisesNoErrorWhenAPatchInAnUnknownLanguageIsAttached(t *testi
 	page := catalogued(t)
 
 	var raised []string
-	page.Evaluate(`(() => {
+	page.Evaluate(`(async () => {
   const raised = [];
   window.addEventListener('error', (event) => raised.push(event.message));
-  document.body.appendChild(document.querySelector('`+diffBlockOf(catalogPatchInUnknownTag)+`').cloneNode(true));
+  const attached = document.querySelector('`+diffBlockOf(catalogPatchInUnknownTag)+`').cloneNode(true);
+  document.body.appendChild(attached);
+  try {
+    await attached.updateComplete;
+  } catch (failure) {
+    raised.push(String(failure));
+  }
   return raised;
-})()`, &raised)
+})()`, &raised, browser.AwaitingThePromise)
 
 	if len(raised) != 0 {
 		t.Errorf("attaching the patch raised %v", raised)
