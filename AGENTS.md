@@ -159,6 +159,18 @@ None is a matter of care, and the reasoning for each is in `docs/adr/`, or in th
 - A verification task may require that a live run happened and was recorded, never a particular severity, action or count.
 - The menu half is driven by the real binary in a real pseudo-terminal, typed at and read back from what was drawn; exercising the model in process would pass on a build where `socrates review configure` cannot start.
 - Nothing in continuous integration reaches the real CLI or a forge.
+- A test belongs in `internal/e2e` only where what it proves is seen nowhere but across a real process boundary, the way a person meets it, and each journey or capability has one test there, or a few where the variants differ in what a person would see, per ADR 106.
+  Everything else is tested where it lives:
+
+  | What is checked | Where it is tested |
+  |---|---|
+  | A flag, an exit code, a refusal or a message a command prints | The command package, by running its command tree in process with a temporary home |
+  | A setting the menu offers, a key press, a validator or a confirmation | `internal/settingsmenu` and each tool's configure package, by driving the menu model with key messages |
+  | What the page draws or does in the browser, and every state of a primitive | A real browser started once for the package, loading the built bundle from an in-process server with a fixture document, with no `socrates` binary |
+  | What a prompt, a snapshot, a run record or a parser holds | The package that builds it |
+  | What a repository file, a script or the release states | `internal/convention`, or the job that publishes it |
+
+- `internal/convention` holds a ceiling on the number of tests in `internal/e2e` and on the number of them that reach a browser, counted through every helper that ends in a browser launch, and a change that raises either says why in the same commit.
 - The source carries no commentary.
 
 ## Conventions

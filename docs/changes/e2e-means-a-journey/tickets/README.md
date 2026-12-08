@@ -27,3 +27,12 @@ Spec: ../spec.md. Decisions: [ADR 106](../../../adr/0106-an-end-to-end-test-is-a
 | [4.3: Every primitive is tested in the page's home](4.3-primitives-moved.md) | 2, 4.1 | pending |
 | [5: Prompts, snapshots, records, scripts and repository files are tested where they live](5-the-rest-moved.md) | 2 | pending |
 | [6: What stays end to end runs cheaply](6-what-remains-runs-cheaply.md) | 3.1, 3.2, 3.3, 4.2, 4.3, 5 | pending |
+
+## Baseline
+
+One `make test` before any ticket moved a test, measured with `/usr/bin/time -l make test` on an Apple M5 Pro on battery power (54%, discharging).
+
+- Wall-clock time: 141.06 s.
+- CPU time: 920.85 s (502.03 s user plus 418.82 s system).
+- `internal/e2e` alone took 137.4 s of it.
+

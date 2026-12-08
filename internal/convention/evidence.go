@@ -21,6 +21,7 @@ var ContractsTestsRead = map[string]string{
 	filepath.Join("internal", "convention", "crosstool_test.go"):       "the rule that no tool imports another tool, which is a structural invariant of this module",
 	filepath.Join("internal", "convention", "decisions_test.go"):       "the rule that every decision record, glossary and link resolves wherever a tool keeps it, which is a property of this repository's documents and reads no Go file at all",
 	filepath.Join("internal", "convention", "documents_test.go"):       "what a person reads before they trust the tool, install it or propose a change to it, which is a property of this repository's documents and reads no Go file at all",
+	filepath.Join("internal", "convention", "endtoend_test.go"):        "how many tests the end-to-end package holds and how many reach a browser, which is a property of the test suite",
 	filepath.Join("internal", "convention", "evidence_test.go"):        "this convention itself, which is a property of the test suite",
 	filepath.Join("internal", "convention", "ignorance_test.go"):       "the rule that the surface names nothing of the other tool, which is a property of this repository's source rather than a proxy for behaviour",
 	filepath.Join("internal", "convention", "languages_test.go"):       "the rule that the languages the page can highlight are stated once, where the bundle that ships is the subject of the check and not a proxy for behaviour",

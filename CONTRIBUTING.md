@@ -57,6 +57,9 @@ make verify
 Continuous integration runs that same command on every supported platform, so passing locally and passing there are one claim rather than two.
 Do not add a gate to a workflow: add it to `make verify`, and a check fails while a workflow runs a gate of its own.
 
+A test goes where the thing it checks lives, and `internal/e2e` keeps only the journeys a person takes across a real process boundary.
+`AGENTS.md` states the rule and where each kind of check is tested, and `internal/convention` holds a ceiling on how many tests `internal/e2e` may hold.
+
 `make help` lists every target.
 
 ### What the suite cannot do on its own
