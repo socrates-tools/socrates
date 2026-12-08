@@ -142,6 +142,7 @@ const (
 	branchHeading       = "## The change's branch"
 	frontierHeading     = "## The frontier"
 	worktreesHeading    = "## Worktrees and briefs"
+	advisorHeading      = "## The advisor"
 	reviewHeading       = "## Review"
 	landingHeading      = "## Landing"
 	statusHeading       = "## Status"
@@ -282,7 +283,7 @@ func TestAnImplementerIsBriefedWithPointersAndRunsInTheBackgroundOnClaudeCode(t 
 func TestAnImplementerIsBriefedWithPointers(t *testing.T) {
 	saysEach(t, worktreesHeading, "the overseer could hand over a paraphrase that drifts",
 		"Brief it with pointers rather than a paraphrase",
-		"its worktree, its branch, the change's branch, its ticket, the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one",
+		"its worktree, its branch, the change's branch, its ticket, the notes, the rulings log beside the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one",
 	)
 }
 
@@ -434,7 +435,7 @@ func TestTheSectionsComeInTheOrderOfTheLoop(t *testing.T) {
 		previous := -1
 		for _, heading := range []string{
 			writesNoCodeHeading, startingHeading, defaultHeading, branchHeading, frontierHeading, worktreesHeading,
-			reviewHeading, landingHeading, statusHeading, resumingHeading, personHeading, lastReadHeading,
+			advisorHeading, reviewHeading, landingHeading, statusHeading, resumingHeading, personHeading, lastReadHeading,
 		} {
 			at := strings.Index(document, heading)
 			if at < 0 || at < previous {
@@ -482,7 +483,7 @@ func TestTheOverseerSkillNamesNoNamespaceButImplementAndReview(t *testing.T) {
 }
 
 func TestTheOverseerSkillNamesNoOtherSkill(t *testing.T) {
-	allowed := map[string]bool{skill.Name: true, skill.AgentName: true}
+	allowed := map[string]bool{skill.Name: true, skill.AgentName: true, skill.AdvisorName: true}
 
 	for _, one := range skill.All() {
 		for _, named := range regexp.MustCompile(`socrates-[a-z]+(-[a-z]+)*`).FindAllString(one.Rendered(), -1) {
@@ -631,5 +632,77 @@ func TestTheHandBackSaysHowTheReviewEndedWhatIsStillOpenAndEachSettledFindingWit
 		"say how the review ended",
 		"every finding still open or the failure the reviewer gave",
 		"each settled finding with its reason",
+	)
+}
+
+func TestTheOverseerStartsOneAdvisorAfterTheNotesAndBeforeTheFirstHandOutAndKeepsItUntilTheHandBack(t *testing.T) {
+	saysEach(t, advisorHeading, "the advisor could be missing when the first implementer asks, or be started anew for each question",
+		"After the notes are written and before the first hand-out, start one advisor",
+		"keep it until the hand-back",
+		"A resumed run starts a fresh one, which reads the rulings log `<notes>/<slug>-rulings.md` first",
+	)
+}
+
+func TestClaudeCodesOverseerStartsTheAdvisorInTheBackgroundAndContinuesItWithSendMessage(t *testing.T) {
+	saysEachOn(t, skillkit.ClaudeCode, advisorHeading, "the advisor could block the overseer or be started afresh for each question",
+		"in the background, as the `socrates-advisor` agent",
+		"continue it with `SendMessage`",
+	)
+}
+
+func TestTheCodexOverseerSpawnsTheAdvisorSendsToItCollectsFromItAndClosesItAtTheHandBack(t *testing.T) {
+	saysEachOn(t, skillkit.Codex, advisorHeading, "the Codex advisor could be reached by no tool Codex offers",
+		"`spawn_agent`, naming `agent_type` `socrates-advisor`",
+		"`send_input`",
+		"`wait_agent`",
+		"`close_agent` at the hand-back",
+	)
+}
+
+func TestAnAdvisorThatIsNotAnAgentOrRoleTheOverseerCanStartSendsThePersonToInstallItAndStartsNothing(t *testing.T) {
+	saysEachOn(t, skillkit.ClaudeCode, startingHeading, "a run could go on with no advisor to ask",
+		"Where `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.",
+	)
+	saysEachOn(t, skillkit.Codex, startingHeading, "a run could go on with no advisor to ask",
+		"Where `socrates-advisor` is not a role you can spawn, tell the person to run `socrates implement skill` and start nothing.",
+	)
+}
+
+func TestAQuestionIsForwardedWordForWordAndTheRulingIsSentBackWhileTheOverseerAnswersNothingAndConsultsNoAdvisor(t *testing.T) {
+	saysEach(t, advisorHeading, "the overseer could rewrite a question, answer one herself or ask the advisor for her own review",
+		"Forward each such question to the advisor word for word",
+		"send its ruling back to the implementer that asked",
+		"Answer no implementer's question yourself",
+		"you never consult it",
+		"you settle your own review and the last read by your own judgement",
+	)
+}
+
+func TestAReferredQuestionIsRelayedToThePersonWordForWordWhileThatTicketWaitsAndEveryOtherTicketKeepsGoing(t *testing.T) {
+	saysEach(t, advisorHeading, "a referred question could be answered by the overseer, or stop every ticket",
+		"relay it to the person in the terminal word for word",
+		"relay their answer to the advisor and then to the implementer",
+		"that ticket stays in progress",
+		"its implementer and worktree wait",
+		"the status table does not move",
+		"every other ticket keeps going",
+	)
+	saysEach(t, personHeading, "the person could be told they are reached about nothing the advisor refers",
+		"what the advisor refers to them",
+	)
+}
+
+func TestADiffThatFollowsARulingMeetsTheCountOfWhatTheTicketTheSpecAndTheADRsAskAndAWrongRulingIsOverturnedAndSentToEveryImplementerItReached(t *testing.T) {
+	saysEach(t, reviewHeading, "a ruling could shield a diff from the count, or a wrong one could stand",
+		"A diff that follows a ruling meets the count of what the ticket, the spec and the ADRs ask",
+		"say so in your feedback",
+		"have the advisor log the overturn",
+		"send it to every implementer the ruling reached",
+	)
+}
+
+func TestTheHandBackListsTheRulingsGivenEachReferredQuestionWithTheAnswerAndEachOverturn(t *testing.T) {
+	saysEach(t, lastReadHeading, "the person could not see what was ruled on their behalf",
+		"List the rulings given, each question referred to the person with their answer, and each overturn",
 	)
 }

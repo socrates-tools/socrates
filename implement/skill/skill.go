@@ -23,8 +23,8 @@ const (
 )
 
 var (
-	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 13458, skillkit.Codex: 14163}
-	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 1759, skillkit.Codex: 1777}
+	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 15282, skillkit.Codex: 16032}
+	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 2253, skillkit.Codex: 2271}
 	AdvisorCeilings  = skillkit.Ceilings{skillkit.ClaudeCode: 2613, skillkit.Codex: 2619}
 )
 
@@ -38,21 +38,21 @@ func Document(host skillkit.Host) string {
 	wording := wordingFor(host)
 	parts := []string{skillkit.FrontMatter(host, Name, description), purpose, hostSection(host), theWritesNoCodeSection,
 		fmt.Sprintf(startingSection, wording.noun, wording.verb), theDefaultBranchSection, theChangesBranchSection, theFrontierSection,
-		fmt.Sprintf(worktreesSection, wording.startsTheImplementer), theReviewSection,
+		fmt.Sprintf(worktreesSection, wording.startsTheImplementer), fmt.Sprintf(theAdvisorSection, wording.startsTheAdvisor), theReviewSection,
 		fmt.Sprintf(landingSection, wording.runsTheVerification), theStatusSection, theResumingSection,
 		fmt.Sprintf(personSection, wording.implementersRun), fmt.Sprintf(theLastReadSection, host.Flag, wording.runsTheReview), installingElsewhere(host)}
 	return skillkit.Assembled(parts...)
 }
 
 type hostWording struct {
-	noun, verb, startsTheImplementer, runsTheVerification, implementersRun, runsTheReview string
+	noun, verb, startsTheImplementer, startsTheAdvisor, runsTheVerification, implementersRun, runsTheReview string
 }
 
 func wordingFor(host skillkit.Host) hostWording {
 	if host == skillkit.Codex {
-		return hostWording{codexNoun, codexVerb, codexStartsTheImplementer, codexRunsTheVerification, codexImplementersRun, codexRunsTheReview}
+		return hostWording{codexNoun, codexVerb, codexStartsTheImplementer, codexStartsTheAdvisor, codexRunsTheVerification, codexImplementersRun, codexRunsTheReview}
 	}
-	return hostWording{claudeCodeNoun, claudeCodeVerb, claudeCodeStartsTheImplementer, claudeCodeRunsTheVerification, claudeCodeImplementersRun, claudeCodeRunsTheReview}
+	return hostWording{claudeCodeNoun, claudeCodeVerb, claudeCodeStartsTheImplementer, claudeCodeStartsTheAdvisor, claudeCodeRunsTheVerification, claudeCodeImplementersRun, claudeCodeRunsTheReview}
 }
 
 func hostSection(host skillkit.Host) string {
