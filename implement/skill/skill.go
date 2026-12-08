@@ -15,6 +15,8 @@ import (
 const (
 	Name = "socrates-implement"
 
+	AdvisorName = "socrates-advisor"
+
 	AgentName           = "socrates-implementer"
 	AgentFileSuffix     = ".md"
 	CodexRoleFileSuffix = ".toml"
@@ -23,6 +25,7 @@ const (
 var (
 	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 13458, skillkit.Codex: 14163}
 	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 1757, skillkit.Codex: 1775}
+	AdvisorCeilings  = skillkit.Ceilings{skillkit.ClaudeCode: 2613, skillkit.Codex: 2619}
 )
 
 var Namespaces = map[string]string{"implement": Name, "review": "socrates-review"}
@@ -94,21 +97,54 @@ func AgentFileNameFor(host skillkit.Host) string {
 	return AgentFileName()
 }
 
+func AdvisorFileName() string {
+	return AdvisorName + AgentFileSuffix
+}
+
+func AdvisorCodexRoleFileName() string {
+	return AdvisorName + CodexRoleFileSuffix
+}
+
+func AdvisorFileNameFor(host skillkit.Host) string {
+	if host == skillkit.Codex {
+		return AdvisorCodexRoleFileName()
+	}
+	return AdvisorFileName()
+}
+
 func Definition(model, effort string) string {
-	return "---\n" +
-		"name: " + AgentName + "\n" +
-		"description: " + agentDescription + "\n" +
+	return definition(AgentName, agentDescription, model, effort, "", standingInstructions)
+}
+
+func AdvisorDefinition(model, effort string) string {
+	return definition(AdvisorName, advisorDescription, model, effort, advisorTools, advisorInstructions)
+}
+
+func definition(name, description, model, effort, tools, instructions string) string {
+	front := "---\n" +
+		"name: " + name + "\n" +
+		"description: " + description + "\n" +
 		"model: " + model + "\n" +
 		"effort: " + effort + "\n" +
-		"background: true\n" +
-		"---\n\n" +
-		standingInstructions + "\n"
+		"background: true\n"
+	if tools != "" {
+		front += "tools: " + tools + "\n"
+	}
+	return front + "---\n\n" + instructions + "\n"
 }
 
 func CodexRole(model, effort string) string {
+	return codexRole(AgentName, agentDescription, model, effort, standingInstructions)
+}
+
+func AdvisorCodexRole(model, effort string) string {
+	return codexRole(AdvisorName, advisorDescription, model, effort, advisorInstructions)
+}
+
+func codexRole(name, description, model, effort, instructions string) string {
 	lines := []string{
-		"name = " + strconv.Quote(AgentName),
-		"description = " + strconv.Quote(agentDescription),
+		"name = " + strconv.Quote(name),
+		"description = " + strconv.Quote(description),
 	}
 	if model != "" {
 		lines = append(lines, "model = "+strconv.Quote(model))
@@ -116,7 +152,7 @@ func CodexRole(model, effort string) string {
 	lines = append(lines,
 		"model_reasoning_effort = "+strconv.Quote(effort),
 		"developer_instructions = '''",
-		standingInstructions,
+		instructions,
 		"'''",
 	)
 	return strings.Join(lines, "\n") + "\n"
@@ -128,6 +164,24 @@ func DefaultDefinition() string {
 
 func DefaultCodexRole() string {
 	return CodexRole("", config.DefaultCodexEffort)
+}
+
+func DefaultAdvisorDefinition() string {
+	return AdvisorDefinition(config.DefaultAdvisorModel, config.DefaultAdvisorEffort)
+}
+
+func DefaultAdvisorCodexRole() string {
+	return AdvisorCodexRole(config.DefaultAdvisorCodexModel, config.DefaultAdvisorCodexEffort)
+}
+
+func AdvisorDefinitionFor(stated config.Config) string {
+	role := stated.Advisor()
+	return AdvisorDefinition(role.Model, role.Effort)
+}
+
+func AdvisorCodexRoleFor(stated config.Config) string {
+	role := stated.CodexAdvisor()
+	return AdvisorCodexRole(role.Model, role.Effort)
 }
 
 func DefinitionFor(stated config.Config) string {
@@ -162,10 +216,19 @@ func defaultAgentFor(host skillkit.Host) string {
 	return DefaultDefinition()
 }
 
+func defaultAdvisorFor(host skillkit.Host) string {
+	if host == skillkit.Codex {
+		return DefaultAdvisorCodexRole()
+	}
+	return DefaultAdvisorDefinition()
+}
+
 func WithAgentFiles() []skillkit.Skill {
 	every := All()
 	for _, host := range skillkit.Hosts() {
-		every = append(every, skillkit.Skill{Name: AgentName, Host: host, Document: defaultAgentFor, Ceiling: AgentCeilings.For(host)})
+		every = append(every,
+			skillkit.Skill{Name: AgentName, Host: host, Document: defaultAgentFor, Ceiling: AgentCeilings.For(host)},
+			skillkit.Skill{Name: AdvisorName, Host: host, Document: defaultAdvisorFor, Ceiling: AdvisorCeilings.For(host)})
 	}
 	return every
 }
@@ -177,13 +240,28 @@ func agentFor(host skillkit.Host, stated config.Config) string {
 	return DefinitionFor(stated)
 }
 
+func advisorFor(host skillkit.Host, stated config.Config) string {
+	if host == skillkit.Codex {
+		return AdvisorCodexRoleFor(stated)
+	}
+	return AdvisorDefinitionFor(stated)
+}
+
 func writeAgent(host skillkit.Host, directory string, stated config.Config) (string, error) {
-	path := filepath.Join(directory, AgentFileNameFor(host))
+	return writeFile(directory, AgentFileNameFor(host), agentFor(host, stated))
+}
+
+func writeAdvisor(host skillkit.Host, directory string, stated config.Config) (string, error) {
+	return writeFile(directory, AdvisorFileNameFor(host), advisorFor(host, stated))
+}
+
+func writeFile(directory, name, content string) (string, error) {
+	path := filepath.Join(directory, name)
 
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return "", refusal.Wrapping(err, theDefinitionCannotBeWritten, path, err)
 	}
-	if err := os.WriteFile(path, []byte(agentFor(host, stated)), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		return "", refusal.Wrapping(err, theDefinitionCannotBeWritten, path, err)
 	}
 	return path, nil
@@ -203,6 +281,14 @@ func Install(host skillkit.Host, directory string, stated config.Config) (string
 		return "", err
 	}
 	return path, nil
+}
+
+func InstallAdvisor(host skillkit.Host, directory string, stated config.Config) (string, error) {
+	absolute, err := filepath.Abs(directory)
+	if err != nil {
+		return "", refusal.Wrapping(err, theTargetCannotBeMadeAbsolute, directory, err)
+	}
+	return writeAdvisor(host, absolute, stated)
 }
 
 func Reinstall(host skillkit.Host, stated config.Config) (string, bool, error) {

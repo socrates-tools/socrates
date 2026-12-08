@@ -52,6 +52,12 @@ roles:
     codex:
       model: gpt-5.5
       effort: ultra
+  advisor:
+    model: opus
+    effort: max
+    codex:
+      model: gpt-5.5
+      effort: ultra
 `))
 	if err != nil {
 		t.Fatalf("loading a configuration file naming every setting: %v", err)
@@ -64,6 +70,10 @@ roles:
 		"roles.implementer.effort":       "max",
 		"roles.implementer.codex.model":  "gpt-5.5",
 		"roles.implementer.codex.effort": "ultra",
+		"roles.advisor.model":            "opus",
+		"roles.advisor.effort":           "max",
+		"roles.advisor.codex.model":      "gpt-5.5",
+		"roles.advisor.codex.effort":     "ultra",
 	}
 	if diff := cmp.Diff(want, reported); diff != "" {
 		t.Errorf("what the file states is not what is in force (-want +got):\n%s", diff)
@@ -80,6 +90,11 @@ func TestAValueOutOfRangeIsRefusedNamingTheFile(t *testing.T) {
 		"a codex effort that is unknown":      "roles:\n  implementer:\n    codex:\n      effort: extreme\n",
 		"a claude code effort codex has only": "roles:\n  implementer:\n    effort: ultra\n",
 		"a codex model with a space in it":    "roles:\n  implementer:\n    codex:\n      model: \"gpt 5\"\n",
+		"an advisor effort that is unknown":   "roles:\n  advisor:\n    effort: extreme\n",
+		"an advisor effort codex has only":    "roles:\n  advisor:\n    effort: ultra\n",
+		"an advisor model with a space in it": "roles:\n  advisor:\n    model: \"claude opus\"\n",
+		"an advisor codex effort unknown":     "roles:\n  advisor:\n    codex:\n      effort: extreme\n",
+		"an advisor codex model with a space": "roles:\n  advisor:\n    codex:\n      model: \"gpt 5\"\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := write(t, content)
@@ -143,7 +158,7 @@ func TestEverySettingIsReportedInTheOrderTheFileIsWritten(t *testing.T) {
 	for _, setting := range (config.Config{}).Settings() {
 		keys = append(keys, setting.Key)
 	}
-	want := []string{"concurrency", "roles.implementer.model", "roles.implementer.effort", "roles.implementer.codex.model", "roles.implementer.codex.effort"}
+	want := []string{"concurrency", "roles.implementer.model", "roles.implementer.effort", "roles.implementer.codex.model", "roles.implementer.codex.effort", "roles.advisor.model", "roles.advisor.effort", "roles.advisor.codex.model", "roles.advisor.codex.effort"}
 	if diff := cmp.Diff(want, keys); diff != "" {
 		t.Errorf("what socrates implement reports differs from what the file holds (-want +got):\n%s", diff)
 	}
@@ -216,8 +231,11 @@ func TestEachHostsEffortOffersValuesAndEachModelAlsoTakesAFullIdentifierTyped(t 
 		"roles.implementer.effort":       true,
 		"roles.implementer.model":        true,
 		"roles.implementer.codex.effort": true,
+		"roles.advisor.model":            true,
+		"roles.advisor.effort":           true,
+		"roles.advisor.codex.effort":     true,
 	}
-	typeable := map[string]bool{"roles.implementer.model": true, "roles.implementer.codex.model": true}
+	typeable := map[string]bool{"roles.implementer.model": true, "roles.implementer.codex.model": true, "roles.advisor.model": true, "roles.advisor.codex.model": true}
 	for _, setting := range (config.Config{}).Settings() {
 		if offered := len(setting.Choices) > 0; offered != offering[setting.Key] {
 			t.Errorf("%s offers %v", setting.Key, setting.Choices)
@@ -261,6 +279,49 @@ func TestTheCodexImplementerCarriesWhatTheFileStatesAndNothingOfClaudeCodes(t *t
 	}
 }
 
+func TestTheAdvisorDefaultsAreTheOnesTheSpecStates(t *testing.T) {
+	advisor, codexAdvisor := (config.Config{}).Advisor(), (config.Config{}).CodexAdvisor()
+
+	if advisor.Model != "fable" || advisor.Effort != "medium" {
+		t.Errorf("the advisor is %+v, want fable at medium", advisor)
+	}
+	if codexAdvisor.Model != "gpt-6.2-astra" || codexAdvisor.Effort != "medium" {
+		t.Errorf("the Codex advisor is %+v, want gpt-6.2-astra at medium", codexAdvisor)
+	}
+}
+
+func TestTheAdvisorCarriesWhatTheFileStatesAndChangesNothingOfTheImplementer(t *testing.T) {
+	loaded, err := config.LoadFrom(write(t, "roles:\n  advisor:\n    model: opus\n    codex:\n      effort: low\n"))
+	if err != nil {
+		t.Fatalf("loading: %v", err)
+	}
+
+	if role := loaded.Advisor(); role.Model != "opus" || role.Effort != "medium" {
+		t.Errorf("the advisor is %+v, want opus at medium", role)
+	}
+	if role := loaded.CodexAdvisor(); role.Model != "gpt-6.2-astra" || role.Effort != "low" {
+		t.Errorf("the Codex advisor is %+v, want gpt-6.2-astra at low", role)
+	}
+	if role := loaded.Implementer(); role.Model != config.DefaultModel || role.Effort != config.DefaultEffort {
+		t.Errorf("the implementer is %+v, and it holds the defaults where only the advisor is set", role)
+	}
+}
+
+func TestAnAdvisorEffortOutsideItsHostsEffortsIsRefusedNamingIt(t *testing.T) {
+	for name, one := range map[string]struct{ content, key string }{
+		"claude code": {"roles:\n  advisor:\n    effort: ultra\n", "roles.advisor.effort"},
+		"codex":       {"roles:\n  advisor:\n    codex:\n      effort: extreme\n", "roles.advisor.codex.effort"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := config.LoadFrom(write(t, one.content))
+
+			if err == nil || !strings.Contains(err.Error(), one.key) {
+				t.Errorf("the refusal reads %v, without naming %s", err, one.key)
+			}
+		})
+	}
+}
+
 func TestEveryCodexEffortTheSpecNamesIsAccepted(t *testing.T) {
 	for _, effort := range []string{"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"} {
 		content := "roles:\n  implementer:\n    codex:\n      effort: " + effort + "\n"
@@ -277,6 +338,10 @@ func defaultsThatDrifted(reported []config.Setting) []string {
 		"roles.implementer.effort":       config.DefaultEffort,
 		"roles.implementer.codex.model":  "",
 		"roles.implementer.codex.effort": config.DefaultCodexEffort,
+		"roles.advisor.model":            config.DefaultAdvisorModel,
+		"roles.advisor.effort":           config.DefaultAdvisorEffort,
+		"roles.advisor.codex.model":      config.DefaultAdvisorCodexModel,
+		"roles.advisor.codex.effort":     config.DefaultAdvisorCodexEffort,
 	}
 
 	var drifted []string

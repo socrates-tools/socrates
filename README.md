@@ -75,6 +75,12 @@ It builds each ticket in a worktree of its own, reviews it, lands it on a branch
 Keep talking to it while it works: it only asks you what code cannot settle.
 Nothing is pushed.
 
+Each change also gets an advisor, which `socrates implement skill` installs beside the implementer, as an agent definition for Claude Code and a role for Codex.
+It runs on a stronger model than the implementers, `fable` on Claude Code and `gpt-6.2-astra` on Codex, both at `medium` effort, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
+It reads the change and the code and writes nothing but a rulings log beside the notes, outside the repository.
+An implementer that meets a reading the ticket, the spec and the ADRs leave open asks the advisor before it builds on a guess, and every implementer of the change gets the same ruling.
+A question that is yours, a product decision the spec never made or a one-way door it never named, the advisor refers to you rather than rules on.
+
 ## Refactor
 
 Run `/socrates-refactor` to find where a codebase would gain from deeper modules.

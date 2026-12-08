@@ -561,7 +561,7 @@ func TestTheOverseerSkillIsInstalledBesideTheDefinitionUnderTheDirectoriesNamed(
 	}
 }
 
-func TestACodexHostWithAnAgentsDirectoryWritesTheRoleThereAndNothingElse(t *testing.T) {
+func TestACodexHostWithAnAgentsDirectoryWritesTheRoleAndTheAdvisorsRoleThereAndNothingElse(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
 	agents := filepath.Join(t.TempDir(), "agents")
@@ -578,8 +578,12 @@ func TestACodexHostWithAnAgentsDirectoryWritesTheRoleThereAndNothingElse(t *test
 	if !strings.Contains(printed, role) {
 		t.Errorf("socrates implement skill does not say it wrote %s:\n%s", role, printed)
 	}
-	if written := writtenIn(t, agents); len(written) != 1 {
-		t.Errorf("--host codex --agents-to wrote %v, want the role alone", slices.Sorted(maps.Keys(written)))
+	advisor := filepath.Join(agents, implementskill.AdvisorCodexRoleFileName())
+	if written := session.File(advisor); written != implementskill.DefaultAdvisorCodexRole() {
+		t.Errorf("what was installed at %s is not what the advisor role's source generates", advisor)
+	}
+	if written := writtenIn(t, agents); len(written) != 2 {
+		t.Errorf("--host codex --agents-to wrote %v, want the implementer's role and the advisor's alone", slices.Sorted(maps.Keys(written)))
 	}
 	if _, claude := writtenUnder(t, session.UserHome)[installedAgentKey(skillkit.ClaudeCode)]; claude {
 		t.Error("--host codex wrote Claude Code's agent definition")

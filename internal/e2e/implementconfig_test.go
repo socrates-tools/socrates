@@ -63,6 +63,11 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 
 		"roles.implementer.codex.model":  {"", string(config.Default)},
 		"roles.implementer.codex.effort": {"high", string(config.Default)},
+
+		"roles.advisor.model":        {"fable", string(config.Default)},
+		"roles.advisor.effort":       {"medium", string(config.Default)},
+		"roles.advisor.codex.model":  {"gpt-6.2-astra", string(config.Default)},
+		"roles.advisor.codex.effort": {"medium", string(config.Default)},
 	}
 	if diff := cmp.Diff(want, implementSettingsIn(t, printed)); diff != "" {
 		t.Errorf("what socrates implement config reports differs (-want +got):\n%s", diff)
@@ -78,7 +83,7 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
-	stateImplementConfiguration(t, session, "concurrency: 2\nroles:\n  implementer:\n    effort: max\n    codex:\n      model: gpt-5.5\n")
+	stateImplementConfiguration(t, session, "concurrency: 2\nroles:\n  implementer:\n    effort: max\n    codex:\n      model: gpt-5.5\n  advisor:\n    effort: high\n    codex:\n      model: gpt-5.5\n")
 
 	printed, failures, code := session.Top("implement", "config")
 	if code != exit.NothingAsked {
@@ -92,6 +97,11 @@ func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 
 		"roles.implementer.codex.model":  {"gpt-5.5", string(config.Set)},
 		"roles.implementer.codex.effort": {"high", string(config.Default)},
+
+		"roles.advisor.model":        {"fable", string(config.Default)},
+		"roles.advisor.effort":       {"high", string(config.Set)},
+		"roles.advisor.codex.model":  {"gpt-5.5", string(config.Set)},
+		"roles.advisor.codex.effort": {"medium", string(config.Default)},
 	}
 	if diff := cmp.Diff(want, implementSettingsIn(t, printed)); diff != "" {
 		t.Errorf("what socrates implement config reports differs (-want +got):\n%s", diff)
@@ -101,10 +111,12 @@ func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 func TestImplementConfigRefusesAValueOutOfRangeAndAFieldItDoesNotHaveNamingTheFile(t *testing.T) {
 	t.Parallel()
 	for name, content := range map[string]string{
-		"a concurrency of zero":   "concurrency: 0\n",
-		"an unknown effort":       "roles:\n  implementer:\n    effort: extreme\n",
-		"an unknown Codex effort": "roles:\n  implementer:\n    codex:\n      effort: extreme\n",
-		"an unknown field":        "parallelism: 3\n",
+		"a concurrency of zero":           "concurrency: 0\n",
+		"an unknown effort":               "roles:\n  implementer:\n    effort: extreme\n",
+		"an unknown Codex effort":         "roles:\n  implementer:\n    codex:\n      effort: extreme\n",
+		"an unknown advisor effort":       "roles:\n  advisor:\n    effort: extreme\n",
+		"an unknown advisor Codex effort": "roles:\n  advisor:\n    codex:\n      effort: extreme\n",
+		"an unknown field":                "parallelism: 3\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -391,6 +403,64 @@ func TestImplementSkillWritesTheDefinitionUnderTheDefaultDirectoryAtTheDefaults(
 	}
 	if written := session.File(path); written != skill.DefaultDefinition() {
 		t.Errorf("what was installed is not the definition at the defaults:\n%s", written)
+	}
+}
+
+func TestImplementSkillWritesTheAdvisorBesideTheImplementerOnEachHostWithTheAdvisorSettingsInForce(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	stateImplementConfiguration(t, session, "roles:\n  advisor:\n    model: opus\n    effort: max\n    codex:\n      model: gpt-5.5\n      effort: low\n")
+	claudes, codexes := t.TempDir(), t.TempDir()
+
+	for host, directory := range map[skillkit.Host]string{skillkit.ClaudeCode: claudes, skillkit.Codex: codexes} {
+		printed, failures, code := session.Top("implement", "skill", "--host", host.Flag, "--agents-to", directory)
+		if code != exit.NothingAsked {
+			t.Fatalf("socrates implement skill --host %s exited %d: %s", host.Flag, code, failures)
+		}
+		for _, name := range []string{skill.AdvisorFileNameFor(host), skill.AgentFileNameFor(host)} {
+			if !strings.Contains(printed, filepath.Join(directory, name)) {
+				t.Errorf("socrates implement skill --host %s does not say it wrote %s:\n%s", host.Flag, name, printed)
+			}
+		}
+	}
+
+	advisor := session.File(filepath.Join(claudes, skill.AdvisorFileName()))
+	for _, want := range []string{"model: opus\n", "effort: max\n", "background: true\n", "tools: Read, Grep, Glob, Bash, Write\n"} {
+		if !strings.Contains(advisor, want) {
+			t.Errorf("the advisor's definition does not state %q:\n%s", want, advisor)
+		}
+	}
+	if implementer := session.File(filepath.Join(claudes, skill.AgentFileName())); implementer != skill.DefaultDefinition() {
+		t.Errorf("an advisor setting changed the implementer's definition:\n%s", implementer)
+	}
+	role := session.File(filepath.Join(codexes, skill.AdvisorCodexRoleFileName()))
+	for _, want := range []string{"model = \"gpt-5.5\"\n", "model_reasoning_effort = \"low\"\n"} {
+		if !strings.Contains(role, want) {
+			t.Errorf("the advisor's role does not state %q:\n%s", want, role)
+		}
+	}
+	if implementer := session.File(filepath.Join(codexes, skill.CodexRoleFileName())); implementer != skill.DefaultCodexRole() {
+		t.Errorf("an advisor setting changed the implementer's role:\n%s", implementer)
+	}
+}
+
+func TestImplementSkillRecordsTheDirectoryBothAgentFilesWereWrittenTo(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	agents := t.TempDir()
+
+	if _, failures, code := session.Top("implement", "skill", "--host", skillkit.ClaudeCode.Flag, "--agents-to", agents); code != exit.NothingAsked {
+		t.Fatalf("socrates implement skill exited %d: %s", code, failures)
+	}
+
+	record := session.File(filepath.Join(session.Root, "implement", skill.RecordFile))
+	if !strings.Contains(record, agents) {
+		t.Errorf("the record does not name %s, where the implementer and the advisor were written:\n%s", agents, record)
+	}
+	for _, name := range []string{skill.AgentFileName(), skill.AdvisorFileName()} {
+		if _, err := os.Stat(filepath.Join(agents, name)); err != nil {
+			t.Errorf("%s is not in the recorded directory: %v", name, err)
+		}
 	}
 }
 

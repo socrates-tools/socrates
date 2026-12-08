@@ -24,6 +24,11 @@ const (
 	DefaultEffort      = "high"
 
 	DefaultCodexEffort = "high"
+
+	DefaultAdvisorModel       = "fable"
+	DefaultAdvisorEffort      = "medium"
+	DefaultAdvisorCodexModel  = "gpt-6.2-astra"
+	DefaultAdvisorCodexEffort = "medium"
 )
 
 const defaultBranchesKey = "default_branches"
@@ -76,6 +81,7 @@ func (c *Count) UnmarshalYAML(node *yaml.Node) error {
 
 type Roles struct {
 	Implementer Role `yaml:"implementer"`
+	Advisor     Role `yaml:"advisor"`
 }
 
 type Role struct {
@@ -145,6 +151,18 @@ func (c Config) validate() error {
 	}
 	if effort := c.Roles.Implementer.Codex.Effort; effort != "" && !slices.Contains(codexEfforts, effort) {
 		return fmt.Errorf(unknownCodexEffort, effort, codexEfforts)
+	}
+	if strings.ContainsAny(c.Roles.Advisor.Model, " \t\r\n") {
+		return fmt.Errorf(advisorModelHasWhitespace, c.Roles.Advisor.Model)
+	}
+	if effort := c.Roles.Advisor.Effort; effort != "" && !slices.Contains(efforts, effort) {
+		return fmt.Errorf(unknownAdvisorEffort, effort, efforts)
+	}
+	if strings.ContainsAny(c.Roles.Advisor.Codex.Model, " \t\r\n") {
+		return fmt.Errorf(advisorCodexModelHasWhitespace, c.Roles.Advisor.Codex.Model)
+	}
+	if effort := c.Roles.Advisor.Codex.Effort; effort != "" && !slices.Contains(codexEfforts, effort) {
+		return fmt.Errorf(unknownAdvisorCodexEffort, effort, codexEfforts)
 	}
 	for repository, branch := range c.DefaultBranches {
 		if !filepath.IsAbs(repository) {

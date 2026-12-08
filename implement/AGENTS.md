@@ -1,7 +1,7 @@
 # socrates implement
 
 `socrates implement` builds a change's tickets through implementers, per ADR 48.
-`socrates implement skill` installs `socrates-implement`, which turns the session that a person invokes it in into the overseer, and the `socrates-implementer` agent definition the overseer spawns.
+`socrates implement skill` installs `socrates-implement`, which turns the session that a person invokes it in into the overseer, and the `socrates-implementer` and `socrates-advisor` agent definitions the overseer starts.
 It reads one configuration file of its own, `~/.socrates/implement/config.yaml`, `socrates implement config` reports every setting in it, and `socrates implement configure` changes one from a menu.
 It knows nothing about review's skills, agora or design, and names review's commands only at the last read.
 
@@ -10,10 +10,10 @@ This file is implement's layout and invariants.
 
 ## Layout
 
-- `implement/command` - the command tree: `config`, `configure`, `default-branch` and `skill`, which installs the overseer's skill and the implementer's agent definition.
+- `implement/command` - the command tree: `config`, `configure`, `default-branch` and `skill`, which installs the overseer's skill and the agent definitions of the implementer and the advisor.
 - `implement/configure` - the menu over implement's settings: its labels and its refusals, the model aliases it offers, the default branch row inside a repository, and rewriting the installed agent definition after a model or an effort is confirmed, built on `internal/settingsmenu`.
-- `implement/skill` - the source of the `socrates-implement` skill and of the implementer's agent definition and Codex role, installing them, and the record of where the definition was installed.
-- `implement/config` - the one optional configuration file implement reads, every setting it holds, the default each falls back to, the default branch each repository's features start from and how a repository is named, by the top level of its main worktree, and the report `socrates implement config` prints.
+- `implement/skill` - the source of the `socrates-implement` skill and of the agent definition and Codex role of the implementer and of the advisor, installing them, and the record of where the definitions were installed.
+- `implement/config` - the one optional configuration file implement reads, every setting it holds, the implementer's and the advisor's, the default each falls back to, the default branch each repository's features start from and how a repository is named, by the top level of its main worktree, and the report `socrates implement config` prints.
 
 ## Invariants
 
@@ -67,6 +67,22 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - Its instructions are the definition's, it names no `socrates` command, and it is held to a ceiling of its own.
 - It installs under `$CODEX_HOME/agents`, `~/.codex/agents` where `CODEX_HOME` is unset, creating the directory, and `--host codex --agents-to <directory>` writes it there.
 
+**The advisor's agent definition**
+
+- `implement/skill` renders `socrates-advisor.md` beside the implementer's, and the committed copy at `.claude/agents/socrates-advisor.md` must match what it renders at the defaults.
+- Its `model` and `effort` are the advisor's settings in force, `fable` at `medium` by default, `background` is true, and its `tools` are `Read, Grep, Glob, Bash, Write`, so it cannot Edit, per ADR 105.
+- Its instructions say that it reads the change and the code and nothing else, writes nothing but the rulings log, `<notes>/<slug>-rulings.md` beside the notes, what each ruling holds, which questions it refers to the person by their kind and rules on none of them, that it records the person's answer and the overseer's overturns as they are relayed, that a confidence is recorded and gates nothing, and that it answers implementers only, per ADR 104.
+- It names no `socrates` command, read against every namespace in `convention.Tools`, and it is held to a ceiling of its own, `AdvisorCeilings`.
+- An advisor setting changes nothing in the implementer's files, and an implementer setting changes nothing in the advisor's.
+- `socrates implement skill` writes it into the directory it writes the implementer's definition to, and the one recorded directory per host in `~/.socrates/implement/installed.yaml` is where each was written.
+
+**The advisor's Codex role**
+
+- `implement/skill` renders `socrates-advisor.toml` beside the implementer's, and the committed copy at `.codex/agents/socrates-advisor.toml` must match what it renders at the defaults.
+- It holds `name`, `description`, `developer_instructions`, `model_reasoning_effort` and `model`, which is `gpt-6.2-astra` by default where the implementer's role names none, and no other key, read as TOML, because Codex refuses a role file holding a key it does not know.
+- It cannot narrow its sandbox, because Codex drops `sandbox_mode` from a role, so it reads only by its instructions, which are the definition's.
+- It names no `socrates` command and is held to a ceiling of its own.
+
 **The default branch**
 
 - A repository is keyed by the top level of its main worktree, so every worktree of one clone reads one entry and a second clone at another path reads none.
@@ -80,6 +96,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - `socrates implement configure` offers `sonnet`, `opus`, `haiku`, `fable` and `inherit` for `roles.implementer.model` and also takes a full identifier typed.
 - A confirmed model or effort rewrites the installed agent definition at once, and with none installed the menu names `socrates implement skill` as what writes it.
 - `roles.implementer.codex.model`, unset by default, and `roles.implementer.codex.effort`, `high` by default and one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` or `ultra`, are read from the same file, an effort outside those is refused naming it, and `socrates implement config` reports both beside Claude Code's, per ADR 68.
+- `roles.advisor.model`, `fable` by default, `roles.advisor.effort`, `roles.advisor.codex.model`, `gpt-6.2-astra` by default, and `roles.advisor.codex.effort` are read from the same file, an effort outside its host's efforts is refused naming it, and `socrates implement config` reports all four, per ADR 105.
 - `socrates implement configure` offers the Codex model as a typed identifier or `use the default`, and the Codex effort from Codex's efforts.
 - A confirmed Codex setting rewrites the installed Codex role at once and leaves Claude Code's definition alone, a confirmed Claude Code setting leaves the Codex role alone, with no Codex model set the role carries no `model` line, and with no role installed the menu names `socrates implement skill`.
 - Inside a repository the menu offers that repository's `default_branch`, a branch the repository does not hold is refused before the file is touched, and `use the default` removes that repository's entry and no other.

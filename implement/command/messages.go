@@ -3,7 +3,7 @@ package command
 const toolName = "implement"
 
 const (
-	skillShort         = "Install the skill that teaches the overseer and the agent definition an implementer runs from"
+	skillShort         = "Install the skill that teaches the overseer and the agent definitions an implementer and its advisor run from"
 	rootShort          = "A fourth workflow: build a change's tickets through implementers"
 	configShort        = "Print every setting, the value in force and where that value came from"
 	configureShort     = "Change a setting from a menu, one at a time, without opening the file"
@@ -14,10 +14,11 @@ const (
 	defaultBranchNeedsAWorktree   = "socrates implement default-branch needs a repository with a main worktree, and %s is inside a bare one: run it from a clone with a working tree"
 	defaultBranchRemembered       = "%s now starts its features from %s, remembered in %s"
 
-	skillInvocation   = "socrates implement skill"
-	toUsage           = "the skills directory to write to, which needs --host to say whose rendering it holds"
-	agentsToUsage     = "the agents directory to write to, which needs --host to say whose definition it holds"
-	installedTheAgent = "the %s %s is at %s, and the overseer can spawn it from there"
+	skillInvocation     = "socrates implement skill"
+	toUsage             = "the skills directory to write to, which needs --host to say whose rendering it holds"
+	agentsToUsage       = "the agents directory to write to, which needs --host to say whose definition it holds"
+	installedTheAgent   = "the %s %s is at %s, and the overseer can spawn it from there"
+	installedTheAdvisor = "the %s %s is at %s, and the overseer can start it from there"
 
 	notACommand               = "%q is not a socrates implement command: run socrates implement --help to see what socrates implement does"
 	unusableFlag              = "%s: run socrates implement --help to see what socrates implement accepts"
