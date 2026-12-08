@@ -412,3 +412,12 @@ func originOf(t *testing.T, address string) string {
 	}
 	return read.Scheme + "://" + read.Host
 }
+
+func jsonOf(t *testing.T, value string) string {
+	t.Helper()
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(encoded)
+}

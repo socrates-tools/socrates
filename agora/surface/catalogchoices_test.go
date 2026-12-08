@@ -1,8 +1,9 @@
-package e2e_test
+package surface_test
 
 import (
 	"bytes"
 	"fmt"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"image/png"
 	"strings"
 	"testing"
@@ -33,7 +34,7 @@ func (r *reader) checkedIn(group string) []bool {
 	r.t.Helper()
 
 	var checked []bool
-	r.evaluate(`Array.from(document.querySelectorAll(`+jsonOf(r.t, group+" ui-choice")+`)).map((held) => held.checked)`, &checked)
+	r.Evaluate(`Array.from(document.querySelectorAll(`+jsonOf(r.t, group+" ui-choice")+`)).map((held) => held.checked)`, &checked)
 	return checked
 }
 
@@ -41,7 +42,7 @@ func (r *reader) focusedChoiceIn(group string) int {
 	r.t.Helper()
 
 	var at int
-	r.evaluate(`Array.from(document.querySelectorAll(`+jsonOf(r.t, group+" ui-choice")+`)).indexOf(document.activeElement)`, &at)
+	r.Evaluate(`Array.from(document.querySelectorAll(`+jsonOf(r.t, group+" ui-choice")+`)).indexOf(document.activeElement)`, &at)
 	return at
 }
 
@@ -55,12 +56,12 @@ func TestTheCatalogUnchoosesTheChosenChoiceWhenAnotherOfASingleChoiceGroupIsChos
 		t.Fatalf("the catalog draws the group differently (-want +got):\n%s", diff)
 	}
 
-	page.click(choiceOf(group, 0))
+	page.Click(choiceOf(group, 0))
 	if diff := cmp.Diff([]bool{true, false, false}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after choosing the first the group differs (-want +got):\n%s", diff)
 	}
 
-	page.click(choiceOf(group, 2))
+	page.Click(choiceOf(group, 2))
 	if diff := cmp.Diff([]bool{false, false, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after choosing the third the group differs (-want +got):\n%s", diff)
 	}
@@ -72,13 +73,13 @@ func TestTheCatalogUnchoosesAnOptionWhenNoneOfTheseIsChosenAndTheOtherWayRound(t
 	page := catalogued(t)
 	group := groupOf(singleChoiceNoneKey)
 
-	page.click(choiceOf(group, 0))
-	page.click(choiceOf(group, 3))
+	page.Click(choiceOf(group, 0))
+	page.Click(choiceOf(group, 3))
 	if diff := cmp.Diff([]bool{false, false, false, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after choosing none of these the group differs (-want +got):\n%s", diff)
 	}
 
-	page.click(choiceOf(group, 1))
+	page.Click(choiceOf(group, 1))
 	if diff := cmp.Diff([]bool{false, true, false, false}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after choosing an option again the group differs (-want +got):\n%s", diff)
 	}
@@ -90,8 +91,8 @@ func TestTheCatalogKeepsOneChosenWhenAChoiceIsCheckedThroughItsProperty(t *testi
 	page := catalogued(t)
 	group := groupOf(singleChoiceChosenKey)
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, choiceOf(group, 2))+`).checked = true; true`, nil)
-	page.waitFor(`document.querySelectorAll(` + jsonOf(t, group+" ui-choice[checked]") + `).length === 1`)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, choiceOf(group, 2))+`).checked = true; true`, nil)
+	page.WaitFor(`document.querySelectorAll(` + jsonOf(t, group+" ui-choice[checked]") + `).length === 1`)
 
 	if diff := cmp.Diff([]bool{false, false, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after setting the third's checked the group differs (-want +got):\n%s", diff)
@@ -103,7 +104,7 @@ func TestTheCatalogMovesTheChosenChoiceAndTheCursorOnTheArrowKeys(t *testing.T) 
 	t.Parallel()
 	page := catalogued(t)
 	group := groupOf(singleChoiceChosenKey)
-	page.focus(choiceOf(group, 1))
+	page.Focus(choiceOf(group, 1))
 
 	for _, step := range []struct {
 		key  string
@@ -116,7 +117,7 @@ func TestTheCatalogMovesTheChosenChoiceAndTheCursorOnTheArrowKeys(t *testing.T) 
 		{kb.ArrowLeft, "left", 1},
 		{kb.ArrowRight, "right", 2},
 	} {
-		page.press(step.key)
+		page.Press(step.key)
 
 		want := []bool{false, false, false}
 		want[step.at] = true
@@ -134,9 +135,9 @@ func TestTheCatalogMovesOntoNoneOfTheseOnTheArrowKeys(t *testing.T) {
 	t.Parallel()
 	page := catalogued(t)
 	group := groupOf(singleChoiceNoneKey)
-	page.click(choiceOf(group, 2))
+	page.Click(choiceOf(group, 2))
 
-	page.press(kb.ArrowDown)
+	page.Press(kb.ArrowDown)
 
 	if diff := cmp.Diff([]bool{false, false, false, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after the arrow key the group differs (-want +got):\n%s", diff)
@@ -148,7 +149,7 @@ func TestTheCatalogMovesOntoNoneOfTheseOnTheArrowKeys(t *testing.T) {
 
 func (r *reader) aroundWithButtons(group string) {
 	r.t.Helper()
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const held = document.querySelector(`+jsonOf(r.t, group)+`);
   const before = document.createElement('button');
   before.id = 'before-the-group';
@@ -164,7 +165,7 @@ func (r *reader) onTheButton(id string) bool {
 	r.t.Helper()
 
 	var held bool
-	r.evaluate(`document.activeElement === document.getElementById(`+jsonOf(r.t, id)+`)`, &held)
+	r.Evaluate(`document.activeElement === document.getElementById(`+jsonOf(r.t, id)+`)`, &held)
 	return held
 }
 
@@ -174,14 +175,14 @@ func TestTheCatalogEntersASingleChoiceGroupAtItsChosenChoiceAndLeavesItInOnePres
 	page := catalogued(t)
 	group := groupOf(singleChoiceChosenKey)
 	page.aroundWithButtons(group)
-	page.focus("#before-the-group")
+	page.Focus("#before-the-group")
 
-	page.press(kb.Tab)
+	page.Press(kb.Tab)
 	if got := page.focusedChoiceIn(group); got != 1 {
 		t.Fatalf("Tab entered the group at choice %d, want its checked second", got)
 	}
 
-	page.press(kb.Tab)
+	page.Press(kb.Tab)
 	if !page.onTheButton("after-the-group") {
 		t.Error("one more Tab did not leave the group")
 	}
@@ -193,9 +194,9 @@ func TestTheCatalogEntersASingleChoiceGroupHoldingNothingChosenAtItsFirstChoice(
 	page := catalogued(t)
 	group := groupOf(singleChoiceKey)
 	page.aroundWithButtons(group)
-	page.focus("#before-the-group")
+	page.Focus("#before-the-group")
 
-	page.press(kb.Tab)
+	page.Press(kb.Tab)
 
 	if got := page.focusedChoiceIn(group); got != 0 {
 		t.Errorf("Tab entered the group at choice %d, want the first", got)
@@ -208,11 +209,11 @@ func TestTheCatalogReachesEveryChoiceOfAMultipleChoiceGroupWithTab(t *testing.T)
 	page := catalogued(t)
 	group := groupOf(multipleChoiceKey)
 	page.aroundWithButtons(group)
-	page.focus("#before-the-group")
+	page.Focus("#before-the-group")
 
 	var visited []int
 	for range 3 {
-		page.press(kb.Tab)
+		page.Press(kb.Tab)
 		visited = append(visited, page.focusedChoiceIn(group))
 	}
 
@@ -227,13 +228,13 @@ func TestTheCatalogChecksSeveralChoicesOfAMultipleChoiceGroupAtOnce(t *testing.T
 	page := catalogued(t)
 	group := groupOf(multipleChoiceKey)
 
-	page.click(choiceOf(group, 1))
-	page.click(choiceOf(group, 2))
+	page.Click(choiceOf(group, 1))
+	page.Click(choiceOf(group, 2))
 	if diff := cmp.Diff([]bool{true, true, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after choosing the second and the third the group differs (-want +got):\n%s", diff)
 	}
 
-	page.click(choiceOf(group, 0))
+	page.Click(choiceOf(group, 0))
 	if diff := cmp.Diff([]bool{false, true, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after pressing the first again the group differs (-want +got):\n%s", diff)
 	}
@@ -244,9 +245,9 @@ func TestTheCatalogChecksTheFocusedChoiceWithTheSpaceBar(t *testing.T) {
 	t.Parallel()
 	page := catalogued(t)
 	group := groupOf(singleChoiceKey)
-	page.focus(choiceOf(group, 2))
+	page.Focus(choiceOf(group, 2))
 
-	page.press(" ")
+	page.Press(" ")
 
 	if diff := cmp.Diff([]bool{false, false, true}, page.checkedIn(group)); diff != "" {
 		t.Errorf("after Space the group differs (-want +got):\n%s", diff)
@@ -286,7 +287,7 @@ func TestTheCatalogAnnouncesAGroupAndItsChoices(t *testing.T) {
 		}
 	}
 
-	page.click(choiceOf(single, 2))
+	page.Click(choiceOf(single, 2))
 	if got := page.attributeOf(choiceOf(single, 2), "aria-checked"); got != "true" {
 		t.Errorf("a choice just chosen says aria-checked %q, want true", got)
 	}
@@ -321,8 +322,8 @@ func TestTheCatalogTakesNoPressOnADisabledGroup(t *testing.T) {
 	page := catalogued(t)
 	group := groupOf(disabledChoicesKey)
 
-	page.evaluate(`Array.from(document.querySelectorAll(`+jsonOf(t, group+" ui-choice")+`)).forEach((held) => held.click()); true`, nil)
-	page.focus(choiceOf(group, 1))
+	page.Evaluate(`Array.from(document.querySelectorAll(`+jsonOf(t, group+" ui-choice")+`)).forEach((held) => held.click()); true`, nil)
+	page.Focus(choiceOf(group, 1))
 
 	if diff := cmp.Diff([]bool{true, false, false}, page.checkedIn(group)); diff != "" {
 		t.Errorf("a disabled group changed (-want +got):\n%s", diff)
@@ -390,7 +391,7 @@ func (r *reader) shadowOfToken(token string) string {
 	r.t.Helper()
 
 	var shadow string
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const probe = document.createElement('i');
   probe.style.boxShadow = 'var(`+token+`)';
   document.body.append(probe);
@@ -404,10 +405,10 @@ func (r *reader) shadowOfToken(token string) string {
 func (r *reader) pixelBesideTheIndicatorOf(choice string) [3]int {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, choice)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, choice)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	time.Sleep(500 * time.Millisecond)
 	var at struct{ X, Y float64 }
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const held = document.querySelector(`+jsonOf(r.t, choice)+`);
   const box = held.getBoundingClientRect();
   const style = getComputedStyle(held);
@@ -415,7 +416,7 @@ func (r *reader) pixelBesideTheIndicatorOf(choice string) [3]int {
   const top = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
   return { X: edge - 1.5, Y: top + 2 + 9 };
 })()`, &at)
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -442,9 +443,9 @@ func TestTheCatalogDrawsTheFocusRingAroundTheIndicatorOfAChosenChoiceReachedByKe
 
 	chosen := groupOf(singleChoiceChosenKey)
 	page.aroundWithButtons(chosen)
-	page.focus("#before-the-group")
+	page.Focus("#before-the-group")
 	idle := page.pixelBesideTheIndicatorOf(choiceOf(chosen, 1))
-	page.press(kb.Tab)
+	page.Press(kb.Tab)
 
 	if got := page.pixelBesideTheIndicatorOf(choiceOf(chosen, 1)); got != ring {
 		t.Errorf("beside the indicator of the focused chosen choice the page paints %v, want the focus ring %v", got, ring)
@@ -469,9 +470,9 @@ func TestTheCatalogDrawsTheFocusRingAroundTheIndicatorOfAnUnchosenChoiceReachedB
 
 	multiple := groupOf(multipleChoiceKey)
 	page.aroundWithButtons(multiple)
-	page.focus("#before-the-group")
-	page.press(kb.Tab)
-	page.press(kb.Tab)
+	page.Focus("#before-the-group")
+	page.Press(kb.Tab)
+	page.Press(kb.Tab)
 
 	if got := page.focusedChoiceIn(multiple); got != 1 {
 		t.Fatalf("Tab reached choice %d, want the second", got)
@@ -491,18 +492,18 @@ func TestTheCatalogAnnouncesChoicechangedOnlyWhenAChoiceIsCheckedOrUnchecked(t *
 	t.Parallel()
 	page := catalogued(t)
 	group := groupOf(singleChoiceChosenKey)
-	page.evaluate(`window.__changed = 0; document.querySelector(`+jsonOf(t, group)+`).addEventListener('choicechanged', () => { window.__changed += 1; }); true`, nil)
+	page.Evaluate(`window.__changed = 0; document.querySelector(`+jsonOf(t, group)+`).addEventListener('choicechanged', () => { window.__changed += 1; }); true`, nil)
 	choice := `document.querySelector(` + jsonOf(t, choiceOf(group, 0)) + `)`
 	settled := `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))`
 
-	page.evaluate(choice+`.disabled = true; `+settled, nil, awaitingThePromise)
-	page.evaluate(choice+`.disabled = false; `+settled, nil, awaitingThePromise)
+	page.Evaluate(choice+`.disabled = true; `+settled, nil, browser.AwaitingThePromise)
+	page.Evaluate(choice+`.disabled = false; `+settled, nil, browser.AwaitingThePromise)
 	var whileOnlyDisabledChanged int
-	page.evaluate(`window.__changed`, &whileOnlyDisabledChanged)
+	page.Evaluate(`window.__changed`, &whileOnlyDisabledChanged)
 
-	page.evaluate(choice+`.checked = true; `+settled, nil, awaitingThePromise)
+	page.Evaluate(choice+`.checked = true; `+settled, nil, browser.AwaitingThePromise)
 	var afterChecking int
-	page.evaluate(`window.__changed`, &afterChecking)
+	page.Evaluate(`window.__changed`, &afterChecking)
 
 	if whileOnlyDisabledChanged != 0 {
 		t.Errorf("disabling and enabling a choice announced choicechanged %d times, want none", whileOnlyDisabledChanged)

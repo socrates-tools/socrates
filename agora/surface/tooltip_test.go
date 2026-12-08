@@ -1,8 +1,9 @@
-package e2e_test
+package surface_test
 
 import (
 	"bytes"
 	"fmt"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"image/png"
 	"testing"
 
@@ -38,9 +39,9 @@ func saysTheTitleAndHintOf(anchor string) string {
 
 func hoverOver(page *reader, anchor string) {
 	page.t.Helper()
-	page.evaluate(fmt.Sprintf(`document.getElementById(%q).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, anchor), nil, awaitingThePromise)
+	page.Evaluate(fmt.Sprintf(`document.getElementById(%q).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, anchor), nil, browser.AwaitingThePromise)
 	var centre struct{ X, Y float64 }
-	page.evaluate(fmt.Sprintf(`(() => { const box = document.getElementById(%q).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, anchor), &centre)
+	page.Evaluate(fmt.Sprintf(`(() => { const box = document.getElementById(%q).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, anchor), &centre)
 	page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: centre.X, Y: centre.Y}))
 }
 
@@ -53,7 +54,7 @@ func eachTooltipState(t *testing.T, page *reader, prove func(t *testing.T, ancho
 	t.Helper()
 
 	var anchors []string
-	page.evaluate(tooltipAnchors, &anchors)
+	page.Evaluate(tooltipAnchors, &anchors)
 	if len(anchors) < 2 {
 		t.Fatalf("the catalog offers %d anchors for a tooltip, and the tooltip has more than one state to draw: %v", len(anchors), anchors)
 	}
@@ -70,15 +71,15 @@ func TestTheCatalogShowsEachTooltipStateOnHoverAndHidesItWhenTheCursorLeaves(t *
 	page := catalogued(t)
 
 	eachTooltipState(t, page, func(t *testing.T, anchor string) {
-		page.waitFor(isHidden(anchor))
+		page.WaitFor(isHidden(anchor))
 
 		hoverOver(page, anchor)
 
-		page.waitFor(isShown(anchor))
-		page.waitFor(saysTheTitleAndHintOf(anchor))
+		page.WaitFor(isShown(anchor))
+		page.WaitFor(saysTheTitleAndHintOf(anchor))
 
 		leaveTheAnchors(page)
-		page.waitFor(isHidden(anchor))
+		page.WaitFor(isHidden(anchor))
 	})
 }
 
@@ -91,11 +92,11 @@ func TestTheCatalogShowsEachTooltipStateOnFocusAndHidesItWhenTheCursorLeaves(t *
 	eachTooltipState(t, page, func(t *testing.T, anchor string) {
 		page.do(chromedp.Focus(chromedp.CSS("#" + anchor)))
 
-		page.waitFor(isShown(anchor))
-		page.waitFor(saysTheTitleAndHintOf(anchor))
+		page.WaitFor(isShown(anchor))
+		page.WaitFor(saysTheTitleAndHintOf(anchor))
 
-		page.evaluate(`document.activeElement.blur()`, nil)
-		page.waitFor(isHidden(anchor))
+		page.Evaluate(`document.activeElement.blur()`, nil)
+		page.WaitFor(isHidden(anchor))
 	})
 }
 
@@ -103,17 +104,17 @@ func TestTheCatalogHidesEachTooltipStateOnScrollWhileTheCursorIsOnlyOverItsAncho
 	// scenario: A tooltip in the catalog shown by hover hides as soon as the page scrolls
 	t.Parallel()
 	page := catalogued(t)
-	page.evaluate(scrollableFloor, nil)
+	page.Evaluate(scrollableFloor, nil)
 
 	eachTooltipState(t, page, func(t *testing.T, anchor string) {
 		hoverOver(page, anchor)
-		page.waitFor(isShown(anchor))
+		page.WaitFor(isShown(anchor))
 
-		page.evaluate(`window.scrollBy(0, 1)`, nil)
+		page.Evaluate(`window.scrollBy(0, 1)`, nil)
 
-		page.waitFor(isHidden(anchor))
+		page.WaitFor(isHidden(anchor))
 
-		page.evaluate(`window.scrollTo(0, 0)`, nil)
+		page.Evaluate(`window.scrollTo(0, 0)`, nil)
 		leaveTheAnchors(page)
 	})
 }
@@ -123,22 +124,22 @@ func TestTheCatalogKeepsEachTooltipStateWithTheFocusedAnchorWhenThePageScrolls(t
 	t.Parallel()
 	page := catalogued(t)
 	page.do(sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}))
-	page.evaluate(scrollableFloor, nil)
+	page.Evaluate(scrollableFloor, nil)
 
 	eachTooltipState(t, page, func(t *testing.T, anchor string) {
 		page.do(chromedp.Focus(chromedp.CSS("#" + anchor)))
-		page.waitFor(isShown(anchor))
+		page.WaitFor(isShown(anchor))
 
-		page.evaluate(`window.scrollBy(0, 40)`, nil)
+		page.Evaluate(`window.scrollBy(0, 40)`, nil)
 
-		page.waitFor(isShown(anchor))
-		page.waitFor(fmt.Sprintf(`(() => {
+		page.WaitFor(isShown(anchor))
+		page.WaitFor(fmt.Sprintf(`(() => {
   const tip = %s;
   const box = document.getElementById(%q).getBoundingClientRect();
   return Math.abs(parseFloat(tip.style.top) - (box.top - 8)) < 1;
 })()`, tooltipOf(anchor), anchor))
 
-		page.evaluate(`document.activeElement.blur(); window.scrollTo(0, 0)`, nil)
+		page.Evaluate(`document.activeElement.blur(); window.scrollTo(0, 0)`, nil)
 	})
 }
 
@@ -147,49 +148,49 @@ func TestTheCatalogShowsTheTipOfAPrimitiveCarryingADataTitleOnHoverAndOnFocusAnd
 	t.Parallel()
 	page := catalogued(t)
 	page.do(sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}))
-	page.evaluate(scrollableFloor, nil)
+	page.Evaluate(scrollableFloor, nil)
 	badge := badgeOf(badgeExplainedKey)
 	tip := `document.querySelector('.tooltip')`
 	shownWith := `(() => { const tip = ` + tip + `; return !tip.hidden && tip.getBoundingClientRect().height > 0 && tip.heading === ` + jsonOf(t, catalogBadgeTitleSaid) + ` && tip.hint === ` + jsonOf(t, catalogBadgeHintSaid) + `; })()`
 	hidden := tip + `.hidden === true`
 	hover := func() {
-		page.evaluate(`document.querySelector(`+jsonOf(t, badge)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+		page.Evaluate(`document.querySelector(`+jsonOf(t, badge)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 		var centre struct{ X, Y float64 }
-		page.evaluate(`(() => { const box = document.querySelector(`+jsonOf(t, badge)+`).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+		page.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(t, badge)+`).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
 		page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: centre.X, Y: centre.Y}))
 	}
 
 	hover()
-	page.waitFor(shownWith)
-	page.evaluate(`window.scrollBy(0, 1)`, nil)
-	page.waitFor(hidden)
-	page.evaluate(`window.scrollTo(0, 0)`, nil)
+	page.WaitFor(shownWith)
+	page.Evaluate(`window.scrollBy(0, 1)`, nil)
+	page.WaitFor(hidden)
+	page.Evaluate(`window.scrollTo(0, 0)`, nil)
 	leaveTheAnchors(page)
 
 	page.do(chromedp.Focus(chromedp.CSS(badge)))
-	page.waitFor(shownWith)
-	page.waitFor(`(() => {
+	page.WaitFor(shownWith)
+	page.WaitFor(`(() => {
   const box = document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect();
   return Math.abs(parseFloat(` + tip + `.style.top) - (box.top - 8)) < 1;
 })()`)
-	page.evaluate(`window.scrollBy(0, 40)`, nil)
-	page.waitFor(shownWith)
-	page.waitFor(`(() => {
+	page.Evaluate(`window.scrollBy(0, 40)`, nil)
+	page.WaitFor(shownWith)
+	page.WaitFor(`(() => {
   const box = document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect();
   return Math.abs(parseFloat(` + tip + `.style.top) - (box.top - 8)) < 1;
 })()`)
 
-	page.evaluate(`document.activeElement.blur()`, nil)
-	page.waitFor(hidden)
+	page.Evaluate(`document.activeElement.blur()`, nil)
+	page.WaitFor(hidden)
 }
 
 func (r *reader) progressColourAt(selector string, fraction float64) string {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	var box struct{ Left, Top, Width, Height float64 }
-	r.evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	r.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -236,15 +237,15 @@ func TestTheCatalogMovesTheProgressBarWhenItsValueIsSet(t *testing.T) {
 	accent := page.pageColourOf("--accent")
 
 	var before struct{ Value, Max float64 }
-	page.evaluate(`(() => { const bar = document.querySelector(`+jsonOf(t, bar)+`); return { Value: bar.value, Max: bar.max }; })()`, &before)
+	page.Evaluate(`(() => { const bar = document.querySelector(`+jsonOf(t, bar)+`); return { Value: bar.value, Max: bar.max }; })()`, &before)
 	if page.progressColourAt(bar, 0.9) == accent {
 		t.Fatalf("the first bar the catalog draws is already done to %v of %v, so this proves nothing", before.Value, before.Max)
 	}
 
-	page.evaluate(`(async () => { const bar = document.querySelector(`+jsonOf(t, bar)+`); bar.value = bar.max; await bar.updateComplete; })()`, nil, awaitingThePromise)
-	page.waitFor(`document.querySelector(` + jsonOf(t, bar) + `).value === document.querySelector(` + jsonOf(t, bar) + `).max`)
+	page.Evaluate(`(async () => { const bar = document.querySelector(`+jsonOf(t, bar)+`); bar.value = bar.max; await bar.updateComplete; })()`, nil, browser.AwaitingThePromise)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, bar) + `).value === document.querySelector(` + jsonOf(t, bar) + `).max`)
 
-	page.evaluate(`new Promise((settled) => setTimeout(settled, 400))`, nil, awaitingThePromise)
+	page.Evaluate(`new Promise((settled) => setTimeout(settled, 400))`, nil, browser.AwaitingThePromise)
 	if got := page.progressColourAt(bar, 0.9); got != accent {
 		t.Errorf("setting a progress bar to its maximum leaves %s at nine tenths of it, want the accent %s", got, accent)
 	}

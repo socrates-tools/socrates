@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"context"
@@ -18,15 +18,15 @@ func TestAPressOnAFieldsElementPutsTheCursorInTheTextareaItHoldsAndTypingFillsIt
 	// scenario: Clicking a field's element, and calling focus() on it, each let a person type into the control inside it and read it back through the field's value
 	t.Parallel()
 	_, page := read(t, oneDecisionDocument)
-	field := within("c-1", ".words-field")
+	field := inDecision("c-1", ".words-field")
 
-	page.click(field)
-	page.press("by click ")
-	page.evaluate(`document.querySelector('.message-field').focus(); true`, nil)
-	page.press("by focus")
+	page.Click(field)
+	page.Press("by click ")
+	page.Evaluate(`document.querySelector('.message-field').focus(); true`, nil)
+	page.Press("by focus")
 
 	var held struct{ Words, Message string }
-	page.evaluate(`({ Words: document.querySelector(`+jsonOf(t, field)+`).value, Message: document.querySelector('.message-field').value })`, &held)
+	page.Evaluate(`({ Words: document.querySelector(`+jsonOf(t, field)+`).value, Message: document.querySelector('.message-field').value })`, &held)
 	if diff := cmp.Diff(struct{ Words, Message string }{"by click ", "by focus"}, held); diff != "" {
 		t.Errorf("what a person typed differs from what the fields hold (-want +got):\n%s", diff)
 	}
@@ -38,9 +38,9 @@ func TestACallToClickOnAButtonsElementPressesItAndASubmitButtonSubmitsWithItself
 	for name, ends := range map[string]bool{".send": false, ".finish": true} {
 		t.Run(name, func(t *testing.T) {
 			held, page := read(t, oneDecisionDocument)
-			page.evaluate(chose("c-1", 1), nil)
+			page.Evaluate(chose("c-1", 1), nil)
 
-			page.evaluate(`document.querySelector(`+jsonOf(t, name)+`).click(); true`, nil)
+			page.Evaluate(`document.querySelector(`+jsonOf(t, name)+`).click(); true`, nil)
 
 			delivered, arrived := held.awaiting(5 * time.Second)
 			if !arrived {
@@ -49,7 +49,7 @@ func TestACallToClickOnAButtonsElementPressesItAndASubmitButtonSubmitsWithItself
 			if delivered.Ended != ends {
 				t.Errorf("click() on %s delivered ended=%v, want %v", name, delivered.Ended, ends)
 			}
-			if violations := page.violations(); len(violations) != 0 {
+			if violations := page.Violations(); len(violations) != 0 {
 				t.Errorf("a real form navigation was attempted and blocked by the policy: %v", violations)
 			}
 		})
@@ -61,13 +61,13 @@ func TestEnterInTheMessageFieldBreaksTheLineAndSendsNothing(t *testing.T) {
 	t.Parallel()
 	held, page := read(t, oneDecisionDocument)
 
-	page.evaluate(`document.querySelector('.message-field').focus(); true`, nil)
-	page.press("one")
-	page.press(kb.Enter)
-	page.press("two")
+	page.Evaluate(`document.querySelector('.message-field').focus(); true`, nil)
+	page.Press("one")
+	page.Press(kb.Enter)
+	page.Press("two")
 
 	var message string
-	page.evaluate(`document.querySelector('.message-field').value`, &message)
+	page.Evaluate(`document.querySelector('.message-field').value`, &message)
 	if message != "one\ntwo" {
 		t.Errorf("the message holds %q, want the two lines typed", message)
 	}
@@ -177,7 +177,7 @@ func TestACopyControlTellsAScreenReaderWhereItWasPressedThatTheCopyWasMade(t *te
 	t.Parallel()
 	_, page := read(t, copyingDocument(t))
 	page.mayCopy()
-	page.waitFor(copyingEvidenceDrawn())
+	page.WaitFor(copyingEvidenceDrawn())
 
 	statuses := func() []string {
 		var said []string
@@ -192,13 +192,13 @@ func TestACopyControlTellsAScreenReaderWhereItWasPressedThatTheCopyWasMade(t *te
 		t.Fatalf("before any copy a live status already says %v", before)
 	}
 
-	page.click(copyControls)
-	page.waitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
+	page.Click(copyControls)
+	page.WaitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
 	if diff := cmp.Diff([]string{"Copied"}, statuses()); diff != "" {
 		t.Errorf("after the copy the live statuses say (-want +got):\n%s", diff)
 	}
 
-	page.waitFor(`document.querySelector('` + copyControls + `').dataset.copied === undefined`)
+	page.WaitFor(`document.querySelector('` + copyControls + `').dataset.copied === undefined`)
 	if after := statuses(); len(after) != 0 {
 		t.Errorf("once the control rested a live status still says %v", after)
 	}
@@ -208,11 +208,11 @@ func TestOneEnterOnAChoiceSubmitsTheFormOnceAndSendsWithoutEnding(t *testing.T) 
 	// scenario: A single Enter on a focused choice raises one submit of the exchange form and delivers one answer that does not end
 	t.Parallel()
 	held, page := read(t, oneDecisionDocument)
-	page.evaluate(`window.__submits = []; document.addEventListener('submit', (event) => { window.__submits.push('submit'); }, true); true`, nil)
-	page.evaluate(chose("c-1", 1), nil)
-	page.focus(within("c-1", ".choice"))
+	page.Evaluate(`window.__submits = []; document.addEventListener('submit', (event) => { window.__submits.push('submit'); }, true); true`, nil)
+	page.Evaluate(chose("c-1", 1), nil)
+	page.Focus(inDecision("c-1", ".choice"))
 
-	page.press(kb.Enter)
+	page.Press(kb.Enter)
 
 	delivered, arrived := held.awaiting(5 * time.Second)
 	if !arrived {
@@ -225,7 +225,7 @@ func TestOneEnterOnAChoiceSubmitsTheFormOnceAndSendsWithoutEnding(t *testing.T) 
 		t.Errorf("one Enter on a choice delivered a second answer: %+v", again)
 	}
 	var submits []string
-	page.evaluate(`window.__submits`, &submits)
+	page.Evaluate(`window.__submits`, &submits)
 	if len(submits) != 1 {
 		t.Errorf("one Enter on a choice raised %d submits of the form, want 1", len(submits))
 	}

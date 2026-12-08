@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"bytes"
@@ -10,21 +10,45 @@ import (
 	"testing"
 
 	"github.com/chromedp/chromedp/kb"
+	"github.com/socrates-tools/socrates/agora/document"
+	"github.com/socrates-tools/socrates/agora/surface"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 )
 
 const (
 	catalogRoute         = "/catalog"
-	developmentBuildTag  = "agoradev"
 	dialogOpeners        = `Array.from(document.querySelectorAll('button.catalog-opener')).map((held) => held.id)`
 	theCatalogIsDrawnFor = `ui-dialog`
 )
 
 func catalogued(t *testing.T) *reader {
 	t.Helper()
+	return cataloguedFor(t, theCatalogIsDrawnFor, ".catalog-state", 0, 0)
+}
 
-	held := servingSurfaceBuiltWith(t, developmentBuildTag)
-	address := held.serve(oneDecisionDocument)
-	return openingFor(t, originOf(t, address)+catalogRoute, theCatalogIsDrawnFor, ".catalog-state")
+func cataloguedFor(t *testing.T, ready, painted string, width, height int64) *reader {
+	t.Helper()
+
+	shell, err := surface.CatalogShell()
+	if err != nil {
+		t.Fatalf("writing the catalog shell: %v", err)
+	}
+	page := readerOver(t, browser.Open(t), ready, painted)
+	if width > 0 {
+		page.Size(width, height)
+	}
+	return openingTheCatalogOn(t, page, shell)
+}
+
+func openingTheCatalogOn(t *testing.T, page *reader, shell string) *reader {
+	t.Helper()
+
+	served := servingInTheHomeAlreadySet(t, document.Document{Title: "a catalog"}, noIdleLimit)
+	page.Intercepting(served.at(catalogRoute), browser.Fulfilling(http.StatusOK, "text/html", shell))
+	page.Navigate(served.at(catalogRoute))
+	page.drawn()
+	page.settled()
+	return page
 }
 
 func dialogOf(opener string) string {
@@ -51,7 +75,7 @@ func eachDialogState(t *testing.T, page *reader, prove func(t *testing.T, opener
 	t.Helper()
 
 	var openers []string
-	page.evaluate(dialogOpeners, &openers)
+	page.Evaluate(dialogOpeners, &openers)
 	if len(openers) < 2 {
 		t.Fatalf("the catalog offers %d openers, and the dialog has more than one state to open: %v", len(openers), openers)
 	}
@@ -68,15 +92,15 @@ func TestTheCatalogOpensEachDialogStateAsAModal(t *testing.T) {
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.waitFor(isClosed(opener))
+		page.WaitFor(isClosed(opener))
 
-		page.click("#" + opener)
+		page.Click("#" + opener)
 
-		page.waitFor(isOpen(opener))
-		page.waitFor(isModal(opener))
+		page.WaitFor(isOpen(opener))
+		page.WaitFor(isModal(opener))
 
-		page.press(kb.Escape)
-		page.waitFor(isClosed(opener))
+		page.Press(kb.Escape)
+		page.WaitFor(isClosed(opener))
 	})
 }
 
@@ -86,13 +110,13 @@ func TestTheCatalogClosesEachDialogStateOnEscapeAndReturnsTheCursor(t *testing.T
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.click("#" + opener)
-		page.waitFor(isOpen(opener))
+		page.Click("#" + opener)
+		page.WaitFor(isOpen(opener))
 
-		page.press(kb.Escape)
+		page.Press(kb.Escape)
 
-		page.waitFor(isClosed(opener))
-		page.waitFor(theCursorIsOn(opener))
+		page.WaitFor(isClosed(opener))
+		page.WaitFor(theCursorIsOn(opener))
 	})
 }
 
@@ -102,13 +126,13 @@ func TestTheCatalogClosesEachDialogStateOnAPressOnTheBackdropAndReturnsTheCursor
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.click("#" + opener)
-		page.waitFor(isOpen(opener))
+		page.Click("#" + opener)
+		page.WaitFor(isOpen(opener))
 
-		page.clickAt(4, 4)
+		page.ClickAt(4, 4)
 
-		page.waitFor(isClosed(opener))
-		page.waitFor(theCursorIsOn(opener))
+		page.WaitFor(isClosed(opener))
+		page.WaitFor(theCursorIsOn(opener))
 	})
 }
 
@@ -118,19 +142,19 @@ func TestTheCatalogKeepsADialogStateOpenOnAPressInsideIt(t *testing.T) {
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.click("#" + opener)
-		page.waitFor(isOpen(opener))
+		page.Click("#" + opener)
+		page.WaitFor(isOpen(opener))
 
 		var padding struct{ X, Y float64 }
-		page.evaluate(`(() => {
+		page.Evaluate(`(() => {
   const box = `+dialogOf(opener)+`.querySelector('[slot="heading"]').getBoundingClientRect();
   return { X: box.left - 4, Y: box.top - 4 };
 })()`, &padding)
-		page.clickAt(padding.X, padding.Y)
+		page.ClickAt(padding.X, padding.Y)
 
-		page.waitFor(isOpen(opener))
-		page.press(kb.Escape)
-		page.waitFor(isClosed(opener))
+		page.WaitFor(isOpen(opener))
+		page.Press(kb.Escape)
+		page.WaitFor(isClosed(opener))
 	})
 }
 
@@ -140,16 +164,16 @@ func TestTheCatalogOpensADialogStateAgainAfterItWasClosed(t *testing.T) {
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.click("#" + opener)
-		page.waitFor(isOpen(opener))
-		page.press(kb.Escape)
-		page.waitFor(isClosed(opener))
+		page.Click("#" + opener)
+		page.WaitFor(isOpen(opener))
+		page.Press(kb.Escape)
+		page.WaitFor(isClosed(opener))
 
-		page.click("#" + opener)
+		page.Click("#" + opener)
 
-		page.waitFor(isModal(opener))
-		page.press(kb.Escape)
-		page.waitFor(isClosed(opener))
+		page.WaitFor(isModal(opener))
+		page.Press(kb.Escape)
+		page.WaitFor(isClosed(opener))
 	})
 }
 
@@ -158,54 +182,22 @@ func TestTheCatalogPageStartsNoLiveStreamAndReachesOnlyItsOwnAssets(t *testing.T
 	t.Parallel()
 	page := catalogued(t)
 	var openers []string
-	page.evaluate(dialogOpeners, &openers)
+	page.Evaluate(dialogOpeners, &openers)
 
-	if streams := page.streams.all(); len(streams) != 0 {
+	if streams := page.Streams(); len(streams) != 0 {
 		t.Errorf("the catalog opened the streams %v, and a page with no surface follows no exchange", streams)
 	}
-	for _, asked := range page.requests.all() {
+	for _, asked := range page.Requests() {
 		if !strings.Contains(asked, "/assets/") && !strings.HasSuffix(asked, catalogRoute) && !strings.HasPrefix(asked, "blob:") {
 			t.Errorf("the catalog requested %q, and it asks for nothing but itself, the bundle and the previews it draws from memory", asked)
 		}
 	}
 }
 
-func TestTheDevelopmentBuildServesTheCatalogAtARouteUnderTheSurface(t *testing.T) {
-	// scenario: A person opens the catalog on the development build
-	t.Parallel()
-	held := servingSurfaceBuiltWith(t, developmentBuildTag)
-	address := held.serve(oneDecisionDocument)
-
-	answered, said := fetched(t, originOf(t, address)+catalogRoute)
-
-	if answered != http.StatusOK {
-		t.Fatalf("the development build answered the catalog route with %d: %s", answered, said)
-	}
-	if !strings.Contains(said, "/assets/surface.js") {
-		t.Errorf("the catalog the development build serves loads no bundle to draw it: %s", said)
-	}
-	if strings.Contains(said, "<ui-") {
-		t.Errorf("the catalog the development build serves draws a primitive itself, and the bundle draws the catalog: %s", said)
-	}
-}
-
-func TestAReleasedBinaryAnswersTheCatalogRouteWithNotFound(t *testing.T) {
-	// scenario: A released binary has no route to the catalog
-	t.Parallel()
-	held := standing(t)
-	address := held.serve(oneDecisionDocument)
-
-	answered, said := fetched(t, originOf(t, address)+catalogRoute)
-
-	if answered != http.StatusNotFound {
-		t.Errorf("a binary built without the %s tag answered the catalog route with %d: %s", developmentBuildTag, answered, said)
-	}
-}
-
 func (r *reader) runOfTheColourAround(x, y int, colour string) (left, right int) {
 	r.t.Helper()
 
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -233,11 +225,11 @@ func TestTheCatalogDrawsAnOpenDialogAsACardGroundOfFourEightyPixelsPaddedByTheCa
 	page := catalogued(t)
 
 	eachDialogState(t, page, func(t *testing.T, opener string) {
-		page.click("#" + opener)
-		page.waitFor(isOpen(opener))
+		page.Click("#" + opener)
+		page.WaitFor(isOpen(opener))
 
 		var heading struct{ Left, Top float64 }
-		page.evaluate(`(() => {
+		page.Evaluate(`(() => {
   const box = `+dialogOf(opener)+`.querySelector('[slot="heading"]').getBoundingClientRect();
   return { Left: box.left, Top: box.top };
 })()`, &heading)
@@ -250,7 +242,7 @@ func TestTheCatalogDrawsAnOpenDialogAsACardGroundOfFourEightyPixelsPaddedByTheCa
 			t.Errorf("the dialog pads its heading %vpx from its edge, want %vpx", got, want)
 		}
 
-		page.press(kb.Escape)
-		page.waitFor(isClosed(opener))
+		page.Press(kb.Escape)
+		page.WaitFor(isClosed(opener))
 	})
 }

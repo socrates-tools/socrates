@@ -21,29 +21,3 @@ func TestThePageAdoptsTheSharedStylesheetInEveryBadgeWithoutAPolicyViolation(t *
 		t.Errorf("the page's policy blocked %v while the badges adopted the shared stylesheet", violations)
 	}
 }
-
-func TestAPrimitiveNotYetDefinedPaintsNothingUntilTheBundleDefinesIt(t *testing.T) {
-	// scenario: A ui- element written to the page before its definition is hidden, and is shown the moment it is defined
-	t.Parallel()
-	page := catalogued(t)
-
-	page.evaluate(`(() => {
-  const pending = document.createElement('ui-pending-primitive');
-  pending.textContent = 'unstyled words';
-  document.body.append(pending);
-})()`, nil)
-
-	var before string
-	page.evaluate(`getComputedStyle(document.querySelector('ui-pending-primitive')).display`, &before)
-	if before != "none" {
-		t.Errorf("an undefined primitive is displayed as %q, want none so that no unstyled slotted text flashes", before)
-	}
-
-	page.evaluate(`customElements.define('ui-pending-primitive', class extends HTMLElement {})`, nil)
-
-	var after string
-	page.evaluate(`getComputedStyle(document.querySelector('ui-pending-primitive')).display`, &after)
-	if after == "none" {
-		t.Error("a primitive stays hidden after the bundle defines it")
-	}
-}

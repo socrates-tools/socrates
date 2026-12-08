@@ -69,7 +69,7 @@ func (s *standing) serveOnto(session, raw string) string {
 	if err != nil {
 		s.t.Fatalf("reading the document to serve: %v", err)
 	}
-	if err := s.server.Revise(session, read, []byte(raw), ""); err != nil {
+	if err := s.server.Revise(session, read, []byte(raw), s.where); err != nil {
 		s.t.Fatalf("serving a new document onto session %s: %v", session, err)
 	}
 	return s.at(surface.SessionPrefix + session)

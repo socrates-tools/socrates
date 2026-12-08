@@ -1,10 +1,8 @@
-package e2e_test
+package surface_test
 
 import (
 	"fmt"
 	"testing"
-
-	"github.com/chromedp/chromedp"
 )
 
 const (
@@ -18,12 +16,9 @@ const (
 func shellCatalogued(t *testing.T) *reader {
 	t.Helper()
 
-	held := servingSurfaceBuiltWith(t, developmentBuildTag)
-	address := held.serve(oneDecisionDocument)
-	page := openingFor(t, originOf(t, address)+catalogRoute, "iframe.catalog-frame", ".catalog-state",
-		chromedp.WindowSize(aWindowWideEnoughForEveryShellState, aWindowTallEnoughForEveryShellState))
+	page := cataloguedFor(t, "iframe.catalog-frame", ".catalog-state", aWindowWideEnoughForEveryShellState, aWindowTallEnoughForEveryShellState)
 	for _, frame := range []string{shellFrameNarrow, shellFrameAtNineSixty, shellFrameAtTwelveEighty} {
-		page.waitFor(fmt.Sprintf(`(() => {
+		page.WaitFor(fmt.Sprintf(`(() => {
   const inside = document.querySelector(%q).contentWindow;
   return !!inside.customElements.get('ui-app-shell') && !!inside.document.querySelector('ui-app-shell > [slot="content"]');
 })()`, frame))
@@ -73,7 +68,7 @@ func readingTheShellState(page *reader, frame string) shellStateScrolling {
 	page.t.Helper()
 
 	var read shellStateScrolling
-	page.evaluate(howTheShellStateScrolls(frame), &read)
+	page.Evaluate(howTheShellStateScrolls(frame), &read)
 	return read
 }
 
@@ -164,13 +159,13 @@ func TestTheShellMarksInTheNavigationTheSectionInView(t *testing.T) {
 				return fmt.Sprintf(`%s === JSON.stringify([%q])`, markedSectionsOf(frame), section)
 			}
 
-			page.waitFor(markedOnly("section-1"))
+			page.WaitFor(markedOnly("section-1"))
 
-			page.evaluate(scrollTheContentTo(frame, "section-5"), nil)
-			page.waitFor(markedOnly("section-5"))
+			page.Evaluate(scrollTheContentTo(frame, "section-5"), nil)
+			page.WaitFor(markedOnly("section-5"))
 
-			page.evaluate(scrollTheContentTo(frame, "section-1"), nil)
-			page.waitFor(markedOnly("section-1"))
+			page.Evaluate(scrollTheContentTo(frame, "section-1"), nil)
+			page.WaitFor(markedOnly("section-1"))
 		})
 	}
 }

@@ -1,8 +1,9 @@
-package e2e_test
+package surface_test
 
 import (
 	"bytes"
 	"fmt"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"image/png"
 	"strings"
 	"testing"
@@ -40,7 +41,7 @@ func numberedInTheCatalog(t *testing.T) *reader {
 
 	page := catalogued(t)
 	for key := range sourceLinesOfEachCodeBlockState {
-		page.waitFor(`document.querySelector('` + codeBlockOf(key) + `').drawnLines.length > 0`)
+		page.WaitFor(`document.querySelector('` + codeBlockOf(key) + `').drawnLines.length > 0`)
 	}
 	return page
 }
@@ -55,7 +56,7 @@ func (r *reader) drawnLinesOf(selector string) []drawnLine {
 	r.t.Helper()
 
 	var lines []drawnLine
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).drawnLines.map((line) => ({
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).drawnLines.map((line) => ({
   number: line.number,
   gutter: line.gutter,
   rows: line.rows.map((columns) => Math.round(columns * 10) / 10),
@@ -66,15 +67,15 @@ func (r *reader) drawnLinesOf(selector string) []drawnLine {
 func (r *reader) colouredPixelsOf(selector, token string) int {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	var box struct{ Left, Top, Width, Height float64 }
-	r.evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
+	r.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
 	var want [3]int
 	if _, err := fmt.Sscanf(r.pageColourOf(token), "rgb(%d, %d, %d)", &want[0], &want[1], &want[2]); err != nil {
 		r.t.Fatalf("reading the colour of %s: %v", token, err)
 	}
 
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -98,9 +99,9 @@ const (
 func (r *reader) selectByDraggingAcross(selector string) string {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	var box struct{ Left, Top, Right, Bottom float64 }
-	r.evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Right: box.right, Bottom: box.bottom }; })()`, &box)
+	r.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Right: box.right, Bottom: box.bottom }; })()`, &box)
 	r.do(
 		sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: box.Left + besideTheGutter, Y: box.Top + insideTheFirstLine}),
 		sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMousePressed, X: box.Left + besideTheGutter, Y: box.Top + insideTheFirstLine, Button: input.MouseButtonLeft, Buttons: 1, ClickCount: 1}),
@@ -108,7 +109,7 @@ func (r *reader) selectByDraggingAcross(selector string) string {
 		sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseReleased, X: box.Right - 1, Y: box.Bottom - insideTheFirstLine, Button: input.MouseButtonLeft, Buttons: 1, ClickCount: 1}),
 	)
 	var selected string
-	r.evaluate(`window.getSelection().toString()`, &selected)
+	r.Evaluate(`window.getSelection().toString()`, &selected)
 	return selected
 }
 
@@ -173,7 +174,7 @@ func TestTheCatalogKeepsATabIndentedCodeBlocksTextExactlyAsStated(t *testing.T) 
 		Lines  int    `json:"lines"`
 		Stated string `json:"stated"`
 	}
-	page.evaluate(`({
+	page.Evaluate(`({
   lines: document.querySelector('`+codeBlockOf(catalogTabIndentedLine)+`').drawnLines.length,
   stated: document.querySelector('`+codeBlockOf(catalogTabIndentedLine)+`').statedText(),
 })`, &held)
@@ -225,7 +226,7 @@ func TestTheCatalogWrapsALineWiderThanItsBlockAndNeverScrollsItSideways(t *testi
 
 	lines := page.drawnLinesOf(codeBlockOf(catalogWrappedLine))
 	var scrolling []string
-	page.evaluate(`Array.from(document.querySelectorAll('ui-code-block')).filter((held) => held.scrollWidth > held.clientWidth + 1).map((held) => held.closest('[data-state]').dataset.state)`, &scrolling)
+	page.Evaluate(`Array.from(document.querySelectorAll('ui-code-block')).filter((held) => held.scrollWidth > held.clientWidth + 1).map((held) => held.closest('[data-state]').dataset.state)`, &scrolling)
 
 	if len(lines) != 3 {
 		t.Fatalf("the wrapped block is drawn as %d lines, want 3", len(lines))
@@ -269,7 +270,7 @@ func TestTheCatalogPaintsACodeBlockInALanguageThePageKnowsByItsTokens(t *testing
 	page := numberedInTheCatalog(t)
 
 	var highlighted bool
-	page.evaluate(`document.querySelector('`+codeBlockOf(catalogShortLine)+`').highlighted`, &highlighted)
+	page.Evaluate(`document.querySelector('`+codeBlockOf(catalogShortLine)+`').highlighted`, &highlighted)
 
 	if !highlighted {
 		t.Error("the short Go line is not highlighted")
@@ -289,7 +290,7 @@ func TestTheCatalogDrawsACodeBlockInAnUnknownLanguageAsPlainTextThatIsStillNumbe
 		Lines       int    `json:"lines"`
 		Text        string `json:"text"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const block = document.querySelector('`+codeBlockOf(catalogUnknownLanguage)+`');
   return { highlighted: block.highlighted, lines: block.drawnLines.length, text: block.statedText() };
 })()`, &held)
@@ -317,7 +318,7 @@ func TestTheCatalogLeavesACodeBlockAsItWasWhenItIsMovedWithinThePage(t *testing.
 		After  []string `json:"after"`
 		Text   string   `json:"text"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const block = document.querySelector('`+codeBlockOf(catalogTabIndentedLine)+`');
   const numbers = () => block.drawnLines.map((line) => line.number);
   const before = numbers();
@@ -348,7 +349,7 @@ func (r *reader) tokensOfTheSidesOf(selector, kind string) []drawnToken {
 	r.t.Helper()
 
 	var tokens []drawnToken
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).drawnHunks.flatMap((hunk) => hunk.rows).flatMap((row) => [row.left, row.right]).filter((side) => side.kind === `+jsonOf(r.t, kind)+`).flatMap((side) => side.tokens)`, &tokens)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).drawnHunks.flatMap((hunk) => hunk.rows).flatMap((row) => [row.left, row.right]).filter((side) => side.kind === `+jsonOf(r.t, kind)+`).flatMap((side) => side.tokens)`, &tokens)
 	return tokens
 }
 
@@ -366,10 +367,10 @@ func TestTheCatalogDrawsAPatchAsAFixedTableOfNumberedSides(t *testing.T) {
 	// scenario: A patch in the catalog is a table of rows, each side numbered and kinded as the patch states
 	t.Parallel()
 	page := catalogued(t)
-	page.waitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').drawnHunks.length > 0`)
+	page.WaitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').drawnHunks.length > 0`)
 
 	var hunks []drawnHunk
-	page.evaluate(`document.querySelector('`+diffBlockOf(catalogPatch)+`').drawnHunks.map((hunk) => ({ heading: hunk.heading, rows: hunk.rows }))`, &hunks)
+	page.Evaluate(`document.querySelector('`+diffBlockOf(catalogPatch)+`').drawnHunks.map((hunk) => ({ heading: hunk.heading, rows: hunk.rows }))`, &hunks)
 
 	want := []drawnHunk{{Heading: "func Limit", Rows: []drawnRow{
 		{drawnSide{"context", "1", "func Limit() int {"}, drawnSide{"context", "1", "func Limit() int {"}},
@@ -386,7 +387,7 @@ func (r *reader) hunksReadFrom(patch string) []drawnHunk {
 	r.t.Helper()
 
 	var hunks []drawnHunk
-	r.evaluate(`(async (patch) => {
+	r.Evaluate(`(async (patch) => {
   const block = document.createElement('ui-diff-block');
   block.textContent = patch;
   document.body.append(block);
@@ -394,7 +395,7 @@ func (r *reader) hunksReadFrom(patch string) []drawnHunk {
   const hunks = block.drawnHunks.map((hunk) => ({ heading: hunk.heading, rows: hunk.rows }));
   block.remove();
   return hunks;
-})(`+jsonOf(r.t, patch)+`)`, &hunks, awaitingThePromise)
+})(`+jsonOf(r.t, patch)+`)`, &hunks, browser.AwaitingThePromise)
 	return hunks
 }
 
@@ -464,7 +465,7 @@ func TestTheCatalogPaintsAPatchInALanguageThePageKnowsAndQuietsWhatChanged(t *te
 	// scenario: A patch naming a language the page highlights paints each side, and quiets a comment on a changed line
 	t.Parallel()
 	page := catalogued(t)
-	page.waitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').highlighted`)
+	page.WaitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').highlighted`)
 
 	block := diffBlockOf(catalogPatch)
 	if diff := cmp.Diff([]drawnToken{{"func", "keyword"}}, firstOf(page.tokensOfTheSidesOf(block, "context"), "keyword")); diff != "" {
@@ -499,14 +500,14 @@ func TestTheCatalogDrawsAPatchInAnUnknownLanguageAsPlainTextRows(t *testing.T) {
 	// scenario: A patch naming a language the page does not highlight keeps its rows and paints none of them
 	t.Parallel()
 	page := catalogued(t)
-	page.waitFor(`document.querySelector('` + diffBlockOf(catalogPatchInUnknownTag) + `').drawnHunks.length > 0`)
+	page.WaitFor(`document.querySelector('` + diffBlockOf(catalogPatchInUnknownTag) + `').drawnHunks.length > 0`)
 
 	var held struct {
 		Highlighted bool `json:"highlighted"`
 		Rows        int  `json:"rows"`
 		Tokens      int  `json:"tokens"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const block = document.querySelector('`+diffBlockOf(catalogPatchInUnknownTag)+`');
   const sides = block.drawnHunks.flatMap((hunk) => hunk.rows).flatMap((row) => [row.left, row.right]);
   return { highlighted: block.highlighted, rows: block.drawnHunks.flatMap((hunk) => hunk.rows).length, tokens: sides.flatMap((side) => side.tokens).length };
@@ -524,8 +525,8 @@ func TestTheCatalogGivesAPatchTooWideForItsBlockAScrollOfItsOwn(t *testing.T) {
 	// scenario: At a window narrower than the patch's table the table scrolls inside its block and not the page
 	t.Parallel()
 	page := catalogued(t)
-	page.waitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').drawnHunks.length > 0`)
-	page.narrow(360, 780)
+	page.WaitFor(`document.querySelector('` + diffBlockOf(catalogPatch) + `').drawnHunks.length > 0`)
+	page.Resize(360, 780)
 
 	var held struct {
 		Overflow     string  `json:"overflow"`
@@ -534,7 +535,7 @@ func TestTheCatalogGivesAPatchTooWideForItsBlockAScrollOfItsOwn(t *testing.T) {
 		BlockScrolls bool    `json:"blockScrolls"`
 		PageSideways float64 `json:"pageSideways"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const block = document.querySelector('`+diffBlockOf(catalogPatch)+`');
   const hunk = block.drawnHunks[0];
   const state = block.closest('[data-state]');
@@ -565,7 +566,7 @@ func TestTheCatalogRaisesNoErrorWhenAPatchInAnUnknownLanguageIsAttached(t *testi
 	page := catalogued(t)
 
 	var raised []string
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const raised = [];
   window.addEventListener('error', (event) => raised.push(event.message));
   document.body.appendChild(document.querySelector('`+diffBlockOf(catalogPatchInUnknownTag)+`').cloneNode(true));

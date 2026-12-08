@@ -1,7 +1,8 @@
-package e2e_test
+package surface_test
 
 import (
 	"fmt"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"strings"
 	"testing"
 	"time"
@@ -28,53 +29,10 @@ window.addEventListener('message', (event) => {
 </script>
 </body></html>`
 
-const expandControl = `.decision[data-decision="c-1"] ui-expand.expand`
-
-const whereTheFrameStands = `(() => {
-  const frame = ` + frameOfC1 + `;
-  const box = frame.getBoundingClientRect();
-  const backdrop = document.querySelector('.decision[data-decision="c-1"] .drawing-backdrop');
-  const shade = backdrop ? backdrop.getBoundingClientRect() : { width: 0, height: 0 };
-  return {
-    position: getComputedStyle(frame).position,
-    left: box.left, top: box.top, right: box.right, bottom: box.bottom,
-    width: window.innerWidth, height: window.innerHeight,
-    shaded: shade.width >= window.innerWidth && shade.height >= window.innerHeight && getComputedStyle(backdrop).display !== 'none',
-    heldFocus: document.activeElement === document.querySelector('` + expandControl + `'),
-    closeShown: (() => { const close = document.querySelector('.decision[data-decision="c-1"] .drawing-close'); return !!close && close.getBoundingClientRect().width > 0; })(),
-  };
-})()`
-
-type frameStanding struct {
-	Position   string  `json:"position"`
-	Left       float64 `json:"left"`
-	Top        float64 `json:"top"`
-	Right      float64 `json:"right"`
-	Bottom     float64 `json:"bottom"`
-	Width      float64 `json:"width"`
-	Height     float64 `json:"height"`
-	Shaded     bool    `json:"shaded"`
-	HeldFocus  bool    `json:"heldFocus"`
-	CloseShown bool    `json:"closeShown"`
-}
-
-func (f frameStanding) fillsTheWindow() bool {
-	return f.Position == "fixed" && f.Left <= 32 && f.Top <= 64 && f.Width-f.Right <= 32 && f.Height-f.Bottom <= 32 &&
-		f.Right-f.Left >= f.Width-64 && f.Bottom-f.Top >= f.Height-96
-}
-
-func (r *reader) whereTheFrameStands() frameStanding {
-	r.t.Helper()
-
-	var stands frameStanding
-	r.evaluate(whereTheFrameStands, &stands)
-	return stands
-}
-
 func (r *reader) tellTheDrawing(message string) map[string]any {
 	r.t.Helper()
 
-	r.evaluate(`window.__heard = {}; if (!window.__listening) {
+	r.Evaluate(`window.__heard = {}; if (!window.__listening) {
   window.__listening = true;
   window.__asked = 0;
   window.addEventListener('message', (event) => {
@@ -82,14 +40,14 @@ func (r *reader) tellTheDrawing(message string) map[string]any {
   });
 } window.__telling = (told) => { window.__asked += 1; const tag = told + '#' + window.__asked; `+frameOfC1+`.contentWindow.postMessage(tag, '*'); return tag; }; true`, nil)
 
-	r.waitFor(`(() => { window.__telling('ask'); return Object.keys(window.__heard).length > 0; })()`)
+	r.WaitFor(`(() => { window.__telling('ask'); return Object.keys(window.__heard).length > 0; })()`)
 
 	var tag string
-	r.evaluate(`window.__heard = {}; window.__telling(`+jsonOf(r.t, message)+`)`, &tag)
-	r.waitFor(`window.__heard[` + jsonOf(r.t, tag) + `] !== undefined`)
+	r.Evaluate(`window.__heard = {}; window.__telling(`+jsonOf(r.t, message)+`)`, &tag)
+	r.WaitFor(`window.__heard[` + jsonOf(r.t, tag) + `] !== undefined`)
 
 	var heard map[string]any
-	r.evaluate(`window.__heard[`+jsonOf(r.t, tag)+`]`, &heard)
+	r.Evaluate(`window.__heard[`+jsonOf(r.t, tag)+`]`, &heard)
 	return heard
 }
 
@@ -97,18 +55,18 @@ func (r *reader) frameTargetServing(file string) target.ID {
 	r.t.Helper()
 
 	for {
-		targets, err := chromedp.Targets(r.context)
+		targets, err := chromedp.Targets(r.Context)
 		if err != nil {
 			r.t.Fatalf("listing the browser's targets: %v", err)
 		}
 		for _, held := range targets {
-			if held.Type == "iframe" && strings.HasSuffix(held.URL, "/"+file) {
+			if held.Type == "iframe" && held.BrowserContextID == r.ContextID() && strings.HasSuffix(held.URL, "/"+file) {
 				return held.TargetID
 			}
 		}
 		select {
-		case <-r.context.Done():
-			r.t.Fatalf("waiting for a frame of its own to serve %s: %v", file, r.context.Err())
+		case <-r.Context.Done():
+			r.t.Fatalf("waiting for a frame of its own to serve %s: %v", file, r.Context.Err())
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
@@ -117,7 +75,7 @@ func (r *reader) frameTargetServing(file string) target.ID {
 func (r *reader) pressInsideTheFrameServing(file, key string) {
 	r.t.Helper()
 
-	frame, release := chromedp.NewContext(r.context, chromedp.WithTargetID(r.frameTargetServing(file)), chromedp.WithDetachOnCancel())
+	frame, release := chromedp.NewContext(r.Context, chromedp.WithTargetID(r.frameTargetServing(file)), chromedp.WithDetachOnCancel())
 	defer release()
 	if _, err := chromedp.Run(frame, chromedp.Poll[bool](`document.readyState === 'complete'`)); err != nil {
 		r.t.Fatalf("waiting for the frame serving %s to load: %v", file, err)
@@ -131,9 +89,9 @@ func (r *reader) pressEscapeWithTheCursorInsideTheExpandedDrawing() {
 	r.t.Helper()
 
 	var centre struct{ X, Y float64 }
-	r.evaluate(`(() => { const box = `+frameOfC1+`.getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
-	r.clickAt(centre.X, centre.Y)
-	r.waitFor(`document.activeElement === ` + frameOfC1)
+	r.Evaluate(`(() => { const box = `+frameOfC1+`.getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+	r.ClickAt(centre.X, centre.Y)
+	r.WaitFor(`document.activeElement === ` + frameOfC1)
 	r.pressInsideTheFrameServing("counting.html", kb.Escape)
 }
 
@@ -142,10 +100,10 @@ const theDrawingIsClosed = `!document.querySelector('.drawing-stage[data-expande
 func aPageWithACountingDrawing(t *testing.T) *reader {
 	t.Helper()
 
-	held := standing(t)
+	held := aSurface(t)
 	aDrawing(t, held, "counting.html", drawingWithACounter)
 	page := opening(t, held.serve(illustrating(t, oneDecisionDocument, "counting.html")))
-	page.waitFor(frameOfC1 + `.getBoundingClientRect().height > 0`)
+	page.WaitFor(frameOfC1 + `.getBoundingClientRect().height > 0`)
 	return page
 }
 
@@ -156,13 +114,13 @@ func TestAnExpandedDrawingFillsTheWindowAtEveryWidthThePageSupports(t *testing.T
 	for _, width := range []int64{1280, 960, 800, 420} {
 		t.Run(fmt.Sprintf("%d wide", width), func(t *testing.T) {
 			page := aPageWithACountingDrawing(t)
-			page.narrow(width, 700)
+			page.Resize(width, 700)
 
 			if before := page.whereTheFrameStands(); before.fillsTheWindow() || before.CloseShown {
 				t.Fatalf("the card already shows its drawing over the window before expanding: %+v", before)
 			}
 
-			page.click(expandControl)
+			page.Click(expandControl)
 
 			after := page.whereTheFrameStands()
 			if !after.fillsTheWindow() {
@@ -186,13 +144,13 @@ func TestEscapeTheCloseButtonAndTheBackdropEachReturnToTheCardWithTheCursorOnThe
 		by string
 		do func(page *reader)
 	}{
-		{"escape", func(page *reader) { page.press(kb.Escape) }},
-		{"the close button", func(page *reader) { page.click(".decision[data-decision=\"c-1\"] .drawing-close") }},
-		{"a press on the backdrop", func(page *reader) { page.clickAt(4, 4) }},
+		{"escape", func(page *reader) { page.Press(kb.Escape) }},
+		{"the close button", func(page *reader) { page.Click(".decision[data-decision=\"c-1\"] .drawing-close") }},
+		{"a press on the backdrop", func(page *reader) { page.ClickAt(4, 4) }},
 	} {
 		t.Run(closing.by, func(t *testing.T) {
 			page := aPageWithACountingDrawing(t)
-			page.click(expandControl)
+			page.Click(expandControl)
 			if !page.whereTheFrameStands().fillsTheWindow() {
 				t.Fatal("the drawing did not expand")
 			}
@@ -214,20 +172,20 @@ func TestEscapePressedInsideAnExpandedDrawingReturnsToTheCardWithTheCursorOnTheE
 	// scenario: Escape pressed while the cursor is inside an expanded drawing returns to the card with the cursor on the expand control
 	t.Parallel()
 	page := aPageWithACountingDrawing(t)
-	page.click(expandControl)
+	page.Click(expandControl)
 	if !page.whereTheFrameStands().fillsTheWindow() {
 		t.Fatal("the drawing did not expand")
 	}
 
 	page.pressEscapeWithTheCursorInsideTheExpandedDrawing()
 
-	page.waitFor(theDrawingIsClosed)
+	page.WaitFor(theDrawingIsClosed)
 	after := page.whereTheFrameStands()
 	if after.fillsTheWindow() || after.CloseShown || after.Position == "fixed" {
 		t.Errorf("escape inside the drawing leaves it over the window: %+v", after)
 	}
 	var unreachable int
-	page.evaluate(`document.querySelectorAll('[inert]').length`, &unreachable)
+	page.Evaluate(`document.querySelectorAll('[inert]').length`, &unreachable)
 	if unreachable != 0 {
 		t.Errorf("%d elements are still unreachable after escape inside the drawing closed it", unreachable)
 	}
@@ -240,22 +198,22 @@ func TestAnEscapeMessageFromAnywhereButTheExpandedDrawingLeavesItExpanded(t *tes
 	// scenario: Only the expanded drawing's own frame can close it by relaying Escape
 	t.Parallel()
 	page := aPageWithACountingDrawing(t)
-	page.click(expandControl)
+	page.Click(expandControl)
 
 	var stillExpanded bool
-	page.evaluate(`new Promise((settled) => {
+	page.Evaluate(`new Promise((settled) => {
   window.addEventListener('message', (event) => {
     if (event.data === 'after-the-escape') settled(!!document.querySelector('.drawing-stage[data-expanded]'));
   });
   window.postMessage('agora-escape', '*');
   window.postMessage('after-the-escape', '*');
-})`, &stillExpanded, awaitingThePromise)
+})`, &stillExpanded, browser.AwaitingThePromise)
 	if !stillExpanded {
 		t.Fatal("an Escape message the page posted to itself closed the expanded drawing")
 	}
 
 	page.pressEscapeWithTheCursorInsideTheExpandedDrawing()
-	page.waitFor(theDrawingIsClosed)
+	page.WaitFor(theDrawingIsClosed)
 }
 
 func TestADrawingKeepsTheStateItsScriptBuiltAcrossExpandingAndClosing(t *testing.T) {
@@ -268,12 +226,12 @@ func TestADrawingKeepsTheStateItsScriptBuiltAcrossExpandingAndClosing(t *testing
 		t.Fatalf("the drawing counted %v before expanding, want 2", before)
 	}
 
-	page.click(expandControl)
+	page.Click(expandControl)
 	if expanded := page.tellTheDrawing("ask"); expanded["count"] != float64(2) || expanded["shown"] != "2" {
 		t.Errorf("the expanded drawing shows %v, want the state it built before expanding", expanded)
 	}
 
-	page.press(kb.Escape)
+	page.Press(kb.Escape)
 	if closed := page.tellTheDrawing("ask"); closed["count"] != float64(2) || closed["shown"] != "2" {
 		t.Errorf("the closed drawing shows %v, want the state it built before expanding", closed)
 	}
@@ -300,7 +258,7 @@ func TestTheExpandControlSaysWhatItDoesOnHoverOnFocusAndToAScreenReader(t *testi
 	page.do(sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}))
 
 	var resting controlSaid
-	page.evaluate(whatTheExpandControlSays, &resting)
+	page.Evaluate(whatTheExpandControlSays, &resting)
 	if heard := page.buttonsNamed("Expand illustration"); len(heard) != 1 || heard[0].Expanded != "false" {
 		t.Errorf("a screen reader hears %+v for the expand control, want one button named Expand illustration that says it is not expanded", heard)
 	}
@@ -308,23 +266,23 @@ func TestTheExpandControlSaysWhatItDoesOnHoverOnFocusAndToAScreenReader(t *testi
 		t.Errorf("the control shows %q before anything has its cursor", resting.TipSaid)
 	}
 
-	page.evaluate(`document.querySelector('`+expandControl+`').scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	page.Evaluate(`document.querySelector('`+expandControl+`').scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 
 	var centre struct{ X, Y float64 }
-	page.evaluate(`(() => { const box = document.querySelector('`+expandControl+`').getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+	page.Evaluate(`(() => { const box = document.querySelector('`+expandControl+`').getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
 	page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: centre.X, Y: centre.Y}))
 
 	var hovered controlSaid
-	page.evaluate(whatTheExpandControlSays, &hovered)
+	page.Evaluate(whatTheExpandControlSays, &hovered)
 	if !hovered.TipShown || !strings.Contains(strings.ToLower(hovered.TipSaid), "expand") {
 		t.Errorf("hovering the expand control shows %+v, want it to say what it does", hovered)
 	}
 
 	page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: 1, Y: 1}))
-	page.focus(expandControl)
+	page.Focus(expandControl)
 
 	var focused controlSaid
-	page.evaluate(whatTheExpandControlSays, &focused)
+	page.Evaluate(whatTheExpandControlSays, &focused)
 	if !focused.TipShown || !strings.Contains(strings.ToLower(focused.TipSaid), "expand") {
 		t.Errorf("focusing the expand control shows %+v, want it to say what it does", focused)
 	}
@@ -345,36 +303,36 @@ func TestTabFromTheCloseButtonNeverLandsOnAControlBehindTheExpandedDrawing(t *te
 	t.Parallel()
 	page := aPageWithACountingDrawing(t)
 
-	page.click(expandControl)
+	page.Click(expandControl)
 	for press := 1; press <= 6; press++ {
-		page.press(kb.Tab)
+		page.Press(kb.Tab)
 		var at focusAt
-		page.evaluate(whereTheFocusIs, &at)
+		page.Evaluate(whereTheFocusIs, &at)
 		if at.Behind {
 			t.Fatalf("tab press %d from the close button put the cursor on %q, a control behind the dimmed page", press, at.Named)
 		}
 	}
 
-	page.click(".decision[data-decision=\"c-1\"] .drawing-close")
-	page.waitFor(`!document.querySelector('.drawing-stage[data-expanded]') && document.querySelectorAll('[inert]').length === 0`)
-	page.waitFor(`(() => { document.querySelector('.decision[data-decision="c-1"] .choice').focus(); return document.activeElement === document.querySelector('.decision[data-decision="c-1"] .choice'); })()`)
+	page.Click(".decision[data-decision=\"c-1\"] .drawing-close")
+	page.WaitFor(`!document.querySelector('.drawing-stage[data-expanded]') && document.querySelectorAll('[inert]').length === 0`)
+	page.WaitFor(`(() => { document.querySelector('.decision[data-decision="c-1"] .choice').focus(); return document.activeElement === document.querySelector('.decision[data-decision="c-1"] .choice'); })()`)
 }
 
 func TestARevisionTakenWhileADrawingIsExpandedLeavesNothingOnThePageUnreachable(t *testing.T) {
 	// scenario: A revision taken while a drawing is expanded leaves nothing on the page unreachable
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	aDrawing(t, held, "counting.html", drawingWithACounter)
 	written := illustrating(t, oneDecisionDocument, "counting.html")
 	page := opening(t, held.serve(written))
-	page.waitFor(frameOfC1 + `.getBoundingClientRect().height > 0`)
+	page.WaitFor(frameOfC1 + `.getBoundingClientRect().height > 0`)
 
-	page.click(expandControl)
+	page.Click(expandControl)
 	held.serveAgain(strings.Replace(written, "one thing to settle", "one thing, revised", 1))
-	page.waitFor(`document.body.dataset.revision === '2'`)
+	page.WaitFor(`document.body.dataset.revision === '2'`)
 
 	var unreachable int
-	page.evaluate(`document.querySelectorAll('[inert]').length`, &unreachable)
+	page.Evaluate(`document.querySelectorAll('[inert]').length`, &unreachable)
 	if unreachable != 0 {
 		t.Errorf("%d elements are still unreachable after a revision replaced the expanded drawing", unreachable)
 	}
@@ -391,7 +349,7 @@ func TestAnIllustrationsHeadingNamesNothingAndHoldsItsExpandControlAtTheRight(t 
 		ControlRight   float64 `json:"controlRight"`
 		HeadingPadding float64 `json:"headingPadding"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const heading = document.querySelector('.decision[data-decision="c-1"] .evidence.illustrated .evidence-heading');
   const control = heading.querySelector('.expand');
   return {

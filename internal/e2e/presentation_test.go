@@ -168,3 +168,5 @@ type weighed struct {
 	Failing  []string `json:"failing"`
 	Measured int      `json:"measured"`
 }
+
+const aCodeBlockIsHighlighted = `Array.from(document.querySelectorAll('ui-code-block')).some((block) => block.highlighted)`

@@ -1,12 +1,7 @@
-package e2e_test
+package surface_test
 
 import (
-	"bytes"
-	"image"
-	"image/color"
-	"image/png"
-	"os"
-	"path/filepath"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"strings"
 	"testing"
 
@@ -15,19 +10,6 @@ import (
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/google/go-cmp/cmp"
-)
-
-const (
-	trayEmptyKey     = "empty"
-	trayHoldingKey   = "holding-an-image-and-a-text-file"
-	trayFullKey      = "full"
-	trayRefusingKey  = "refusing"
-	trayDisabledKey  = "disabled"
-	trayCeiling      = 10
-	somePicture      = "before.png"
-	someTrace        = "trace.txt"
-	traceWords       = "a trace somebody captured\n"
-	aFileNamedByType = `new File(['x'], 'n.png', { type: 'image/png' })`
 )
 
 type drawnTile struct {
@@ -61,7 +43,7 @@ func (r *reader) trayDrawn(selector string) drawnTray {
 	r.t.Helper()
 
 	var drawn drawnTray
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(r.t, selector)+`);
   return {
     tiles: tray.drawnTiles.map((tile) => ({ name: tile.name, type: tile.type, thumbnail: tile.thumbnail, badge: tile.badge, removable: tile.removeAt !== null, removeShown: tile.removeShown })),
@@ -78,7 +60,7 @@ func (r *reader) trayDrawn(selector string) drawnTray {
 func (r *reader) listenToTray(selector string) {
 	r.t.Helper()
 
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(r.t, selector)+`);
   window.__announced = { change: 0, refused: 0 };
   tray.addEventListener('change', () => { window.__announced.change += 1; });
@@ -91,73 +73,23 @@ func (r *reader) announcedByTray() map[string]int {
 	r.t.Helper()
 
 	var announced map[string]int
-	r.evaluate(`window.__announced`, &announced)
+	r.Evaluate(`window.__announced`, &announced)
 	return announced
-}
-
-func (r *reader) addToTray(selector string, names ...string) []string {
-	r.t.Helper()
-
-	var refused []string
-	r.evaluate(`(() => {
-  const tray = document.querySelector(`+jsonOf(r.t, selector)+`);
-  const files = `+jsonOfList(r.t, names)+`.map((name) => new File(['held'], name, { type: name.endsWith('.png') ? 'image/png' : 'text/plain' }));
-  return tray.add(files).map((file) => file.name);
-})()`, &refused)
-	return refused
-}
-
-func (r *reader) pointAt(selector, expression string) (float64, float64) {
-	r.t.Helper()
-
-	var point struct{ X, Y float64 }
-	r.evaluate(`(() => {
-  const tray = document.querySelector(`+jsonOf(r.t, selector)+`);
-  tray.scrollIntoView({ block: 'center' });
-  const at = `+expression+`;
-  return { X: at.x, Y: at.y };
-})()`, &point)
-	return point.X, point.Y
 }
 
 func (r *reader) choosingTheseFiles(paths ...string) {
 	r.t.Helper()
 
-	opened := chromedp.Events(r.context, page.FileChooserOpened)
+	opened := chromedp.Events(r.Context, page.FileChooserOpened)
 	go func() {
 		for held, err := range opened {
 			if err != nil {
 				return
 			}
-			_ = chromedp.Do(r.context, sending(dom.SetFileInputFiles, dom.SetFileInputFilesParams{Files: paths, BackendNodeID: held.BackendNodeID}))
+			_ = chromedp.Do(r.Context, sending(dom.SetFileInputFiles, dom.SetFileInputFilesParams{Files: paths, BackendNodeID: held.BackendNodeID}))
 		}
 	}()
 	r.do(sending(page.SetInterceptFileChooserDialog, page.SetInterceptFileChooserDialogParams{Enabled: true}))
-}
-
-func aPictureAndATraceOnDisk(t *testing.T) (string, string) {
-	t.Helper()
-
-	folder := t.TempDir()
-	picture := image.NewRGBA(image.Rect(0, 0, 4, 4))
-	for x := range 4 {
-		for y := range 4 {
-			picture.Set(x, y, color.RGBA{R: 200, G: 40, B: 40, A: 255})
-		}
-	}
-	var encoded bytes.Buffer
-	if err := png.Encode(&encoded, picture); err != nil {
-		t.Fatal(err)
-	}
-	pictureAt := filepath.Join(folder, somePicture)
-	traceAt := filepath.Join(folder, someTrace)
-	if err := os.WriteFile(pictureAt, encoded.Bytes(), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(traceAt, []byte(traceWords), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return pictureAt, traceAt
 }
 
 func TestTheCatalogDrawsTheFileTrayEmptyHoldingAnImageAndANonImageFullAtItsCeilingAndRefusing(t *testing.T) {
@@ -196,7 +128,7 @@ func TestTheCatalogDrawsTheFileTrayEmptyHoldingAnImageAndANonImageFullAtItsCeili
 	if len(refusing.Tiles) != trayCeiling || refusing.Refusal == nil || !strings.Contains(*refusing.Refusal, "10") {
 		t.Errorf("the refusing state draws %d tiles and the refusal %v, want ten tiles and a refusal naming 10", len(refusing.Tiles), refusing.Refusal)
 	}
-	if got := page.violations(); len(got) != 0 {
+	if got := page.Violations(); len(got) != 0 {
 		t.Errorf("the catalog's trays drew against the page's policy: %v", got)
 	}
 }
@@ -211,8 +143,8 @@ func TestAttachingAnImageByTheButtonShowsItsThumbnailAndAttachingATextFileShowsA
 	page.choosingTheseFiles(pictureAt, traceAt)
 
 	x, y := page.pointAt(tray, `tray.attachAt`)
-	page.clickAt(x, y)
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).files.length === 2`)
+	page.ClickAt(x, y)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).files.length === 2`)
 
 	drawn := page.trayDrawn(tray)
 	if diff := cmp.Diff([]string{somePicture, someTrace}, drawn.Files); diff != "" {
@@ -227,8 +159,8 @@ func TestAttachingAnImageByTheButtonShowsItsThumbnailAndAttachingATextFileShowsA
 	if got := page.announcedByTray()["change"]; got < 1 {
 		t.Errorf("the tray announced change %d times, want at least once", got)
 	}
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).thumbnailsLoaded`)
-	if got := page.violations(); len(got) != 0 {
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).thumbnailsLoaded`)
+	if got := page.Violations(); len(got) != 0 {
 		t.Errorf("attaching drew against the page's policy: %v", got)
 	}
 }
@@ -242,8 +174,8 @@ func TestRemovingATileWithItsControlRemovesThatFileFromTheTrayAndAnnouncesChange
 	before := page.trayDrawn(tray)
 
 	x, y := page.pointAt(tray, `tray.drawnTiles[0].removeAt`)
-	page.clickAt(x, y)
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).files.length === 1`)
+	page.ClickAt(x, y)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).files.length === 1`)
 
 	after := page.trayDrawn(tray)
 	if diff := cmp.Diff(before.Files[1:], after.Files); diff != "" {
@@ -281,7 +213,7 @@ func TestAddingAnElevenFileToATrayOfTenLeavesItHoldingTenAnnouncesRefusedAndShow
 		t.Errorf("the tray shows the refusal %v, want one naming 10", drawn.Refusal)
 	}
 	var inside bool
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(t, tray)+`);
   const box = tray.getBoundingClientRect();
   const at = tray.refusalAt;
@@ -319,7 +251,7 @@ func TestClearingATrayEmptiesItAndAnnouncesChangeAndTakesTheRefusalAway(t *testi
 	tray := trayOf(trayRefusingKey)
 	page.listenToTray(tray)
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, tray)+`).clear(); true`, nil)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, tray)+`).clear(); true`, nil)
 
 	drawn := page.trayDrawn(tray)
 	if len(drawn.Files) != 0 || len(drawn.Tiles) != 0 || drawn.Refusal != nil {
@@ -337,7 +269,7 @@ func TestDroppingFilesOnTheTrayAttachesThem(t *testing.T) {
 	tray := trayOf(trayEmptyKey)
 	page.listenToTray(tray)
 
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(t, tray)+`);
   const transfer = new DataTransfer();
   transfer.items.add(`+aFileNamedByType+`);
@@ -361,7 +293,7 @@ func TestADisabledTrayTakesNoDropAndDrawsNoAttachOrRemoveControl(t *testing.T) {
 	page.listenToTray(tray)
 
 	var disabled bool
-	page.evaluate(`document.querySelector(`+jsonOf(t, tray)+`).disabled`, &disabled)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, tray)+`).disabled`, &disabled)
 	drawnDisabled := page.trayDrawn(tray)
 	if !disabled || drawnDisabled.Attach != nil || len(drawnDisabled.Tiles) == 0 {
 		t.Fatalf("the disabled state reads disabled %v and draws %+v, want it disabled, holding tiles and drawing no attach control", disabled, drawnDisabled)
@@ -373,7 +305,7 @@ func TestADisabledTrayTakesNoDropAndDrawsNoAttachOrRemoveControl(t *testing.T) {
 	}
 
 	before := page.trayDrawn(tray).Files
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(t, tray)+`);
   const transfer = new DataTransfer();
   transfer.items.add(`+aFileNamedByType+`);
@@ -409,27 +341,6 @@ func (r *reader) hoverAt(x, y float64) {
 	r.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: x, Y: y}))
 }
 
-func (r *reader) dragFilesOver(selector, kind string) {
-	r.t.Helper()
-
-	r.evaluate(`(() => {
-  const transfer = new DataTransfer();
-  transfer.items.add(`+aFileNamedByType+`);
-  document.querySelector(`+jsonOf(r.t, selector)+`).dispatchEvent(new DragEvent(`+jsonOf(r.t, kind)+`, { dataTransfer: transfer, bubbles: true, cancelable: true, composed: true }));
-  return true;
-})()`, nil)
-}
-
-func (r *reader) waitForTheTraysBorder(selector string, accent bool) {
-	r.t.Helper()
-
-	comparison := "!=="
-	if accent {
-		comparison = "==="
-	}
-	r.waitFor(`getComputedStyle(document.querySelector(` + jsonOf(r.t, selector) + `)).borderTopColor ` + comparison + ` ` + jsonOf(r.t, r.pageColourOf("--accent")))
-}
-
 func TestATileIsASquareAndAnImageThumbnailFillsIt(t *testing.T) {
 	// scenario: A tile is a square and an image's thumbnail fills it
 	t.Parallel()
@@ -439,7 +350,7 @@ func TestATileIsASquareAndAnImageThumbnailFillsIt(t *testing.T) {
 	var tiles []struct {
 		Width, Height, ThumbnailWidth, ThumbnailHeight *float64
 	}
-	page.evaluate(`document.querySelector(`+jsonOf(t, tray)+`).drawnTiles.map((tile) => ({ Width: tile.width, Height: tile.height, ThumbnailWidth: tile.thumbnailWidth, ThumbnailHeight: tile.thumbnailHeight }))`, &tiles)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, tray)+`).drawnTiles.map((tile) => ({ Width: tile.width, Height: tile.height, ThumbnailWidth: tile.thumbnailWidth, ThumbnailHeight: tile.thumbnailHeight }))`, &tiles)
 
 	if len(tiles) != 2 {
 		t.Fatalf("the tray draws %d tiles, want 2", len(tiles))
@@ -466,13 +377,13 @@ func TestATilesRemoveControlIsHiddenAtRestAndShownOnHoverAndOnFocus(t *testing.T
 
 	x, y := page.pointAt(tray, `tray.drawnTiles[0].removeAt`)
 	page.hoverAt(x, y)
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
 
 	page.hoverAt(1, 1)
-	page.waitFor(`!document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
+	page.WaitFor(`!document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, tray)+`).shadowRoot.querySelector('li button').focus(); true`, nil)
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, tray)+`).shadowRoot.querySelector('li button').focus(); true`, nil)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).drawnTiles[0].removeShown`)
 }
 
 func TestFilesDraggedOverATrayHighlightItsOwnBorderUntilTheyLeaveOrDrop(t *testing.T) {
@@ -484,17 +395,17 @@ func TestFilesDraggedOverATrayHighlightItsOwnBorderUntilTheyLeaveOrDrop(t *testi
 	page.waitForTheTraysBorder(tray, false)
 
 	page.dragFilesOver(tray, "dragenter")
-	page.waitFor(`document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
 	page.waitForTheTraysBorder(tray, true)
 
 	page.dragFilesOver(tray, "dragleave")
-	page.waitFor(`!document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
+	page.WaitFor(`!document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
 	page.waitForTheTraysBorder(tray, false)
 
 	page.dragFilesOver(tray, "dragenter")
 	page.waitForTheTraysBorder(tray, true)
 	page.dragFilesOver(tray, "drop")
-	page.waitFor(`!document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
+	page.WaitFor(`!document.querySelector(` + jsonOf(t, tray) + `).draggedOver`)
 	page.waitForTheTraysBorder(tray, false)
 }
 
@@ -507,7 +418,7 @@ func TestADisabledTrayIsNotHighlightedByFilesDraggedOverIt(t *testing.T) {
 	page.dragFilesOver(tray, "dragenter")
 
 	var draggedOver bool
-	page.evaluate(`document.querySelector(`+jsonOf(t, tray)+`).draggedOver`, &draggedOver)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, tray)+`).draggedOver`, &draggedOver)
 	if draggedOver {
 		t.Error("a disabled tray is marked as dragged over")
 	}
@@ -530,7 +441,7 @@ func TestTheTrayDrawnAroundAFieldIsTheOnlyBorderAndTilesSitAboveTheTextAndThePlu
 		PlusLeft, PlusTop, PlusRight, PlusBottom float64
 		HoldsTheField                            bool
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const tray = document.querySelector(`+jsonOf(t, tray)+`);
   tray.scrollIntoView({ block: 'center' });
   const box = tray.getBoundingClientRect();
@@ -578,8 +489,8 @@ func TestFocusingTheFieldInsideATrayRingsTheTraysBorder(t *testing.T) {
 	tray := trayOf(trayEmptyKey)
 
 	x, y := page.pointAt(tray, `(() => { const box = tray.querySelector('ui-field').getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; })()`)
-	page.clickAt(x, y)
-	page.waitFor(`getComputedStyle(document.querySelector(` + jsonOf(t, tray) + `)).boxShadow !== 'none'`)
+	page.ClickAt(x, y)
+	page.WaitFor(`getComputedStyle(document.querySelector(` + jsonOf(t, tray) + `)).boxShadow !== 'none'`)
 	page.waitForTheTraysBorder(tray, true)
 }
 
@@ -598,7 +509,7 @@ func TestTheFieldInsideATrayHasNoResizeGripAndGrowsWithItsTextFromItsRows(t *tes
 		Rows        float64
 		VerticalPad float64
 	}
-	page.evaluate(`(async () => {
+	page.Evaluate(`(async () => {
   const field = document.querySelector(`+jsonOf(t, tray)+`).querySelector('ui-field');
   const text = field.shadowRoot.querySelector('textarea');
   const height = () => text.getBoundingClientRect().height;
@@ -615,7 +526,7 @@ func TestTheFieldInsideATrayHasNoResizeGripAndGrowsWithItsTextFromItsRows(t *tes
     LineHeight: parseFloat(style.lineHeight), Rows: text.rows,
     VerticalPad: parseFloat(style.paddingTop) + parseFloat(style.paddingBottom),
   };
-})()`, &measured, awaitingThePromise)
+})()`, &measured, browser.AwaitingThePromise)
 
 	if measured.Resize != "none" {
 		t.Errorf("the field inside the tray has resize %q, want none so no grip is drawn", measured.Resize)

@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"encoding/json"
@@ -32,19 +32,15 @@ func longGoDocument(t *testing.T) string {
 
 const columnsOfEachRowOfEachSourceLine = `document.querySelector('.evidence.code ui-code-block').drawnLines.map((line) => line.rows)`
 
-func highlightedCodeBlocks(count int) string {
-	return fmt.Sprintf(`Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((block) => block.highlighted).length === %d`, count)
-}
-
 const sidewaysScrolling = `Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((held) => held.scrollWidth > held.clientWidth + 1).length`
 
 func TestALineOfGoWiderThanItsCardWrapsAndItsContinuationStartsFurtherIn(t *testing.T) {
 	t.Parallel()
 	page := openingAt(t, longGoDocument(t), 700, 900)
-	page.waitFor(highlightedCodeBlocks(1))
+	page.WaitFor(highlightedCodeBlocks(1))
 
 	var rows [][]float64
-	page.evaluate(columnsOfEachRowOfEachSourceLine, &rows)
+	page.Evaluate(columnsOfEachRowOfEachSourceLine, &rows)
 
 	for _, index := range []int{0, 2, 4} {
 		if len(rows[index]) < 2 {
@@ -63,10 +59,10 @@ func TestNoCodeBlockScrollsSidewaysAtANarrowWindowOrAWideOne(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			page := openingAt(t, longGoDocument(t), width, 900)
-			page.waitFor(highlightedCodeBlocks(1))
+			page.WaitFor(highlightedCodeBlocks(1))
 
 			var scrolling int
-			page.evaluate(sidewaysScrolling, &scrolling)
+			page.Evaluate(sidewaysScrolling, &scrolling)
 			if scrolling != 0 {
 				t.Errorf("%d code blocks scroll sideways at %dpx, so a long line is cut off until the reader scrolls", scrolling, width)
 			}
@@ -79,10 +75,10 @@ func TestMarkdownEvidenceWrapsAtTheWidthOfItsCard(t *testing.T) {
 	prose := strings.Repeat("a ticket sentence that is long enough to need wrapping ", 6)
 	unbroken := strings.Repeat("unbroken", 30)
 	page := openingAt(t, markdownDocument(t, "# a ticket\n\n- [ ] "+prose+"\n\n"+unbroken+"\n\n```\n"+unbroken+"\n```\n"), 500, 900)
-	page.waitFor(markdownBlocksDrawn(1))
+	page.WaitFor(markdownBlocksDrawn(1))
 
 	var scrolling int
-	page.evaluate(`Array.from(document.querySelectorAll('.evidence.markdown ui-markdown-block')).filter((held) => held.scrollWidth > held.clientWidth + 1).length`, &scrolling)
+	page.Evaluate(`Array.from(document.querySelectorAll('.evidence.markdown ui-markdown-block')).filter((held) => held.scrollWidth > held.clientWidth + 1).length`, &scrolling)
 	if scrolling != 0 {
 		t.Error("markdown evidence scrolls sideways rather than wrapping at the width of its card")
 	}
@@ -91,13 +87,13 @@ func TestMarkdownEvidenceWrapsAtTheWidthOfItsCard(t *testing.T) {
 func TestATabIndentedLineOfGoKeepsItsFourColumnsAndItsTextIsIntact(t *testing.T) {
 	t.Parallel()
 	page := openingAt(t, longGoDocument(t), 900, 900)
-	page.waitFor(highlightedCodeBlocks(1))
+	page.WaitFor(highlightedCodeBlocks(1))
 
 	var measured struct {
 		Text    string      `json:"text"`
 		Columns [][]float64 `json:"columns"`
 	}
-	page.evaluate(`({
+	page.Evaluate(`({
   text: document.querySelector('.evidence.code ui-code-block').statedText(),
   columns: document.querySelector('.evidence.code ui-code-block').drawnLines.map((line) => line.rows.map((columns) => Math.round(columns * 10) / 10)),
 })`, &measured)
@@ -114,14 +110,14 @@ func TestEverySourceLineOfACodeBlockIsNumberedOnceInAGutterBesideIt(t *testing.T
 	// scenario: A code block numbers each source line from 1 in a gutter, a wrapped line once, and the numbers are not part of its text
 	t.Parallel()
 	page := openingAt(t, longGoDocument(t), 700, 900)
-	page.waitFor(highlightedCodeBlocks(1))
+	page.WaitFor(highlightedCodeBlocks(1))
 
 	var numbered struct {
 		Lines   []drawnLine `json:"lines"`
 		Sources int         `json:"sources"`
 		Text    string      `json:"text"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const block = document.querySelector('.evidence.code ui-code-block');
   return {
     lines: block.drawnLines.map((line) => ({ number: line.number, gutter: line.gutter, rows: line.rows })),
@@ -148,5 +144,3 @@ func TestEverySourceLineOfACodeBlockIsNumberedOnceInAGutterBesideIt(t *testing.T
 		t.Errorf("numbering the lines changed the block's text to %q", numbered.Text)
 	}
 }
-
-const aCodeBlockIsHighlighted = `Array.from(document.querySelectorAll('ui-code-block')).some((block) => block.highlighted)`

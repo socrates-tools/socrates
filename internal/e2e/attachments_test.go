@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/chromedp/cdproto/dom"
@@ -9,6 +10,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/socrates-tools/socrates/agora/surface"
 	"github.com/socrates-tools/socrates/internal/exit"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"sync"
@@ -152,4 +156,48 @@ func TestAFileAttachedByTheButtonToADecisionAndOneToTheMessageComeBackFromPollWi
 	if diff := cmp.Diff(answered, again); diff != "" {
 		t.Errorf("poll --last printed other paths than the poll that collected them (-collected +last):\n%s", diff)
 	}
+}
+
+const (
+	somePicture = "before.png"
+	someTrace   = "trace.txt"
+	traceWords  = "a trace somebody captured\n"
+)
+
+func (r *reader) pointAt(selector, expression string) (float64, float64) {
+	r.t.Helper()
+
+	var point struct{ X, Y float64 }
+	r.evaluate(`(() => {
+  const tray = document.querySelector(`+jsonOf(r.t, selector)+`);
+  tray.scrollIntoView({ block: 'center' });
+  const at = `+expression+`;
+  return { X: at.x, Y: at.y };
+})()`, &point)
+	return point.X, point.Y
+}
+
+func aPictureAndATraceOnDisk(t *testing.T) (string, string) {
+	t.Helper()
+
+	folder := t.TempDir()
+	picture := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for x := range 4 {
+		for y := range 4 {
+			picture.Set(x, y, color.RGBA{R: 200, G: 40, B: 40, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, picture); err != nil {
+		t.Fatal(err)
+	}
+	pictureAt := filepath.Join(folder, somePicture)
+	traceAt := filepath.Join(folder, someTrace)
+	if err := os.WriteFile(pictureAt, encoded.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(traceAt, []byte(traceWords), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return pictureAt, traceAt
 }

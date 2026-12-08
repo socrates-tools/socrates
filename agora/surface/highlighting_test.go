@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"encoding/json"
@@ -36,17 +36,15 @@ const inTwoLanguagesDocument = `{
   ]
 }`
 
-const highlightedBlocks = `Object.fromEntries(Array.from(document.querySelectorAll('.evidence.code ui-code-block')).map((held) => [held.language, held.highlighted]))`
-
 func TestTheLanguagesACallerActuallyPassesAreHighlighted(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	page := opening(t, held.serve(inTwoLanguagesDocument))
 
-	page.waitFor(highlightedCodeBlocks(2))
+	page.WaitFor(highlightedCodeBlocks(2))
 
 	var read map[string]bool
-	page.evaluate(highlightedBlocks, &read)
+	page.Evaluate(highlightedBlocks, &read)
 
 	want := map[string]bool{"csharp": true, "diff": true}
 	if diff := cmp.Diff(want, read); diff != "" {
@@ -67,11 +65,11 @@ func TestTheLinesOfADiffAreColouredLikeCodeAndStillMeetTheFloor(t *testing.T) {
 	t.Parallel()
 	_, page := read(t, colouredDiffDocument)
 
-	page.waitFor(`document.querySelector('ui-diff-block').highlighted`)
+	page.WaitFor(`document.querySelector('ui-diff-block').highlighted`)
 
 	for _, kind := range []string{"removed", "added"} {
 		var comments []string
-		page.evaluate(`document.querySelector('ui-diff-block').drawnHunks.flatMap((hunk) => hunk.rows).map((row) => row.`+map[string]string{"removed": "left", "added": "right"}[kind]+`).filter((side) => side.kind === '`+kind+`').flatMap((side) => side.tokens).filter((token) => token.text.startsWith('//')).map((token) => token.ink)`, &comments)
+		page.Evaluate(`document.querySelector('ui-diff-block').drawnHunks.flatMap((hunk) => hunk.rows).map((row) => row.`+map[string]string{"removed": "left", "added": "right"}[kind]+`).filter((side) => side.kind === '`+kind+`').flatMap((side) => side.tokens).filter((token) => token.text.startsWith('//')).map((token) => token.ink)`, &comments)
 		if len(comments) == 0 {
 			t.Errorf("a comment on a %s line of a Go diff is not coloured as one", kind)
 		}
@@ -86,7 +84,7 @@ func TestTheLinesOfADiffAreColouredLikeCodeAndStillMeetTheFloor(t *testing.T) {
 	}
 
 	var weighedDiff weighed
-	page.evaluate(measuringTheContrast, &weighedDiff)
+	page.Evaluate(measuringTheContrast, &weighedDiff)
 	for _, failing := range weighedDiff.Failing {
 		t.Errorf("%s, and the floor the page is held to is %v", failing, contrastFloor)
 	}
@@ -114,13 +112,13 @@ const namedByAliasDocument = `{
 
 func TestCodeNamedByAnAliasIsHighlightedAsItsLanguageIs(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	page := opening(t, held.serve(namedByAliasDocument))
 
-	page.waitFor(highlightedCodeBlocks(5))
+	page.WaitFor(highlightedCodeBlocks(5))
 
 	var read map[string]bool
-	page.evaluate(highlightedBlocks, &read)
+	page.Evaluate(highlightedBlocks, &read)
 
 	want := map[string]bool{
 		"tsx": true,
@@ -136,13 +134,13 @@ func TestCodeNamedByAnAliasIsHighlightedAsItsLanguageIs(t *testing.T) {
 
 func TestAPatchWhoseLanguageIsNamedByAnAliasHasItsLinesHighlighted(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	page := opening(t, held.serve(patchInAnAliasDocument))
 
-	page.waitFor(`document.querySelector('ui-diff-block').highlighted`)
+	page.WaitFor(`document.querySelector('ui-diff-block').highlighted`)
 
 	var inks []string
-	page.evaluate(`document.querySelector('ui-diff-block').drawnHunks.flatMap((hunk) => hunk.rows).map((row) => row.right).filter((side) => side.kind === 'added').flatMap((side) => side.tokens).map((token) => token.ink)`, &inks)
+	page.Evaluate(`document.querySelector('ui-diff-block').drawnHunks.flatMap((hunk) => hunk.rows).map((row) => row.right).filter((side) => side.kind === 'added').flatMap((side) => side.tokens).map((token) => token.ink)`, &inks)
 	if !slices.Contains(inks, "keyword") {
 		t.Errorf("an added line of a patch whose language is ts is drawn in the inks %v, want its keyword coloured as one", inks)
 	}
@@ -168,12 +166,12 @@ func TestEveryLanguageThePageHighlightsIsHighlightedByACodeBlockNamingIt(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	held := standing(t)
+	held := aSurface(t)
 	page := opening(t, held.serve(evidenceDocument(string(evidence))))
-	page.waitFor(`Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((block) => block.highlighted).length + Array.from(document.querySelectorAll('.evidence.markdown ui-markdown-block')).filter((block) => block.drawnBlocks.length > 0).length === ` + strconv.Itoa(len(blocks)))
+	page.WaitFor(`Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((block) => block.highlighted).length + Array.from(document.querySelectorAll('.evidence.markdown ui-markdown-block')).filter((block) => block.drawnBlocks.length > 0).length === ` + strconv.Itoa(len(blocks)))
 
 	var plain []string
-	page.evaluate(`Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((block) => !block.highlighted).map((block) => block.language)`, &plain)
+	page.Evaluate(`Array.from(document.querySelectorAll('.evidence.code ui-code-block')).filter((block) => !block.highlighted).map((block) => block.language)`, &plain)
 	if len(plain) != 0 {
 		t.Errorf("the code blocks naming %v are left plain, though the page highlights those languages", plain)
 	}

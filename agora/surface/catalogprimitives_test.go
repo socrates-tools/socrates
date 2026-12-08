@@ -1,8 +1,9 @@
-package e2e_test
+package surface_test
 
 import (
 	"bytes"
 	"fmt"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"image/png"
 	"strings"
 	"testing"
@@ -46,7 +47,7 @@ func (r *reader) paintedOf(selector string, properties ...string) map[string]str
 	r.t.Helper()
 
 	var painted map[string]string
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const held = document.querySelector(`+jsonOf(r.t, selector)+`);
   if (!held) {
     return null;
@@ -64,20 +65,11 @@ func (r *reader) paintedOf(selector string, properties ...string) map[string]str
 	return painted
 }
 
-func jsonOfList(t *testing.T, values []string) string {
-	t.Helper()
-	quoted := make([]string, len(values))
-	for at, value := range values {
-		quoted[at] = jsonOf(t, value)
-	}
-	return "[" + strings.Join(quoted, ",") + "]"
-}
-
 func (r *reader) pixelsOf(selector, property string) float64 {
 	r.t.Helper()
 
 	var pixels float64
-	r.evaluate(`parseFloat(getComputedStyle(document.querySelector(`+jsonOf(r.t, selector)+`)).getPropertyValue(`+jsonOf(r.t, property)+`))`, &pixels)
+	r.Evaluate(`parseFloat(getComputedStyle(document.querySelector(`+jsonOf(r.t, selector)+`)).getPropertyValue(`+jsonOf(r.t, property)+`))`, &pixels)
 	return pixels
 }
 
@@ -85,7 +77,7 @@ func (r *reader) pixelsOfToken(token string) float64 {
 	r.t.Helper()
 
 	var pixels float64
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const probe = document.createElement('i');
   probe.style.cssText = 'position:absolute;visibility:hidden;width:var(`+token+`)';
   document.body.append(probe);
@@ -100,7 +92,7 @@ func (r *reader) textOf(selector string) string {
 	r.t.Helper()
 
 	var text string
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).textContent.replace(/\s+/g, ' ').trim()`, &text)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).textContent.replace(/\s+/g, ' ').trim()`, &text)
 	return text
 }
 
@@ -108,7 +100,7 @@ func (r *reader) countOf(selector string) int {
 	r.t.Helper()
 
 	var counted int
-	r.evaluate(`document.querySelectorAll(`+jsonOf(r.t, selector)+`).length`, &counted)
+	r.Evaluate(`document.querySelectorAll(`+jsonOf(r.t, selector)+`).length`, &counted)
 	return counted
 }
 
@@ -116,7 +108,7 @@ func (r *reader) attributeOf(selector, attribute string) string {
 	r.t.Helper()
 
 	var value string
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).getAttribute(`+jsonOf(r.t, attribute)+`) || ''`, &value)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).getAttribute(`+jsonOf(r.t, attribute)+`) || ''`, &value)
 	return value
 }
 
@@ -127,12 +119,12 @@ func badgeOf(key string) string {
 func (r *reader) inkBetween(selector string, from, to float64) int {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	var box struct{ Left, Top, Width, Height float64 }
-	r.evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
+	r.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect(); return { Left: box.left, Top: box.top, Width: box.width, Height: box.height }; })()`, &box)
 	painted := r.paintedOf(selector, "background-color")["background-color"]
 
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -303,17 +295,17 @@ func TestTheCatalogNamesAnExplainedBadgeToAScreenReaderAndShowsItsTipOnHoverAndO
 })()`
 	tipIsHidden := `document.querySelector('.tooltip').hidden === true`
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, badge)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	page.Evaluate(`document.querySelector(`+jsonOf(t, badge)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 	var centre struct{ X, Y float64 }
-	page.evaluate(`(() => { const box = document.querySelector(`+jsonOf(t, badge)+`).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
+	page.Evaluate(`(() => { const box = document.querySelector(`+jsonOf(t, badge)+`).getBoundingClientRect(); return { X: box.left + box.width / 2, Y: box.top + box.height / 2 }; })()`, &centre)
 	page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: centre.X, Y: centre.Y}))
-	page.waitFor(tipSays)
+	page.WaitFor(tipSays)
 
 	page.do(sending(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseMoved, X: 1, Y: 1}))
-	page.waitFor(tipIsHidden)
+	page.WaitFor(tipIsHidden)
 
 	page.do(chromedp.Focus(chromedp.CSS(badge)))
-	page.waitFor(tipSays)
+	page.WaitFor(tipSays)
 }
 
 func TestABadgeWhoseLabelIsRemovedBecomesTheCircleOfTheChecksSize(t *testing.T) {
@@ -323,14 +315,14 @@ func TestABadgeWhoseLabelIsRemovedBecomesTheCircleOfTheChecksSize(t *testing.T) 
 	badge := badgeOf(badgeNeutralKey)
 	check := page.pixelsOfToken("--check-size")
 
-	page.evaluate(`(() => { const label = document.querySelector(`+jsonOf(t, badge+` [slot="label"]`)+`); window.__label = label; label.remove(); })()`, nil)
-	page.waitFor(`Math.round(document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width) === ` + fmt.Sprint(check))
+	page.Evaluate(`(() => { const label = document.querySelector(`+jsonOf(t, badge+` [slot="label"]`)+`); window.__label = label; label.remove(); })()`, nil)
+	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width) === ` + fmt.Sprint(check))
 	if got := page.pixelsOf(badge, "height"); got != check {
 		t.Errorf("a badge without its label is %vpx tall, want the check's %vpx", got, check)
 	}
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, badge)+`).append(window.__label)`, nil)
-	page.waitFor(`document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width > ` + fmt.Sprint(check))
+	page.Evaluate(`document.querySelector(`+jsonOf(t, badge)+`).append(window.__label)`, nil)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width > ` + fmt.Sprint(check))
 	if got, want := page.pixelsOf(badge, "height"), page.pixelsOfToken("--chip-height"); got != want {
 		t.Errorf("a badge given its label back is %vpx tall, want the chip's %vpx", got, want)
 	}
@@ -349,7 +341,7 @@ func (r *reader) widthsOfAnOverline(selector string) overlineWidths {
 	r.t.Helper()
 
 	var widths overlineWidths
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const host = document.querySelector(`+jsonOf(r.t, selector)+`);
   host.style.fontSize = '60px';
   const words = host.textContent.trim();
@@ -508,7 +500,7 @@ func (r *reader) boxOf(selector string) boxOnThePage {
 	r.t.Helper()
 
 	var box boxOnThePage
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const box = document.querySelector(`+jsonOf(r.t, selector)+`).getBoundingClientRect();
   return { Left: box.left, Top: box.top, Right: box.right, Bottom: box.bottom };
 })()`, &box)
@@ -519,7 +511,7 @@ func (r *reader) boxOfWhatItHolds(selector string) boxOnThePage {
 	r.t.Helper()
 
 	var box boxOnThePage
-	r.evaluate(`(() => {
+	r.Evaluate(`(() => {
   const held = document.querySelector(`+jsonOf(r.t, selector)+`);
   const first = held.firstElementChild.getBoundingClientRect();
   const last = held.lastElementChild.getBoundingClientRect();
@@ -533,8 +525,8 @@ func (r *reader) boxOfWhatItHolds(selector string) boxOnThePage {
 func (r *reader) paintedAt(selector string, x, y float64) string {
 	r.t.Helper()
 
-	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
-	shot, err := png.Decode(bytes.NewReader(r.screenshot()))
+	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).scrollIntoView({ block: 'center' }); new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
+	shot, err := png.Decode(bytes.NewReader(r.Screenshot()))
 	if err != nil {
 		r.t.Fatalf("reading what the page painted: %v", err)
 	}
@@ -652,16 +644,16 @@ func TestACardsFooterThePageHidesTakesItsRuleAndGroundAndPaddingWithIt(t *testin
 	frame := page.boxOf(card)
 	withFooter := frame.Bottom - frame.Top
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = 'none'`, nil)
-	page.waitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) < ` + fmt.Sprint(int(withFooter)))
+	page.Evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = 'none'`, nil)
+	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) < ` + fmt.Sprint(int(withFooter)))
 	hidden := page.boxOf(card)
 	body := page.boxOfWhatItHolds(card + ` [slot="body"]`)
 	if got, want := hidden.Bottom-1-body.Bottom, page.pixelsOfToken("--card-pad"); got != want {
 		t.Errorf("a card whose footer is hidden ends %vpx under its body, want %vpx and no strip for a footer", got, want)
 	}
 
-	page.evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = ''`, nil)
-	page.waitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) === ` + fmt.Sprint(int(withFooter)))
+	page.Evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = ''`, nil)
+	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) === ` + fmt.Sprint(int(withFooter)))
 }
 
 func TestTheCatalogDrawsABrandAsADecorativeMarkBeforeItsNameInTheDisplayFace(t *testing.T) {
@@ -675,7 +667,7 @@ func TestTheCatalogDrawsABrandAsADecorativeMarkBeforeItsNameInTheDisplayFace(t *
 	if got := page.textOf(name); got != "A brand" {
 		t.Errorf("the brand says %q, want its name", got)
 	}
-	page.waitFor(`document.querySelector(` + jsonOf(t, mark) + `).complete === true`)
+	page.WaitFor(`document.querySelector(` + jsonOf(t, mark) + `).complete === true`)
 	var markBox struct {
 		Natural float64 `json:"natural"`
 		Source  string  `json:"source"`
@@ -683,7 +675,7 @@ func TestTheCatalogDrawsABrandAsADecorativeMarkBeforeItsNameInTheDisplayFace(t *
 		Width   float64 `json:"width"`
 		Height  float64 `json:"height"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const held = document.querySelector(`+jsonOf(t, mark)+`);
   const box = held.getBoundingClientRect();
   return { natural: held.naturalWidth, source: held.getAttribute('src'), alt: held.getAttribute('alt'), width: box.width, height: box.height };
@@ -701,7 +693,7 @@ func TestTheCatalogDrawsABrandAsADecorativeMarkBeforeItsNameInTheDisplayFace(t *
 	var row struct {
 		MarkRight, NameLeft, MarkMiddle, NameMiddle float64
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const mark = document.querySelector(`+jsonOf(t, mark)+`).getBoundingClientRect();
   const name = document.querySelector(`+jsonOf(t, name)+`).getBoundingClientRect();
   return { MarkRight: mark.right, NameLeft: name.left, MarkMiddle: mark.top + mark.height / 2, NameMiddle: name.top + name.height / 2 };

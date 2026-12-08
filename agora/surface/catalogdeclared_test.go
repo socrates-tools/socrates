@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"fmt"
@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	devtoolspage "github.com/chromedp/cdproto/page"
-	"github.com/chromedp/chromedp"
+	"github.com/socrates-tools/socrates/agora/surface"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 )
 
 const recordingEveryElementTheBundleRegisters = `(() => {
@@ -52,31 +53,26 @@ func drawnButNotRegistered(registered, drawn []string) []string {
 	return found
 }
 
-func catalogRegisteringWhatTheBundleDefines(t *testing.T) (registered, drawn []string) {
+func catalogRegisteringWhatTheBundleDefines(t *testing.T) (page *reader, registered, drawn []string) {
 	t.Helper()
 
-	first := catalogued(t)
-	var address string
-	first.evaluate(`location.href`, &address)
-
-	tab, releaseTab := chromedp.NewContext(first.context)
-	t.Cleanup(releaseTab)
-	page := watching(t, tab, ".catalog-state", ".catalog-state")
-	page.do(
-		sending(devtoolspage.AddScriptToEvaluateOnNewDocument, devtoolspage.AddScriptToEvaluateOnNewDocumentParams{Source: recordingEveryElementTheBundleRegisters}),
-		chromedp.Navigate(address),
-		chromedp.WaitReady(chromedp.CSS(".catalog-state")),
-	)
-	page.waitFor(`Array.isArray(window.__registered) && window.__registered.includes('ui-dialog')`)
-	page.evaluate(`window.__registered`, &registered)
-	page.evaluate(primitivesTheCatalogDraws, &drawn)
-	return registered, drawn
+	shell, err := surface.CatalogShell()
+	if err != nil {
+		t.Fatalf("writing the catalog shell: %v", err)
+	}
+	page = readerOver(t, browser.Open(t), ".catalog-state", ".catalog-state")
+	page.Do(browser.Sending(devtoolspage.AddScriptToEvaluateOnNewDocument, devtoolspage.AddScriptToEvaluateOnNewDocumentParams{Source: recordingEveryElementTheBundleRegisters}))
+	openingTheCatalogOn(t, page, shell)
+	page.WaitFor(`Array.isArray(window.__registered) && window.__registered.includes('ui-dialog')`)
+	page.Evaluate(`window.__registered`, &registered)
+	page.Evaluate(primitivesTheCatalogDraws, &drawn)
+	return page, registered, drawn
 }
 
 func TestEveryPrimitiveTheLibraryRegistersIsDrawnInTheCatalog(t *testing.T) {
 	// scenario: A primitive the library registers has a section in the catalog the page draws
 	t.Parallel()
-	registered, drawn := catalogRegisteringWhatTheBundleDefines(t)
+	_, registered, drawn := catalogRegisteringWhatTheBundleDefines(t)
 
 	if len(primitivesAmong(registered)) == 0 {
 		t.Fatal("the bundle registered no primitive, and the catalog has nothing to be compared with")
@@ -89,9 +85,37 @@ func TestEveryPrimitiveTheLibraryRegistersIsDrawnInTheCatalog(t *testing.T) {
 func TestTheCatalogDrawsNoPrimitiveTheLibraryDoesNotRegister(t *testing.T) {
 	// scenario: A section of the catalog names an element the library registers
 	t.Parallel()
-	registered, drawn := catalogRegisteringWhatTheBundleDefines(t)
+	_, registered, drawn := catalogRegisteringWhatTheBundleDefines(t)
 
 	for _, found := range drawnButNotRegistered(registered, drawn) {
 		t.Error(found)
+	}
+}
+
+const primitivesAmongThoseDrawnLackingAShadowRoot = `(async () => {
+  const lacking = [];
+  for (const name of window.__registered.filter((registered) => registered.startsWith('ui-'))) {
+    const drawn = document.createElement(name);
+    document.body.append(drawn);
+    await (drawn.updateComplete ?? Promise.resolve());
+    if (drawn.shadowRoot === null) lacking.push(name);
+    drawn.remove();
+  }
+  return lacking.sort();
+})()`
+
+func TestEveryPrimitiveTheLibraryRegistersDrawsInAShadowRootOfItsOwn(t *testing.T) {
+	// scenario: A primitive the library registers is drawn inside a shadow root of its own
+	t.Parallel()
+	page, registered, _ := catalogRegisteringWhatTheBundleDefines(t)
+	if len(primitivesAmong(registered)) == 0 {
+		t.Fatal("the bundle registered no primitive, and there is nothing to draw")
+	}
+
+	var lacking []string
+	page.Evaluate(primitivesAmongThoseDrawnLackingAShadowRoot, &lacking, browser.AwaitingThePromise)
+
+	if len(lacking) != 0 {
+		t.Errorf("the primitives %v are drawn without a shadow root, so what the page styles reaches into them", lacking)
 	}
 }

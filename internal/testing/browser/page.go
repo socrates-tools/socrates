@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	devtoolsbrowser "github.com/chromedp/cdproto/browser"
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/fetch"
@@ -217,6 +218,22 @@ func (p *Page) Write(selector, words string) {
 	p.t.Helper()
 	p.Focus(selector)
 	p.Press(words)
+}
+
+func (p *Page) ContextID() cdp.BrowserContextID {
+	return chromedp.FromContext(p.Context).BrowserContextID
+}
+
+func (p *Page) AllowTheClipboard() {
+	p.t.Helper()
+
+	for _, name := range []string{"clipboard-write", "clipboard-read"} {
+		p.Do(Sending(devtoolsbrowser.SetPermission, devtoolsbrowser.SetPermissionParams{
+			Permission:       &devtoolsbrowser.PermissionDescriptor{Name: name},
+			Setting:          devtoolsbrowser.PermissionSettingGranted,
+			BrowserContextID: p.ContextID(),
+		}))
+	}
 }
 
 func (p *Page) Screenshot() []byte {

@@ -1,13 +1,14 @@
-package e2e_test
+package surface_test
 
 import (
 	"encoding/json"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/browser"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp/kb"
 	"github.com/google/go-cmp/cmp"
@@ -46,36 +47,26 @@ func copyingDocument(t *testing.T) string {
 }`
 }
 
+var theOneClipboardTheBrowserHas sync.Mutex
+
 func (r *reader) mayCopy() {
 	r.t.Helper()
-	r.do(sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}), sending(browser.SetPermission, browser.SetPermissionParams{
-		Permission: &browser.PermissionDescriptor{Name: "clipboard-write"},
-		Setting:    browser.PermissionSettingGranted,
-	}), sending(browser.SetPermission, browser.SetPermissionParams{
-		Permission: &browser.PermissionDescriptor{Name: "clipboard-read"},
-		Setting:    browser.PermissionSettingGranted,
-	}))
+	theOneClipboardTheBrowserHas.Lock()
+	r.t.Cleanup(theOneClipboardTheBrowserHas.Unlock)
+	r.do(sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}))
+	r.AllowTheClipboard()
 }
 
 func (r *reader) onTheClipboard() string {
 	r.t.Helper()
 	var held string
-	r.evaluate(`navigator.clipboard.readText()`, &held, awaitingThePromise)
+	r.Evaluate(`navigator.clipboard.readText()`, &held, browser.AwaitingThePromise)
 	return held
 }
 
 func (r *reader) clipboardHolds(text string) {
 	r.t.Helper()
-	r.evaluate(`navigator.clipboard.writeText(`+jsonOf(r.t, text)+`)`, nil, awaitingThePromise)
-}
-
-func jsonOf(t *testing.T, value string) string {
-	t.Helper()
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(encoded)
+	r.Evaluate(`navigator.clipboard.writeText(`+jsonOf(r.t, text)+`)`, nil, browser.AwaitingThePromise)
 }
 
 const copyControls = `.evidence.code ui-copy.copy, .evidence.markdown ui-copy.copy`
@@ -94,7 +85,7 @@ func TestEveryCodeBlockAndMarkdownBlockOffersACopyControlAndASplitDiffOffersNone
 		Diffs    int `json:"diffs"`
 		InDiffs  int `json:"inDiffs"`
 	}
-	page.evaluate(`({
+	page.Evaluate(`({
   code: document.querySelectorAll('.evidence.code, .evidence.markdown').length,
   controls: document.querySelectorAll('.evidence.code > .evidence-heading ui-copy.copy, .evidence.markdown > .evidence-heading ui-copy.copy').length,
   diffs: document.querySelectorAll('.evidence.diff').length,
@@ -116,12 +107,12 @@ func TestPressingACopyControlPutsTheBlocksCodeOnTheClipboardExactlyAsTheDocument
 	t.Parallel()
 	_, page := read(t, copyingDocument(t))
 	page.mayCopy()
-	page.waitFor(copyingEvidenceDrawn())
+	page.WaitFor(copyingEvidenceDrawn())
 
 	for position, want := range []string{indentedGo, aMarkdownNote} {
 		page.clipboardHolds("something else entirely")
-		page.evaluate(`document.querySelectorAll('`+copyControls+`')[`+strconv.Itoa(position)+`].click()`, nil)
-		page.waitFor(`navigator.clipboard.readText().then((held) => held !== "something else entirely")`)
+		page.Evaluate(`document.querySelectorAll('`+copyControls+`')[`+strconv.Itoa(position)+`].click()`, nil)
+		page.WaitFor(`navigator.clipboard.readText().then((held) => held !== "something else entirely")`)
 
 		if diff := cmp.Diff(want, page.onTheClipboard()); diff != "" {
 			t.Errorf("the clipboard does not hold the block's code as the document stated it (-want +got):\n%s", diff)
@@ -140,7 +131,7 @@ func TestACopyControlIsReachedAndPressedByKeyboardAndIsNamedToAScreenReader(t *t
 		Disabled bool   `json:"disabled"`
 		Part     string `json:"part"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const held = document.querySelector('`+copyControls+`');
   return { title: held.dataset.title || '', hint: held.dataset.hint || '', disabled: held.hasAttribute('disabled'), part: held.dataset.interaction };
 })()`, &control)
@@ -157,8 +148,8 @@ func TestACopyControlIsReachedAndPressedByKeyboardAndIsNamedToAScreenReader(t *t
 
 	reached := false
 	for range 40 {
-		page.press(kb.Tab)
-		page.evaluate(`document.activeElement === document.querySelector('`+copyControls+`')`, &reached)
+		page.Press(kb.Tab)
+		page.Evaluate(`document.activeElement === document.querySelector('`+copyControls+`')`, &reached)
 		if reached {
 			break
 		}
@@ -167,9 +158,9 @@ func TestACopyControlIsReachedAndPressedByKeyboardAndIsNamedToAScreenReader(t *t
 		t.Fatal("the copy control cannot be reached by keyboard alone")
 	}
 	page.clipboardHolds("something else entirely")
-	page.waitFor(`!document.querySelector('.tooltip').hidden && document.querySelector('.tooltip').heading !== ''`)
-	page.press(kb.Enter)
-	page.waitFor(`navigator.clipboard.readText().then((held) => held !== "something else entirely")`)
+	page.WaitFor(`!document.querySelector('.tooltip').hidden && document.querySelector('.tooltip').heading !== ''`)
+	page.Press(kb.Enter)
+	page.WaitFor(`navigator.clipboard.readText().then((held) => held !== "something else entirely")`)
 
 	if diff := cmp.Diff(indentedGo, page.onTheClipboard()); diff != "" {
 		t.Errorf("pressing Enter on the focused control did not copy the block (-want +got):\n%s", diff)
@@ -181,14 +172,14 @@ func TestACopyControlConfirmsTheCopyWhereItWasPressed(t *testing.T) {
 	_, page := read(t, copyingDocument(t))
 	page.mayCopy()
 
-	page.click(copyControls)
-	page.waitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
+	page.Click(copyControls)
+	page.WaitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
 
 	var confirmed struct {
 		Title  string `json:"title"`
 		Others int    `json:"others"`
 	}
-	page.evaluate(`({
+	page.Evaluate(`({
   title: document.querySelector('.tooltip').heading,
   others: document.querySelectorAll('.copy[data-copied]').length,
 })`, &confirmed)
@@ -200,7 +191,7 @@ func TestACopyControlConfirmsTheCopyWhereItWasPressed(t *testing.T) {
 		t.Errorf("%d controls show a copy, want only the one pressed", confirmed.Others)
 	}
 
-	page.waitFor(`!document.querySelector('` + copyControls + `').dataset.copied`)
+	page.WaitFor(`!document.querySelector('` + copyControls + `').dataset.copied`)
 }
 
 func TestPressingACopyControlChangesNothingAboutTheAnswerAndSendsNothing(t *testing.T) {
@@ -208,14 +199,14 @@ func TestPressingACopyControlChangesNothingAboutTheAnswerAndSendsNothing(t *test
 	held, page := read(t, copyingDocument(t))
 	page.mayCopy()
 
-	page.evaluate(chose("c-1", 1), nil)
-	page.write(within("c-1", ".words-field"), "a note")
-	before := len(page.requests.all())
+	page.Evaluate(chose("c-1", 1), nil)
+	page.Write(inDecision("c-1", ".words-field"), "a note")
+	before := len(page.Requests())
 
-	page.click(copyControls)
-	page.waitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
+	page.Click(copyControls)
+	page.WaitFor(`document.querySelector('` + copyControls + `').dataset.copied === 'yes'`)
 
-	for _, asked := range page.requests.all()[before:] {
+	for _, asked := range page.Requests()[before:] {
 		if !strings.Contains(asked, "/assets/") {
 			t.Errorf("pressing copy made the page request %q", asked)
 		}
@@ -224,7 +215,7 @@ func TestPressingACopyControlChangesNothingAboutTheAnswerAndSendsNothing(t *test
 		t.Fatalf("pressing copy delivered an answer: %+v", delivered)
 	}
 
-	page.click(".send")
+	page.Click(".send")
 	sent, arrived := held.awaiting(5 * time.Second)
 	if !arrived {
 		t.Fatal("sending delivered nothing at all")
