@@ -72,8 +72,8 @@ func TestTheInstallerPlacesTheArchiveForEveryMachineTheReleaseCarries(t *testing
 
 func TestTheInstallerRefusesAMachineTheReleaseCarriesNoArchiveFor(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	on := installer.OnLinux()
+	served := servedRelease(t, installer.Standard().Pair)
+	on := installer.Standard()
 	on.Kernel, on.Hardware = "FreeBSD", "amd64"
 
 	done := installer.Run(t, installer.ToolsFor(t, on), served)
@@ -88,13 +88,13 @@ func TestTheInstallerRefusesAMachineTheReleaseCarriesNoArchiveFor(t *testing.T) 
 
 func TestTheInstallerRefusesAnArchiveWhoseChecksumDoesNotMatch(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	path := filepath.Join(served.Latest(), "socrates_"+installer.ReleasedVersion+"_linux_amd64.tar.gz")
+	served := servedRelease(t, installer.Standard().Pair)
+	path := filepath.Join(served.Latest(), "socrates_"+installer.ReleasedVersion+"_"+installer.Standard().Pair+".tar.gz")
 	if err := os.WriteFile(path, installer.ArchiveHolding(t, []byte("#!/bin/sh\nexit 0\n")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	done := installer.Run(t, installer.ToolsFor(t, installer.OnLinux()), served)
+	done := installer.Run(t, installer.ToolsFor(t, installer.Standard()), served)
 
 	assertNothingInstalled(t, done)
 	if !strings.Contains(done.Failures, "checksum") {
@@ -104,16 +104,17 @@ func TestTheInstallerRefusesAnArchiveWhoseChecksumDoesNotMatch(t *testing.T) {
 
 func TestTheInstallerChecksWithShasumWhereSha256sumIsAbsent(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "darwin_arm64")
-	on := installer.Machine{Kernel: "Darwin", Hardware: "arm64", Pair: "darwin_arm64", Fetcher: "curl", ChecksumTool: "shasum"}
+	on := installer.Standard()
+	on.ChecksumTool = "shasum"
+	served := servedRelease(t, on.Pair)
 
 	assertInstalled(t, installer.Run(t, installer.ToolsFor(t, on), served), served)
 }
 
 func TestTheInstallerRefusesWhereCurlIsAbsent(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	on := installer.OnLinux()
+	served := servedRelease(t, installer.Standard().Pair)
+	on := installer.Standard()
 	on.Fetcher = ""
 
 	done := installer.Run(t, installer.ToolsFor(t, on), served)
@@ -126,9 +127,9 @@ func TestTheInstallerRefusesWhereCurlIsAbsent(t *testing.T) {
 
 func TestTheInstallerCreatesTheDirectoryAndSaysWhenItIsNotOnPath(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
+	served := servedRelease(t, installer.Standard().Pair)
 
-	done := installer.Run(t, installer.ToolsFor(t, installer.OnLinux()), served)
+	done := installer.Run(t, installer.ToolsFor(t, installer.Standard()), served)
 
 	assertInstalled(t, done, served)
 	if !strings.Contains(done.Printed, "not on your PATH") || !strings.Contains(done.Printed, `export PATH="`+done.InstallDir+`:$PATH"`) {
@@ -138,8 +139,8 @@ func TestTheInstallerCreatesTheDirectoryAndSaysWhenItIsNotOnPath(t *testing.T) {
 
 func TestTheInstallerPlacesTheBinaryWhereSOCRATES_INSTALL_DIRSaysAndSaysNothingOfAPathThatHoldsIt(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	tools := installer.ToolsFor(t, installer.OnLinux())
+	served := servedRelease(t, installer.Standard().Pair)
+	tools := installer.ToolsFor(t, installer.Standard())
 	named := filepath.Join(t.TempDir(), "elsewhere", "bin")
 
 	done := installer.Run(t, tools, served, "PATH="+named+":"+tools, "SOCRATES_INSTALL_DIR="+named)
@@ -160,20 +161,20 @@ func TestTheInstallerPlacesTheBinaryWhereSOCRATES_INSTALL_DIRSaysAndSaysNothingO
 
 func TestTheInstallerInstallsTheReleaseSOCRATES_VERSIONNames(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
+	served := servedRelease(t, installer.Standard().Pair)
 	if err := os.RemoveAll(served.Latest()); err != nil {
 		t.Fatal(err)
 	}
 
-	done := installer.Run(t, installer.ToolsFor(t, installer.OnLinux()), served, "SOCRATES_VERSION="+installer.PinnedTag)
+	done := installer.Run(t, installer.ToolsFor(t, installer.Standard()), served, "SOCRATES_VERSION="+installer.PinnedTag)
 
 	assertInstalled(t, done, served)
 }
 
 func TestRunningTheInstallerAgainReplacesTheBinaryAndTheSkills(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	tools := installer.ToolsFor(t, installer.OnLinux())
+	served := servedRelease(t, installer.Standard().Pair)
+	tools := installer.ToolsFor(t, installer.Standard())
 
 	first := installer.Run(t, tools, served)
 	assertInstalled(t, first, served)
@@ -193,8 +194,8 @@ func TestRunningTheInstallerAgainReplacesTheBinaryAndTheSkills(t *testing.T) {
 
 func TestTheInstallerVerifiesTheSignatureWhereCosignIsOnPath(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	tools := installer.ToolsFor(t, installer.OnLinux())
+	served := servedRelease(t, installer.Standard().Pair)
+	tools := installer.ToolsFor(t, installer.Standard())
 	called := filepath.Join(t.TempDir(), "cosign-arguments")
 	installer.WriteTool(t, tools, "cosign", "printf '%s\\n' \"$@\" > "+called+"\n")
 
@@ -214,8 +215,8 @@ func TestTheInstallerVerifiesTheSignatureWhereCosignIsOnPath(t *testing.T) {
 
 func TestTheInstallerRefusesASignatureThatDoesNotVerify(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
-	tools := installer.ToolsFor(t, installer.OnLinux())
+	served := servedRelease(t, installer.Standard().Pair)
+	tools := installer.ToolsFor(t, installer.Standard())
 	installer.WriteTool(t, tools, "cosign", "exit 1\n")
 
 	done := installer.Run(t, tools, served)
@@ -228,11 +229,11 @@ func TestTheInstallerRefusesASignatureThatDoesNotVerify(t *testing.T) {
 
 func TestTheInstallerVerifiesAnEarlierReleaseByTheNameItsSignatureWasPublishedUnder(t *testing.T) {
 	t.Parallel()
-	served := servedRelease(t, "linux_amd64")
+	served := servedRelease(t, installer.Standard().Pair)
 	if err := os.Rename(filepath.Join(served.Latest(), installer.ChecksumsBundle), filepath.Join(served.Latest(), installer.EarlierBundle)); err != nil {
 		t.Fatal(err)
 	}
-	tools := installer.ToolsFor(t, installer.OnLinux())
+	tools := installer.ToolsFor(t, installer.Standard())
 	called := filepath.Join(t.TempDir(), "cosign-arguments")
 	installer.WriteTool(t, tools, "cosign", "printf '%s\\n' \"$@\" > "+called+"\n")
 

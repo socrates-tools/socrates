@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/socrates-tools/socrates/internal/platform"
 	"github.com/socrates-tools/socrates/internal/state"
 	"github.com/socrates-tools/socrates/internal/testing/source"
 )
@@ -32,8 +33,6 @@ const (
 	DecoyExitCode        = 97
 	DefaultInstallSuffix = ".local/bin"
 )
-
-var releasedPairs = []string{"linux_amd64", "linux_arm64", "darwin_amd64", "darwin_arm64"}
 
 var toolsTheInstallerRuns = []string{"sh", "tar", "gzip", "mkdir", "mktemp", "rm", "mv", "chmod", "grep", "sed", "tr", "cut", "cat"}
 
@@ -60,17 +59,43 @@ type Installation struct {
 	Code       int
 }
 
-func OnLinux() Machine {
-	return Machine{Kernel: "Linux", Hardware: "x86_64", Pair: "linux_amd64", Fetcher: "curl", ChecksumTool: "sha256sum"}
+func Machines() []Machine {
+	var machines []Machine
+	for _, build := range platform.Builds() {
+		spellings := []string{unameMachine(build.Architecture)}
+		if build.Architecture == "arm64" {
+			spellings = append(spellings, "aarch64")
+		}
+		for _, hardware := range spellings {
+			machines = append(machines, Machine{
+				Kernel:       strings.ToUpper(build.OperatingSystem[:1]) + build.OperatingSystem[1:],
+				Hardware:     hardware,
+				Pair:         build.OperatingSystem + "_" + build.Architecture,
+				Fetcher:      "curl",
+				ChecksumTool: "sha256sum",
+			})
+		}
+	}
+	return machines
 }
 
-func Machines() []Machine {
-	return []Machine{
-		OnLinux(),
-		{Kernel: "Linux", Hardware: "aarch64", Pair: "linux_arm64", Fetcher: "curl", ChecksumTool: "sha256sum"},
-		{Kernel: "Darwin", Hardware: "arm64", Pair: "darwin_arm64", Fetcher: "curl", ChecksumTool: "sha256sum"},
-		{Kernel: "Darwin", Hardware: "x86_64", Pair: "darwin_amd64", Fetcher: "curl", ChecksumTool: "sha256sum"},
+func unameMachine(architecture string) string {
+	if architecture == "amd64" {
+		return "x86_64"
 	}
+	return architecture
+}
+
+func Standard() Machine {
+	return Machines()[0]
+}
+
+func releasedPairs() []string {
+	var pairs []string
+	for _, build := range platform.Builds() {
+		pairs = append(pairs, build.OperatingSystem+"_"+build.Architecture)
+	}
+	return pairs
 }
 
 func ArchiveHolding(t *testing.T, binary []byte) []byte {
@@ -113,7 +138,7 @@ func publish(t *testing.T, directory, version, realPair string, real []byte) {
 	decoy := fmt.Appendf(nil, "#!/bin/sh\necho decoy >&2\nexit %d\n", DecoyExitCode)
 
 	var checksums strings.Builder
-	for _, pair := range releasedPairs {
+	for _, pair := range releasedPairs() {
 		held := decoy
 		if pair == realPair {
 			held = real

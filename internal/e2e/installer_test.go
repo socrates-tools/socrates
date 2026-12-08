@@ -51,7 +51,7 @@ func TestTheInstallerPlacesTheArchiveForTheMachineAndEverySkill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	on := installer.OnLinux()
+	on := installer.Standard()
 	served := installer.Serve(t, on.Pair, real)
 
 	assertInstalled(t, installer.Run(t, installer.ToolsFor(t, on), served), real)
