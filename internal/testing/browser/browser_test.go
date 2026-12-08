@@ -138,3 +138,28 @@ func TestARequestNoInterceptionNamesReachesTheServer(t *testing.T) {
 		t.Errorf("a request nothing intercepted came back as %q, want what the server said", body)
 	}
 }
+
+func TestAViewportGivenToOnePageIsNotGivenToAnotherContextButIsKeptByATabOpenedAlongsideIt(t *testing.T) {
+	t.Parallel()
+	origin := anOrigin(t)
+
+	wide := browser.Open(t)
+	wide.Size(1100, 700)
+	wide.Navigate(origin)
+	narrow := browser.Open(t)
+	narrow.Size(500, 400)
+	narrow.Navigate(origin)
+	beside := wide.OpenAlongside(t)
+	beside.Navigate(origin)
+
+	for name, held := range map[string]struct {
+		page *browser.Page
+		want float64
+	}{"the wide page": {wide, 1100}, "the narrow page": {narrow, 500}, "a tab opened beside the wide page": {beside, 1100}} {
+		var width float64
+		held.page.Evaluate(`window.innerWidth`, &width)
+		if width != held.want {
+			t.Errorf("%s is %vpx wide, want %vpx", name, width, held.want)
+		}
+	}
+}

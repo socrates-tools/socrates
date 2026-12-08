@@ -30,6 +30,8 @@ type Page struct {
 	streams  *recorded
 	opened   *recorded
 	rules    *rules
+	width    int64
+	height   int64
 }
 
 type recorded struct {
@@ -128,6 +130,9 @@ func (p *Page) OpenAlongside(t *testing.T) *Page {
 		Sending(network.Enable, network.EnableParams{}),
 		Sending(log.Enable, cdp.Empty{}),
 	)
+	if p.width > 0 {
+		page.Size(p.width, p.height)
+	}
 	return page
 }
 
@@ -233,6 +238,7 @@ func (p *Page) Prefer(colourScheme string) {
 
 func (p *Page) Size(width, height int64) {
 	p.t.Helper()
+	p.width, p.height = width, height
 	p.Do(chromedp.EmulateViewport(width, height))
 }
 
