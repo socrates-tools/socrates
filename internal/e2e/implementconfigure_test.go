@@ -480,3 +480,271 @@ func TestImplementConfigureWithNoCodexRoleInstalledWritesTheSettingAndNamesSocra
 		t.Errorf("the file holds %q, and the setting is written whether or not a role is installed", held)
 	}
 }
+
+const (
+	advisorModelRow       = "roles.advisor.model"
+	advisorEffortRow      = "roles.advisor.effort"
+	advisorCodexModelRow  = "roles.advisor.codex.model"
+	advisorCodexEffortRow = "roles.advisor.codex.effort"
+)
+
+func TestImplementConfigureShowsTheAdvisorsFourSettingsEachWithItsValueInForce(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	stateImplementConfiguration(t, session, "roles:\n  advisor:\n    effort: max\n")
+
+	menu := openImplementMenu(session)
+	drawn := menu.AwaitSettling()
+	menu.Type("q")
+	menu.Wait()
+
+	for key, want := range map[string]config.Setting{
+		advisorModelRow:       {Value: "fable", Source: config.Default},
+		advisorEffortRow:      {Value: "max", Source: config.Set},
+		advisorCodexModelRow:  {Value: "gpt-6.2-astra", Source: config.Default},
+		advisorCodexEffortRow: {Value: "medium", Source: config.Default},
+	} {
+		row, found := rowFor(drawn, key)
+		if !found || row.Value != want.Value || string(row.Source) != string(want.Source) {
+			t.Errorf("the menu says %+v for %s, want %s as %s:\n%s", row, key, want.Value, want.Source, drawn)
+		}
+	}
+}
+
+func TestImplementConfigureOffersTheAdvisorsModelAliasesAndATypedIdentifierAndEachHostsEfforts(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+
+	menu := openImplementMenu(session)
+	offeredFor := func(key string) string {
+		menu.MoveTo(key)
+		menu.Type(harness.Enter)
+		drawn := menu.Await("use the default")
+		menu.Type(harness.Escape)
+		menu.AwaitSettling()
+		return drawn
+	}
+	model, effort := offeredFor(advisorModelRow), offeredFor(advisorEffortRow)
+	codexModel, codexEffort := offeredFor(advisorCodexModelRow), offeredFor(advisorCodexEffortRow)
+	menu.Type("q")
+	menu.Wait()
+
+	for _, alias := range config.ModelAliases() {
+		if !slices.ContainsFunc(optionsIn(model), func(row string) bool { return strings.Fields(row)[0] == alias }) {
+			t.Errorf("the advisor's model list offers no %s:\n%s", alias, model)
+		}
+	}
+	if !strings.Contains(model, "type") {
+		t.Errorf("the advisor's model list takes no typed identifier:\n%s", model)
+	}
+	if offered := optionsIn(codexModel); len(offered) != 2 || !strings.HasPrefix(offered[1], "use the default") {
+		t.Errorf("the advisor's Codex model row offers %v, want a typed identifier and use the default", offered)
+	}
+	for _, each := range config.Efforts() {
+		if !slices.ContainsFunc(optionsIn(effort), func(row string) bool { return strings.Fields(row)[0] == each }) {
+			t.Errorf("the advisor's effort row offers no %s:\n%s", each, effort)
+		}
+	}
+	for _, each := range config.CodexEfforts() {
+		if !slices.ContainsFunc(optionsIn(codexEffort), func(row string) bool { return strings.Fields(row)[0] == each }) {
+			t.Errorf("the advisor's Codex effort row offers no %s:\n%s", each, codexEffort)
+		}
+	}
+}
+
+func TestImplementConfigureRewritesTheInstalledAdvisorDefinitionAtOnceAndLeavesEveryOtherAgentFileByteForByte(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	path := implementConfigurationPath(session)
+	implementer := installedDefinitionIn(t, session)
+	advisor := filepath.Join(filepath.Dir(implementer), skill.AdvisorFileName())
+	role := installedCodexRoleIn(t, session)
+	advisorRole := filepath.Join(filepath.Dir(role), skill.AdvisorCodexRoleFileName())
+	implementerAtInstall, roleAtInstall, advisorRoleAtInstall := session.File(implementer), session.File(role), session.File(advisorRole)
+
+	menu := openImplementMenu(session)
+	menu.MoveTo(advisorModelRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "opus")
+	menu.Await(path)
+	menu.MoveTo(advisorEffortRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "max")
+	drawn := menu.AwaitSettling()
+	menu.Type("q")
+	menu.Wait()
+
+	written := session.File(advisor)
+	for _, want := range []string{"model: opus\n", "effort: max\n"} {
+		if !strings.Contains(written, want) {
+			t.Errorf("the advisor's definition does not state %q:\n%s", want, written)
+		}
+	}
+	if !strings.Contains(drawn, advisor) || !strings.Contains(drawn, "advisor") {
+		t.Errorf("the menu does not say which advisor definition it rewrote:\n%s", drawn)
+	}
+	if session.File(implementer) != implementerAtInstall {
+		t.Error("confirming an advisor setting rewrote the implementer's definition")
+	}
+	if session.File(role) != roleAtInstall || session.File(advisorRole) != advisorRoleAtInstall {
+		t.Error("confirming a Claude Code advisor setting rewrote a Codex role")
+	}
+}
+
+func TestImplementConfigureRewritesTheInstalledAdvisorCodexRoleAtOnceAndLeavesEveryOtherAgentFileByteForByte(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	path := implementConfigurationPath(session)
+	implementer := installedDefinitionIn(t, session)
+	advisor := filepath.Join(filepath.Dir(implementer), skill.AdvisorFileName())
+	role := installedCodexRoleIn(t, session)
+	advisorRole := filepath.Join(filepath.Dir(role), skill.AdvisorCodexRoleFileName())
+	implementerAtInstall, advisorAtInstall, roleAtInstall := session.File(implementer), session.File(advisor), session.File(role)
+
+	menu := openImplementMenu(session)
+	menu.MoveTo(advisorCodexModelRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	typeValue(menu, "gpt-5.5")
+	menu.Await(path)
+	menu.MoveTo(advisorCodexEffortRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "ultra")
+	drawn := menu.AwaitSettling()
+	menu.Type("q")
+	menu.Wait()
+
+	written := session.File(advisorRole)
+	for _, want := range []string{"model = \"gpt-5.5\"\n", "model_reasoning_effort = \"ultra\"\n"} {
+		if !strings.Contains(written, want) {
+			t.Errorf("the advisor's role does not state %q:\n%s", want, written)
+		}
+	}
+	if !strings.Contains(drawn, advisorRole) {
+		t.Errorf("the menu does not say which advisor role it rewrote:\n%s", drawn)
+	}
+	if session.File(role) != roleAtInstall {
+		t.Error("confirming an advisor Codex setting rewrote the implementer's role")
+	}
+	if session.File(implementer) != implementerAtInstall || session.File(advisor) != advisorAtInstall {
+		t.Error("confirming a Codex advisor setting rewrote a Claude Code definition")
+	}
+}
+
+func TestImplementConfigureUsingTheDefaultForTheAdvisorsCodexModelPutsAstraBackInTheRole(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	path := implementConfigurationPath(session)
+	stateImplementConfiguration(t, session, "roles:\n  advisor:\n    codex:\n      model: gpt-5.5\n")
+	role := installedCodexRoleIn(t, session)
+	advisorRole := filepath.Join(filepath.Dir(role), skill.AdvisorCodexRoleFileName())
+
+	menu := openImplementMenu(session)
+	menu.MoveTo(advisorCodexModelRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "use the default")
+	menu.Await("now uses the default")
+	menu.Type("q")
+	menu.Wait()
+
+	if !strings.Contains(session.File(advisorRole), "model = \"gpt-6.2-astra\"\n") {
+		t.Errorf("the advisor's role does not state the default model:\n%s", session.File(advisorRole))
+	}
+	if held := fileAt(t, path); strings.Contains(held, "gpt-5.5") {
+		t.Errorf("the file still holds the model: %q", held)
+	}
+}
+
+func TestImplementConfigureConfirmingAnImplementerRowLeavesBothAdvisorFilesByteForByte(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	implementer := installedDefinitionIn(t, session)
+	advisor := filepath.Join(filepath.Dir(implementer), skill.AdvisorFileName())
+	role := installedCodexRoleIn(t, session)
+	advisorRole := filepath.Join(filepath.Dir(role), skill.AdvisorCodexRoleFileName())
+	advisorAtInstall, advisorRoleAtInstall := session.File(advisor), session.File(advisorRole)
+
+	menu := openImplementMenu(session)
+	for key, choice := range map[string]string{"roles.implementer.model": "opus", "roles.implementer.effort": "max"} {
+		menu.MoveTo(key)
+		menu.Type(harness.Enter)
+		menu.Await("use the default")
+		chooseOption(t, menu, choice)
+		menu.AwaitSettling()
+	}
+	menu.MoveTo("roles.implementer.codex.effort")
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "low")
+	menu.AwaitSettling()
+	menu.Type("q")
+	menu.Wait()
+
+	if !strings.Contains(session.File(implementer), "model: opus\n") || !strings.Contains(session.File(role), "model_reasoning_effort = \"low\"\n") {
+		t.Fatal("the implementer's files were not rewritten, so the test proves nothing")
+	}
+	if session.File(advisor) != advisorAtInstall {
+		t.Error("confirming an implementer setting rewrote the advisor's definition")
+	}
+	if session.File(advisorRole) != advisorRoleAtInstall {
+		t.Error("confirming an implementer setting rewrote the advisor's role")
+	}
+}
+
+func TestImplementConfigureWithNoAdvisorInstalledWritesTheSettingAndNamesSocratesImplementSkill(t *testing.T) {
+	t.Parallel()
+	for name, key := range map[string]string{"Claude Code": advisorEffortRow, "Codex": advisorCodexEffortRow} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			session := harness.Start(t)
+			path := implementConfigurationPath(session)
+
+			menu := openImplementMenu(session)
+			menu.MoveTo(key)
+			menu.Type(harness.Enter)
+			menu.Await("use the default")
+			chooseOption(t, menu, "low")
+			drawn := menu.Await(path)
+			menu.Type("q")
+			menu.Wait()
+
+			if !strings.Contains(drawn, "socrates implement skill") || !strings.Contains(drawn, "advisor") {
+				t.Errorf("the menu does not say which command writes the advisor:\n%s", drawn)
+			}
+			if held := fileAt(t, path); !strings.Contains(held, "effort: low") {
+				t.Errorf("the file holds %q, and the setting is written whether or not an advisor is installed", held)
+			}
+		})
+	}
+}
+
+func TestImplementConfigureWithTheImplementerInstalledButNoAdvisorWritesNoAdvisorAndNamesSocratesImplementSkill(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	path := implementConfigurationPath(session)
+	implementer := installedDefinitionIn(t, session)
+	advisor := filepath.Join(filepath.Dir(implementer), skill.AdvisorFileName())
+	if err := os.Remove(advisor); err != nil {
+		t.Fatalf("removing the advisor to stand for an install from before it existed: %v", err)
+	}
+
+	menu := openImplementMenu(session)
+	menu.MoveTo(advisorEffortRow)
+	menu.Type(harness.Enter)
+	menu.Await("use the default")
+	chooseOption(t, menu, "low")
+	drawn := menu.Await(path)
+	menu.Type("q")
+	menu.Wait()
+
+	if !strings.Contains(drawn, "socrates implement skill") {
+		t.Errorf("the menu does not say which command writes the advisor:\n%s", drawn)
+	}
+	if _, err := os.Stat(advisor); !os.IsNotExist(err) {
+		t.Errorf("confirming an advisor row wrote %s where no advisor was installed: %v", advisor, err)
+	}
+}

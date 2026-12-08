@@ -77,6 +77,7 @@ Nothing is pushed.
 
 Each change also gets an advisor, which `socrates implement skill` installs beside the implementer, as an agent definition for Claude Code and a role for Codex.
 It runs on a stronger model than the implementers, `fable` on Claude Code and `gpt-6.2-astra` on Codex, both at `medium` effort, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
+`socrates implement configure` offers the same four settings, and rewrites the installed advisor at once without touching the implementer's files.
 It reads the change and the code and writes nothing but a rulings log beside the notes, outside the repository.
 An implementer that meets a reading the ticket, the spec and the ADRs leave open asks the advisor before it builds on a guess, and every implementer of the change gets the same ruling.
 A question that is yours, a product decision the spec never made or a one-way door it never named, the advisor refers to you rather than rules on.
@@ -123,7 +124,7 @@ The first two conform more often, so prefer them if you have the choice.
 
 ```sh
 socrates review configure      # reviewer CLI, model, effort and limits
-socrates implement configure   # how many implementers run at once, and their model and effort
+socrates implement configure   # how many implementers run at once, and the model and effort of each role
 ```
 
 `socrates review config` and `socrates implement config` print every setting in force.
