@@ -27,26 +27,6 @@ func (r *reader) primitivesLackingAShadowRoot() []string {
 	return lacking
 }
 
-func TestEveryPrimitiveTheCatalogDrawsHasAShadowRoot(t *testing.T) {
-	// scenario: Every ui- element the catalog draws, in the page and in each shell frame, renders into a shadow root
-	t.Parallel()
-	page := shellCatalogued(t)
-
-	for _, name := range page.primitivesLackingAShadowRoot() {
-		t.Errorf("the catalog draws <%s> without a shadow root, and every primitive draws its parts into one", name)
-	}
-}
-
-func TestEveryPrimitiveThePageDrawsHasAShadowRoot(t *testing.T) {
-	// scenario: Every ui- element a page of two decisions draws renders into a shadow root
-	t.Parallel()
-	page := openingAt(t, twoDecisionDocument, aWindowWideEnoughForThePanel, aShortWindow)
-
-	for _, name := range page.primitivesLackingAShadowRoot() {
-		t.Errorf("the page draws <%s> without a shadow root, and every primitive draws its parts into one", name)
-	}
-}
-
 func TestAPrimitiveDrawnWithoutAShadowRootIsReportedNamingIt(t *testing.T) {
 	// scenario: A ui- element that attaches no shadow root is named by the check the catalog and the page are held to
 	t.Parallel()

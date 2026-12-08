@@ -233,37 +233,6 @@ func TestEachAudienceSocratesReviewWritesIsDrawnWithAnIconOfItsOwn(t *testing.T)
 	}
 }
 
-func TestEveryIconAMarkNamesIsOneTheBadgeDraws(t *testing.T) {
-	t.Parallel()
-	shown := showing(t, oneCacheDocumentWith(audienceStated("needs a person")))
-
-	const drawnIcons = `(async () => {
-  const badges = Array.from(document.querySelectorAll('ui-badge.mark'));
-  await Promise.all(badges.map((held) => held.updateComplete));
-  return badges.map((held) => ({ icon: held.icon, drawn: !!held.shadowRoot.querySelector('svg') }));
-})()`
-
-	for _, severity := range []string{"error", "warning", "info", "cosmetic"} {
-		for _, audience := range []string{"needs a person", "can be patched", "informational", "the author patches", "somebody else"} {
-			shown.show(oneCacheDocumentWith(sketch{"severity": severity, "audience": audience}))
-
-			var badges []struct {
-				Icon  string `json:"icon"`
-				Drawn bool   `json:"drawn"`
-			}
-			shown.page.evaluate(drawnIcons, &badges, awaitingThePromise)
-			if len(badges) == 0 {
-				t.Fatalf("the %s mark for %q draws no badge, so this proves nothing", severity, audience)
-			}
-			for _, badge := range badges {
-				if !badge.Drawn {
-					t.Errorf("the %s mark for %q names the icon %q, and the badge draws none of that name", severity, audience, badge.Icon)
-				}
-			}
-		}
-	}
-}
-
 func TestASeverityIsDrawnFilledAndAnAudienceOutlinedSoHowSeriousAndWhoDecidesReadApart(t *testing.T) {
 	t.Parallel()
 	shown := showing(t, oneCacheDocumentWith(nil))

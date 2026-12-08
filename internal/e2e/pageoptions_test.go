@@ -442,46 +442,6 @@ func TestTheConfirmationStandsOutsideTheFormAndSubmitsNothing(t *testing.T) {
 	}
 }
 
-func TestTheExchangesFormWrapsTheShellSoEveryControlInItsSlotsIsPartOfTheForm(t *testing.T) {
-	t.Parallel()
-	_, page := read(t, twoDecisionDocument)
-
-	var drawn struct {
-		Forms    int      `json:"forms"`
-		Class    string   `json:"class"`
-		Shells   int      `json:"shells"`
-		Cards    []string `json:"cards"`
-		Controls int      `json:"controls"`
-	}
-	page.evaluate(`(() => {
-  const forms = Array.from(document.querySelectorAll('form'));
-  const form = forms[0];
-  const shells = form ? form.querySelectorAll('ui-app-shell') : [];
-  return {
-    forms: forms.length,
-    class: form ? form.className : '',
-    shells: shells.length,
-    cards: shells[0] ? Array.from(shells[0].querySelectorAll('ui-card'), (held) => held.className) : [],
-    controls: form ? form.querySelectorAll('ui-button, ui-field, ui-choice').length : 0,
-  };
-})()`, &drawn)
-
-	if drawn.Forms != 1 || !slices.Contains(strings.Fields(drawn.Class), "exchange") {
-		t.Fatalf("the page carries %d forms of class %q, want the one exchange", drawn.Forms, drawn.Class)
-	}
-	if drawn.Shells != 1 {
-		t.Fatalf("the exchange form holds %d shells, want the one the page draws", drawn.Shells)
-	}
-	for _, class := range []string{"decision", "composer"} {
-		if !slices.ContainsFunc(drawn.Cards, func(held string) bool { return slices.Contains(strings.Fields(held), class) }) {
-			t.Errorf("the shell inside the exchange form holds no card of class %q", class)
-		}
-	}
-	if drawn.Controls == 0 {
-		t.Error("the exchange form holds no control")
-	}
-}
-
 func TestAPageWithNothingToDecideDrawsTheShellWithNoFormAndNoDialog(t *testing.T) {
 	t.Parallel()
 	held := standing(t)

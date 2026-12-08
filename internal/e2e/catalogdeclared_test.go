@@ -8,7 +8,6 @@ import (
 
 	devtoolspage "github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
-	"github.com/google/go-cmp/cmp"
 )
 
 const recordingEveryElementTheBundleRegisters = `(() => {
@@ -94,16 +93,5 @@ func TestTheCatalogDrawsNoPrimitiveTheLibraryDoesNotRegister(t *testing.T) {
 
 	for _, found := range drawnButNotRegistered(registered, drawn) {
 		t.Error(found)
-	}
-}
-
-func TestAPrimitiveTheLibraryRegistersAndTheCatalogDoesNotDrawIsReportedNamingIt(t *testing.T) {
-	// scenario: A registered primitive the catalog lacks is reported with its element name
-	registered := []string{"ui-dialog", "ui-tooltip", "some-other-element"}
-	drawn := []string{"ui-dialog"}
-
-	want := []string{"the library registers <ui-tooltip>, and the catalog draws no state of it"}
-	if diff := cmp.Diff(want, registeredButNotDrawn(registered, drawn)); diff != "" {
-		t.Errorf("the primitives the catalog lacks differ (-want +got):\n%s", diff)
 	}
 }

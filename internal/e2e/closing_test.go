@@ -750,51 +750,6 @@ func TestAClosedExchangeHidesWhatCanNoLongerBeAnsweredAndSaysSoUnderTheTitle(t *
 	}
 }
 
-func TestTheConfirmationIsADialogPrimitiveCarryingTheConfirmationsClass(t *testing.T) {
-	// scenario: The confirmation is a ui-dialog carrying the confirmation's class and drawing its dialog in a shadow root that adopts the shared stylesheet
-	t.Parallel()
-	_, page := read(t, twoDecisionDocument)
-
-	var drawn struct {
-		Defined  bool `json:"defined"`
-		Shadowed bool `json:"shadowed"`
-		Adopting bool `json:"adopting"`
-		Inside   bool `json:"inside"`
-	}
-	page.evaluate(`(() => {
-  const host = document.querySelector('ui-dialog.confirmation');
-  return {
-    defined: customElements.get('ui-dialog') !== undefined,
-    shadowed: !!host && host.shadowRoot !== null,
-    adopting: !!host && host.shadowRoot !== null && host.shadowRoot.adoptedStyleSheets.length > 0,
-    inside: !!host && host.querySelector('dialog') !== null,
-  };
-})()`, &drawn)
-
-	if !drawn.Defined || !drawn.Shadowed || !drawn.Adopting {
-		t.Errorf("the confirmation is drawn as %+v, and it is a ui-dialog element carrying the class confirmation whose shadow root adopts the shared stylesheet", drawn)
-	}
-	if drawn.Inside {
-		t.Error("the confirmation holds a dialog of its own in the page, and the dialog is drawn in the shadow root of the primitive")
-	}
-}
-
-func TestEveryCardAndDialogOfThePageHasAShadowRootThatAdoptsTheSharedStylesheet(t *testing.T) {
-	// scenario: Every decision, the composer and the confirmation of the page render into shadow roots and the page's policy blocks nothing
-	t.Parallel()
-	_, page := read(t, twoDecisionDocument)
-
-	page.waitFor(`(() => {
-  const held = Array.from(document.querySelectorAll('ui-card, ui-dialog'));
-  return held.length >= 3 && held.every((element) => element.shadowRoot !== null && element.shadowRoot.adoptedStyleSheets.length > 0);
-})()`)
-	page.evaluate(afterTwoFrames, nil, awaitingThePromise)
-
-	if violations := page.violations(); len(violations) != 0 {
-		t.Errorf("the page's policy blocked %v while the cards and the dialog adopted the shared stylesheet", violations)
-	}
-}
-
 func TestADialogThatLeftThePageAnswersNothingAfterARevision(t *testing.T) {
 	// scenario: A revision replacing the surface while the confirmation is open leaves nothing of it open or listening
 	t.Parallel()

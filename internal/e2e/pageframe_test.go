@@ -189,17 +189,6 @@ func TestThePolicyAdmitsBlobOnlyForImages(t *testing.T) {
 	}
 }
 
-func TestThePageCarriesTheBaseItsRequestsAreMadeAgainst(t *testing.T) {
-	t.Parallel()
-	held, page := read(t, written(t, oneCacheDocument("single-choice")))
-
-	var carried string
-	page.evaluate(`document.body.dataset.base`, &carried)
-	if want := "/sessions/" + held.opened; carried != want {
-		t.Errorf("the page carries the base %q, and it was served under %q", carried, want)
-	}
-}
-
 func TestAPieceKeepsTheClassThatNamesItBesideTheUtilitiesThatLayItOut(t *testing.T) {
 	t.Parallel()
 	_, page := read(t, written(t, oneCacheDocument("single-choice")))

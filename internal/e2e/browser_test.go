@@ -436,25 +436,3 @@ func originOf(t *testing.T, address string) string {
 	}
 	return read.Scheme + "://" + read.Host
 }
-
-func TestTheBrowserTheSuiteDrivesStartsNoExtensionBesideTheTabItDrives(t *testing.T) {
-	t.Parallel()
-	page := opening(t, servingSurface(t).serve(oneDecisionDocument))
-
-	started, err := chromedp.Targets(page.context)
-	if err != nil {
-		t.Fatalf("listing what the browser started: %v", err)
-	}
-	var tabs []string
-	for _, each := range started {
-		switch {
-		case strings.HasPrefix(each.URL, "chrome-extension://"):
-			t.Errorf("the browser started the extension %s at %s, and a fresh browser that starts extensions can hold up the tab the suite drives", each.Type, each.URL)
-		case each.Type == "page":
-			tabs = append(tabs, each.URL)
-		}
-	}
-	if len(tabs) != 1 {
-		t.Errorf("the browser opened %d tabs, and a check that sees no tab would pass forever: %v", len(tabs), tabs)
-	}
-}

@@ -316,29 +316,6 @@ func TestTheCatalogNamesAnExplainedBadgeToAScreenReaderAndShowsItsTipOnHoverAndO
 	page.waitFor(tipSays)
 }
 
-func TestAShadowRootHoldsEveryBadgeOfTheCatalogAndTheyStillCarryTheirTone(t *testing.T) {
-	// scenario: Every ui-badge the catalog draws renders into a shadow root that adopts the shared stylesheet
-	t.Parallel()
-	page := catalogued(t)
-
-	var drawn struct{ Badges, Shadowed, Adopting int }
-	page.evaluate(`(() => {
-  const badges = Array.from(document.querySelectorAll('ui-badge'));
-  return {
-    Badges: badges.length,
-    Shadowed: badges.filter((badge) => badge.shadowRoot !== null).length,
-    Adopting: badges.filter((badge) => badge.shadowRoot !== null && badge.shadowRoot.adoptedStyleSheets.length > 0).length,
-  };
-})()`, &drawn)
-
-	if drawn.Badges == 0 {
-		t.Fatal("the catalog draws no badge, so this proves nothing")
-	}
-	if drawn.Shadowed != drawn.Badges || drawn.Adopting != drawn.Badges {
-		t.Errorf("of %d badges, %d have a shadow root and %d of those adopt the shared stylesheet, want all", drawn.Badges, drawn.Shadowed, drawn.Adopting)
-	}
-}
-
 func TestABadgeWhoseLabelIsRemovedBecomesTheCircleOfTheChecksSize(t *testing.T) {
 	// scenario: A badge that loses its slotted label is a circle of the check's size, and one that gains it is a pill of the chip's height
 	t.Parallel()

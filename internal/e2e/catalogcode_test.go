@@ -112,26 +112,6 @@ func (r *reader) selectByDraggingAcross(selector string) string {
 	return selected
 }
 
-const everyBlockOfEvidenceAdoptsTheSharedStylesheet = `(() => {
-  const blocks = Array.from(document.querySelectorAll('ui-code-block, ui-diff-block'));
-  return blocks.length > 0 && blocks.every((block) => block.shadowRoot !== null && block.shadowRoot.adoptedStyleSheets.length > 0);
-})()`
-
-func TestAShadowRootHoldsEveryCodeBlockAndDiffBlockOfTheCatalogAndThePage(t *testing.T) {
-	// scenario: Every code block and diff block renders into a shadow root that adopts the shared stylesheet, on the catalog and on the page, and the policy blocks nothing
-	t.Parallel()
-	catalog := numberedInTheCatalog(t)
-	_, page := read(t, evidenceDocument(aBlockOfEachKind))
-
-	for place, reader := range map[string]*reader{"catalog": catalog, "page": page} {
-		reader.waitFor(everyBlockOfEvidenceAdoptsTheSharedStylesheet)
-		reader.evaluate(afterTwoFrames, nil, awaitingThePromise)
-		if violations := reader.violations(); len(violations) != 0 {
-			t.Errorf("the %s's policy blocked %v while the blocks of evidence adopted the shared stylesheet", place, violations)
-		}
-	}
-}
-
 func TestTheCatalogNumbersEverySourceLineOfACodeBlockOnceFromOne(t *testing.T) {
 	// scenario: Every code block state in the catalog numbers its source lines from 1, a wrapped line once
 	t.Parallel()

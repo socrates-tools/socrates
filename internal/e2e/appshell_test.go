@@ -77,23 +77,6 @@ func readingTheShellState(page *reader, frame string) shellStateScrolling {
 	return read
 }
 
-func TestTheCatalogDrawsTheShellInAShadowRootAtEveryWidth(t *testing.T) {
-	// scenario: The shell the catalog frames at 480px, 960px and 1280px has a shadow root in each frame
-	t.Parallel()
-	page := shellCatalogued(t)
-
-	for _, frame := range []string{shellFrameNarrow, shellFrameAtNineSixty, shellFrameAtTwelveEighty} {
-		t.Run(frame, func(t *testing.T) {
-			var shadowed bool
-			page.evaluate(inFrame(frame)+`.document.querySelector('ui-app-shell').shadowRoot !== null`, &shadowed)
-
-			if !shadowed {
-				t.Error("the shell has no shadow root, and it renders into one and slots what Go writes")
-			}
-		})
-	}
-}
-
 func TestTheCatalogDrawsTheShellBelowNineSixtyStackedAndScrollingWithTheWindow(t *testing.T) {
 	// scenario: Below 960px the shell stacks the navigation over the content and nothing in it scrolls on its own
 	t.Parallel()

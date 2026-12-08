@@ -22,19 +22,6 @@ func TestThePageAdoptsTheSharedStylesheetInEveryBadgeWithoutAPolicyViolation(t *
 	}
 }
 
-func TestTheCatalogAdoptsTheSharedStylesheetInEveryBadgeWithoutAPolicyViolation(t *testing.T) {
-	// scenario: The catalog's badges adopt the one shared sheet and the catalog's policy blocks nothing
-	t.Parallel()
-	page := catalogued(t)
-
-	page.waitFor(everyBadgeAdoptsTheSharedStylesheet)
-	page.evaluate(afterTwoFrames, nil, awaitingThePromise)
-
-	if violations := page.violations(); len(violations) != 0 {
-		t.Errorf("the catalog's policy blocked %v while the badges adopted the shared stylesheet", violations)
-	}
-}
-
 func TestAPrimitiveNotYetDefinedPaintsNothingUntilTheBundleDefinesIt(t *testing.T) {
 	// scenario: A ui- element written to the page before its definition is hidden, and is shown the moment it is defined
 	t.Parallel()

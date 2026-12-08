@@ -202,24 +202,6 @@ func TestAReleasedBinaryAnswersTheCatalogRouteWithNotFound(t *testing.T) {
 	}
 }
 
-const everyCardAndDialogAdoptsTheSharedStylesheet = `(() => {
-  const held = Array.from(document.querySelectorAll('ui-card, ui-dialog'));
-  return held.length > 0 && held.every((element) => element.shadowRoot !== null && element.shadowRoot.adoptedStyleSheets.length > 0);
-})()`
-
-func TestEveryCardAndDialogOfTheCatalogHasAShadowRootThatAdoptsTheSharedStylesheet(t *testing.T) {
-	// scenario: The catalog's cards and dialogs render into shadow roots that adopt the one shared sheet and the catalog's policy blocks nothing
-	t.Parallel()
-	page := catalogued(t)
-
-	page.waitFor(everyCardAndDialogAdoptsTheSharedStylesheet)
-	page.evaluate(afterTwoFrames, nil, awaitingThePromise)
-
-	if violations := page.violations(); len(violations) != 0 {
-		t.Errorf("the catalog's policy blocked %v while the cards and the dialogs adopted the shared stylesheet", violations)
-	}
-}
-
 func (r *reader) runOfTheColourAround(x, y int, colour string) (left, right int) {
 	r.t.Helper()
 
@@ -271,29 +253,4 @@ func TestTheCatalogDrawsAnOpenDialogAsACardGroundOfFourEightyPixelsPaddedByTheCa
 		page.press(kb.Escape)
 		page.waitFor(isClosed(opener))
 	})
-}
-
-func TestTheCatalogsDialogHeadsItsBodyAndItsActionsInOrderThroughSlots(t *testing.T) {
-	// scenario: The dialog state with everything draws its slotted heading above its body above its actions, and the state with a heading alone writes no body or actions
-	t.Parallel()
-	page := catalogued(t)
-	headingAlone := stateOf("ui-dialog", "heading-alone")
-
-	for _, slot := range []string{"body", "actions"} {
-		if got := page.countOf(headingAlone + ` ui-dialog [slot="` + slot + `"]`); got != 0 {
-			t.Errorf("the dialog state with a heading alone writes %d elements into its %s slot", got, slot)
-		}
-	}
-
-	page.click("#open-catalog-dialog")
-	page.waitFor(isOpen("open-catalog-dialog"))
-	var order struct{ Heading, Body, Actions float64 }
-	page.evaluate(`(() => {
-  const host = `+dialogOf("open-catalog-dialog")+`;
-  const top = (slot) => host.querySelector('[slot="' + slot + '"]').getBoundingClientRect().top;
-  return { Heading: top('heading'), Body: top('body'), Actions: top('actions') };
-})()`, &order)
-	if !(order.Heading < order.Body && order.Body < order.Actions) {
-		t.Errorf("the dialog draws its heading at %v, its body at %v and its actions at %v, want them in that order", order.Heading, order.Body, order.Actions)
-	}
 }

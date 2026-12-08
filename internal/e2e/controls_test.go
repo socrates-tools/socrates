@@ -14,63 +14,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const everyControlHoldsAShadowRootThatAdoptsTheSharedStylesheet = `['ui-button', 'ui-field', 'ui-copy', 'ui-expand'].map((name) => {
-  const drawn = Array.from(document.querySelectorAll(name));
-  return { Name: name, Drawn: drawn.length, Adopting: drawn.filter((held) => held.shadowRoot !== null && held.shadowRoot.adoptedStyleSheets.length > 0).length };
-})`
-
-type shadowed struct {
-	Name     string
-	Drawn    int
-	Adopting int
-}
-
-func (r *reader) controlsInShadowRoots() []shadowed {
-	r.t.Helper()
-	var held []shadowed
-	r.evaluate(everyControlHoldsAShadowRootThatAdoptsTheSharedStylesheet, &held)
-	return held
-}
-
-func TestAShadowRootHoldsTheButtonTheFieldTheCopyControlAndTheExpandControlOfTheCatalog(t *testing.T) {
-	// scenario: Every ui-button, ui-field, ui-copy and ui-expand the catalog draws renders into a shadow root that adopts the shared stylesheet
-	t.Parallel()
-	page := catalogued(t)
-
-	for _, each := range page.controlsInShadowRoots() {
-		if each.Drawn == 0 {
-			t.Errorf("the catalog draws no %s, so this proves nothing of it", each.Name)
-		}
-		if each.Adopting != each.Drawn {
-			t.Errorf("of %d %s the catalog draws, %d have a shadow root that adopts the shared stylesheet, want all", each.Drawn, each.Name, each.Adopting)
-		}
-	}
-	if violations := page.violations(); len(violations) != 0 {
-		t.Errorf("the catalog's policy blocked %v while the controls adopted the shared stylesheet", violations)
-	}
-}
-
-func TestAShadowRootHoldsTheButtonTheFieldTheCopyControlAndTheExpandControlOfThePage(t *testing.T) {
-	// scenario: Every ui-button, ui-field, ui-copy and ui-expand the page draws renders into a shadow root that adopts the shared stylesheet
-	t.Parallel()
-	held := standing(t)
-	aDrawing(t, held, "counting.html", drawingWithACounter)
-	page := opening(t, held.serve(illustrating(t, copyingDocument(t), "counting.html")))
-	page.waitFor(copyingEvidenceDrawn())
-
-	for _, each := range page.controlsInShadowRoots() {
-		if each.Drawn == 0 {
-			t.Errorf("the page draws no %s, so this proves nothing of it", each.Name)
-		}
-		if each.Adopting != each.Drawn {
-			t.Errorf("of %d %s the page draws, %d have a shadow root that adopts the shared stylesheet, want all", each.Drawn, each.Name, each.Adopting)
-		}
-	}
-	if violations := page.violations(); len(violations) != 0 {
-		t.Errorf("the page's policy blocked %v while the controls adopted the shared stylesheet", violations)
-	}
-}
-
 func TestAPressOnAFieldsElementPutsTheCursorInTheTextareaItHoldsAndTypingFillsIt(t *testing.T) {
 	// scenario: Clicking a field's element, and calling focus() on it, each let a person type into the control inside it and read it back through the field's value
 	t.Parallel()

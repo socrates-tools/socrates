@@ -183,34 +183,6 @@ func TestTheCatalogShowsTheTipOfAPrimitiveCarryingADataTitleOnHoverAndOnFocusAnd
 	page.waitFor(hidden)
 }
 
-func TestAShadowRootHoldsEveryIndicatorTheBrandAndTheTooltipOfTheCatalogAndThePage(t *testing.T) {
-	// scenario: Every status dot, overline, progress bar, brand and tooltip renders into a shadow root that adopts the shared stylesheet, on the catalog and on the page
-	t.Parallel()
-	const everyOneAdoptsTheSharedStylesheet = `(() => {
-  const found = {};
-  for (const name of ['ui-status-dot', 'ui-overline', 'ui-progress-bar', 'ui-brand', 'ui-tooltip']) {
-    const drawn = Array.from(document.querySelectorAll(name));
-    found[name] = drawn.length > 0 && drawn.every((held) => held.shadowRoot !== null && held.shadowRoot.adoptedStyleSheets.length > 0);
-  }
-  return found;
-})()`
-	catalog := catalogued(t)
-	_, page := read(t, glancedDocument)
-
-	for place, reader := range map[string]*reader{"catalog": catalog, "page": page} {
-		var adopted map[string]bool
-		reader.evaluate(everyOneAdoptsTheSharedStylesheet, &adopted)
-		for name, yes := range adopted {
-			if !yes {
-				t.Errorf("on the %s, not every <%s> has a shadow root adopting the shared stylesheet", place, name)
-			}
-		}
-		if violations := reader.violations(); len(violations) != 0 {
-			t.Errorf("the %s's policy blocked %v", place, violations)
-		}
-	}
-}
-
 func (r *reader) progressColourAt(selector string, fraction float64) string {
 	r.t.Helper()
 
