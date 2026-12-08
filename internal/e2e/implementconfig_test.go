@@ -59,10 +59,10 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 	want := map[string][2]string{
 		"concurrency":              {"4", string(config.Default)},
 		"roles.implementer.model":  {"sonnet", string(config.Default)},
-		"roles.implementer.effort": {"high", string(config.Default)},
+		"roles.implementer.effort": {"medium", string(config.Default)},
 
 		"roles.implementer.codex.model":  {"", string(config.Default)},
-		"roles.implementer.codex.effort": {"high", string(config.Default)},
+		"roles.implementer.codex.effort": {"medium", string(config.Default)},
 
 		"roles.advisor.model":        {"fable", string(config.Default)},
 		"roles.advisor.effort":       {"medium", string(config.Default)},
@@ -77,6 +77,24 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 	}
 	if _, err := os.Stat(implementConfigurationPath(session)); !os.IsNotExist(err) {
 		t.Errorf("socrates implement config created %s", implementConfigurationPath(session))
+	}
+}
+
+func TestImplementConfigReportsAnImplementerEffortOfHighAsSetNotAsTheDefault(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+	stateImplementConfiguration(t, session, "roles:\n  implementer:\n    effort: high\n    codex:\n      effort: high\n")
+
+	printed, failures, code := session.Top("implement", "config")
+	if code != exit.NothingAsked {
+		t.Fatalf("socrates implement config exited %d: %s", code, failures)
+	}
+
+	reported := implementSettingsIn(t, printed)
+	for _, key := range []string{"roles.implementer.effort", "roles.implementer.codex.effort"} {
+		if want := [2]string{"high", string(config.Set)}; reported[key] != want {
+			t.Errorf("%s is reported as %v, want %v", key, reported[key], want)
+		}
 	}
 }
 
@@ -96,7 +114,7 @@ func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 		"roles.implementer.effort": {"max", string(config.Set)},
 
 		"roles.implementer.codex.model":  {"gpt-5.5", string(config.Set)},
-		"roles.implementer.codex.effort": {"high", string(config.Default)},
+		"roles.implementer.codex.effort": {"medium", string(config.Default)},
 
 		"roles.advisor.model":        {"fable", string(config.Default)},
 		"roles.advisor.effort":       {"high", string(config.Set)},

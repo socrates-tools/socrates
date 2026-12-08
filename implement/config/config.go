@@ -21,9 +21,9 @@ import (
 const (
 	DefaultConcurrency = 4
 	DefaultModel       = "sonnet"
-	DefaultEffort      = "high"
+	DefaultEffort      = "medium"
 
-	DefaultCodexEffort = "high"
+	DefaultCodexEffort = "medium"
 
 	DefaultAdvisorModel       = "fable"
 	DefaultAdvisorEffort      = "medium"

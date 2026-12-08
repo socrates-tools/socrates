@@ -64,8 +64,8 @@ func TestTheDefinitionRunsTheImplementerInTheBackgroundUnderItsOwnName(t *testin
 func TestTheDefinitionAtTheDefaultsCarriesTheDefaultModelAndEffort(t *testing.T) {
 	fields := frontMatterOf(t, skill.DefinitionFor(config.Config{}))
 
-	if fields["model"] != config.DefaultModel || fields["effort"] != config.DefaultEffort {
-		t.Errorf("the definition states model %q and effort %q, want %q and %q", fields["model"], fields["effort"], config.DefaultModel, config.DefaultEffort)
+	if fields["model"] != "sonnet" || fields["effort"] != "medium" {
+		t.Errorf("the definition states model %q and effort %q, want sonnet and medium", fields["model"], fields["effort"])
 	}
 }
 
@@ -74,6 +74,14 @@ func TestTheDefinitionAfterAPersonSetEachCarriesWhatTheyChose(t *testing.T) {
 
 	if fields["model"] != "opus" || fields["effort"] != "max" {
 		t.Errorf("the definition states model %q and effort %q, want opus and max", fields["model"], fields["effort"])
+	}
+}
+
+func TestTheDefinitionAfterAPersonSetHighEffortStatesHighRatherThanTheDefault(t *testing.T) {
+	fields := frontMatterOf(t, skill.DefinitionFor(stated("", "high")))
+
+	if fields["effort"] != "high" {
+		t.Errorf("the definition states effort %q, want high", fields["effort"])
 	}
 }
 
