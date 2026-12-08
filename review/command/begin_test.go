@@ -375,3 +375,62 @@ func flagsTakingAValue(documented string) []string {
 	slices.Sort(taking)
 	return taking
 }
+
+func TestNothingConfiguresThePath(t *testing.T) {
+	place := inprocess.Here(t)
+	place.Repository.Write("internal/added.go", "package internal\n")
+
+	for _, stated := range []string{
+		"guidance_path: docs/review.md\n",
+		"guidance:\n  path: docs/review.md\n",
+		"review_guide: docs/review.md\n",
+	} {
+		write(t, configurationAt(t), stated)
+
+		result := review(t, "begin")
+		if result.Code != exit.Unusable {
+			t.Errorf("a configuration stating %q exited %d, want %d", strings.TrimSpace(stated), result.Code, exit.Unusable)
+		}
+		named, _, _ := strings.Cut(strings.TrimSpace(stated), ":")
+		if !strings.Contains(result.Failures, named) {
+			t.Errorf("refusing %q does not name the field socrates does not have: %s", named, result.Failures)
+		}
+		if listed := names(t); len(listed) != 0 {
+			t.Errorf("a run was started anyway: %v", listed)
+		}
+	}
+}
+
+func TestANegativeGuidanceCeilingIsRefused(t *testing.T) {
+	place := inprocess.Here(t)
+	place.Repository.Write("internal/added.go", "package internal\n")
+	write(t, configurationAt(t), "guidance_ceiling: -1\n")
+
+	result := review(t, "begin")
+
+	if result.Code != exit.Unusable {
+		t.Errorf("a negative guidance ceiling exited %d, want %d", result.Code, exit.Unusable)
+	}
+	if !strings.Contains(result.Failures, "guidance_ceiling") {
+		t.Errorf("refusing a negative guidance ceiling does not name it: %s", result.Failures)
+	}
+}
+
+func TestNoSettingOfItsOwnHoldsTheVisionsCeiling(t *testing.T) {
+	place := inprocess.Here(t)
+	place.Repository.Write("internal/added.go", "package internal\n")
+
+	listed := review(t, "config")
+	if listed.Code != exit.NothingAsked {
+		t.Fatalf("socrates review config exited %d: %s", listed.Code, listed.Failures)
+	}
+	if strings.Contains(listed.Out, "vision") {
+		t.Errorf("socrates review config names a setting for the vision:\n%s", listed.Out)
+	}
+
+	write(t, configurationAt(t), "vision_ceiling: 100\n")
+	refused := review(t, "begin")
+	if refused.Code != exit.Unusable || !strings.Contains(refused.Failures, "vision_ceiling") {
+		t.Errorf("a configuration stating a ceiling for the vision exited %d: %s", refused.Code, refused.Failures)
+	}
+}

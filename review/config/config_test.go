@@ -285,3 +285,27 @@ func TestContentTheLoaderAcceptsParsesFromContentAlone(t *testing.T) {
 		t.Errorf("an empty file was refused: %v", err)
 	}
 }
+
+func TestTheCeilingIsOneSetting(t *testing.T) {
+	t.Setenv(state.HomeVariable, t.TempDir())
+	repository := t.TempDir()
+	for _, path := range []string{"socrates.yaml", ".socrates.yaml", filepath.Join(".socrates", "config.yaml")} {
+		held := filepath.Join(repository, path)
+		if err := os.MkdirAll(filepath.Dir(held), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(held, []byte("diff_ceiling: 1\nguidance_ceiling: 1\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(repository)
+
+	loaded, err := config.Load()
+	if err != nil {
+		t.Fatalf("loading the configuration beside a repository that states ceilings: %v", err)
+	}
+
+	if loaded.DiffCeiling != 0 || loaded.GuidanceCeiling != 0 {
+		t.Errorf("a repository lowered the ceilings to %d and %d, and the person's own file is the only one that states them", loaded.DiffCeiling, loaded.GuidanceCeiling)
+	}
+}
