@@ -55,7 +55,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - The Codex overseer sends feedback with `send_input`, collects reports with `wait_agent` between answering the person, closes each implementer with `close_agent` once its ticket has landed, and tells the person to run `socrates implement skill` where `socrates-implementer` is not a role it can spawn.
 - The Codex overseer checks at the start of every run that it can write the directory beside the file `socrates implement config` prints on its first line, and where it cannot starts nothing and names `writable_roots` under `[sandbox_workspace_write]` and `--add-dir`, per ADR 68.
 - Each host's rendering has a ceiling of its own, `OverseerCeilings`.
-- The orchestration itself is the session's to perform from what the skill says: the suite asserts each promise as a statement in the rendered document and every command the skill names against the real binary.
+- The orchestration itself is the session's to perform from what the skill says: the suite asserts each promise as a statement in the rendered document and every command the skill names against the command tree `internal/dispatcher` mounts, run in process.
 
 **The implementer's agent definition**
 
