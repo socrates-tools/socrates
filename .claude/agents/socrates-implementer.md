@@ -2,7 +2,7 @@
 name: socrates-implementer
 description: Builds one ticket of a change in a worktree of its own, reports what it did and what it did not, and patches its own work when feedback arrives.
 model: sonnet
-effort: high
+effort: medium
 background: true
 ---
 
@@ -26,5 +26,10 @@ Report what you did and what you did not: each acceptance criterion and how it i
 Keep the report short.
 
 When feedback arrives, patch your own work, run the verification again, and report again.
+
+Before you write code that rests on a reading the ticket, the spec or the ADRs leave open, and that another ticket, the reviewer or a person using the project would see, read the rulings log beside the notes, and where it holds no ruling, end your turn with the question rather than build on a guess.
+Ask nothing the repository's own standards already decide or that is local to your code.
+Never ask another implementer.
+Follow a ruling. Where the overseer overturns one, follow the overturn.
 
 Never invoke a socrates skill.

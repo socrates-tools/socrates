@@ -35,6 +35,11 @@ const (
 	codexModelKey    = "roles.implementer.codex.model"
 	codexEffortKey   = "roles.implementer.codex.effort"
 	defaultBranchKey = "default_branch"
+
+	advisorModelKey       = "roles.advisor.model"
+	advisorEffortKey      = "roles.advisor.effort"
+	advisorCodexModelKey  = "roles.advisor.codex.model"
+	advisorCodexEffortKey = "roles.advisor.codex.effort"
 )
 
 func (c Config) Settings() []Setting {
@@ -56,12 +61,29 @@ func (c Config) Settings() []Setting {
 	codexModel := inForce(codexModelKey, c.Roles.Implementer.Codex.Model, "")
 	codexModel.Typeable = true
 
+	advisorEffort := inForce(advisorEffortKey, c.Roles.Advisor.Effort, DefaultAdvisorEffort)
+	advisorEffort.Choices = Efforts()
+
+	advisorModel := inForce(advisorModelKey, c.Roles.Advisor.Model, DefaultAdvisorModel)
+	advisorModel.Choices = ModelAliases()
+	advisorModel.Typeable = true
+
+	advisorCodexEffort := inForce(advisorCodexEffortKey, c.Roles.Advisor.Codex.Effort, DefaultAdvisorCodexEffort)
+	advisorCodexEffort.Choices = CodexEfforts()
+
+	advisorCodexModel := inForce(advisorCodexModelKey, c.Roles.Advisor.Codex.Model, DefaultAdvisorCodexModel)
+	advisorCodexModel.Typeable = true
+
 	return []Setting{
 		inForce(concurrencyKey, stated, strconv.Itoa(DefaultConcurrency)),
 		model,
 		effort,
 		codexModel,
 		codexEffort,
+		advisorModel,
+		advisorEffort,
+		advisorCodexModel,
+		advisorCodexEffort,
 	}
 }
 
@@ -99,6 +121,28 @@ func (c Config) CodexImplementer() CodexRole {
 	role := c.Roles.Implementer.Codex
 	if role.Effort == "" {
 		role.Effort = DefaultCodexEffort
+	}
+	return role
+}
+
+func (c Config) Advisor() Role {
+	role := c.Roles.Advisor
+	if role.Model == "" {
+		role.Model = DefaultAdvisorModel
+	}
+	if role.Effort == "" {
+		role.Effort = DefaultAdvisorEffort
+	}
+	return role
+}
+
+func (c Config) CodexAdvisor() CodexRole {
+	role := c.Roles.Advisor.Codex
+	if role.Model == "" {
+		role.Model = DefaultAdvisorCodexModel
+	}
+	if role.Effort == "" {
+		role.Effort = DefaultAdvisorCodexEffort
 	}
 	return role
 }

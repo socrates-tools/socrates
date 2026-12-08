@@ -43,6 +43,7 @@ Read the settings with `socrates implement config` at the start of every run.
 `concurrency` is the most implementers running at once.
 An implementer's model and effort are not yours to pass, because the `socrates-implementer` agent definition carries them.
 Where `socrates-implementer` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
+Where `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
 
 Before the first hand-out, have one fresh subagent, not a fork of this session, read the code the change touches and write notes to `<notes>/<slug>.md`: where things live, the names the shared surfaces will use, and how the repository verifies.
 `<notes>` is the `notes/` directory beside the file `socrates implement config` prints on its first line, `~/.socrates/implement/notes/` by default, outside the repository.
@@ -96,7 +97,21 @@ Otherwise use git:
 The branch is a sibling of the change's branch rather than a child.
 
 Run the implementer in the background, as the `socrates-implementer` agent, so you stay free to talk to the person.
-Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one.
+Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the rulings log beside the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one.
+
+## The advisor
+
+After the notes are written and before the first hand-out, start one advisor, and keep it until the hand-back.
+Run it in the background, as the `socrates-advisor` agent, and continue it with `SendMessage` for every later question, so it keeps what it has ruled on.
+Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one.
+A resumed run starts a fresh one, which reads the rulings log `<notes>/<slug>-rulings.md` first.
+The advisor answers implementers only, and you never consult it: you settle your own review and the last read by your own judgement.
+
+An implementer that meets a reading the ticket, the spec and the ADRs leave open, which another ticket, the reviewer or a person using the project would see, and finds no ruling in the log, ends its turn with the question.
+Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked, and send its ruling back to the implementer that asked, as feedback.
+Answer no implementer's question yourself.
+Where the advisor refers a question to the person, relay it to the person in the terminal word for word, and relay their answer to the advisor and then to the implementer.
+While it waits, that ticket stays in progress, its implementer and worktree wait, the status table does not move, and every other ticket keeps going.
 
 ## Review
 
@@ -106,6 +121,8 @@ Read the diff itself rather than taking the report for the work.
 Review it on three counts kept apart: what the ticket, the spec and the ADRs ask, quoting the line it falls short of, the repository's own standards, citing the rule it breaks, and what `VISION.md` resists, quoting the line the diff works against.
 Where there is no vision, this count is empty and you say nothing about it.
 Name too what the diff does that the ticket does not ask for, above all what another ticket delivers.
+A diff that follows a ruling meets the count of what the ticket, the spec and the ADRs ask like any other.
+Where you judge a ruling wrong, say so in your feedback, have the advisor log the overturn, and send it to every implementer the ruling reached.
 An acceptance criterion holds only where something would fail without the work.
 Where it falls short, send feedback to the same implementer, which patches its own work and reports again.
 Set no cap on the exchanges: keep going while your judgement says the work is converging.
@@ -152,6 +169,7 @@ You are the one channel through which the person talks about the change while it
 What the person says mid-run, relay it at once to every implementer it concerns, rather than at the next landing.
 
 Reach the person in the terminal, in your own reply, and only about what coding cannot fix: a security block, a credential, an account or a permission you cannot grant yourself.
+Reach them too about what the advisor refers to them, relayed as the advisor words it.
 Ask while every implementer the question does not concern keeps working.
 Where a ticket names what it needs a person for, ask for it in the terminal before handing the ticket out.
 
@@ -183,6 +201,7 @@ Where the review cannot begin or ends escalated or failed, start no further run 
 Then remove every worktree, and tell the person in the terminal that the branch `<type>/<slug>` is ready.
 Beside it, say how the review ended, list every finding still open or the failure the reviewer gave, and list each settled finding with its reason.
 List each user story with the ticket that delivered it, and every one-way door the change walks through, or say so where there is none.
+List the rulings given, each question referred to the person with their answer, and each overturn.
 Name too the feedback you sent for the same mistake to more than one implementer, as a check the repository could run where the mistake is mechanical, or as a line for `.socrates/review-guide.md` where it is a judgement call.
 Push nothing, open no pull request and post nothing: publishing the change is the person's.
 

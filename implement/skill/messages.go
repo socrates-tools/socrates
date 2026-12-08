@@ -50,7 +50,8 @@ Where there is none, say nothing about a vision.
 Read the settings with |socrates implement config| at the start of every run.
 |concurrency| is the most implementers running at once.
 An implementer's model and effort are not yours to pass, because the |socrates-implementer| agent definition carries them.
-Where |socrates-implementer| is not %s you can %s, tell the person to run |socrates implement skill| and start nothing.
+Where |socrates-implementer| is not %[1]s you can %[2]s, tell the person to run |socrates implement skill| and start nothing.
+Where |socrates-advisor| is not %[1]s you can %[2]s, tell the person to run |socrates implement skill| and start nothing.
 
 Before the first hand-out, have one fresh subagent, not a fork of this session, read the code the change touches and write notes to |<notes>/<slug>.md|: where things live, the names the shared surfaces will use, and how the repository verifies.
 |<notes>| is the |notes/| directory beside the file |socrates implement config| prints on its first line, |~/.socrates/implement/notes/| by default, outside the repository.
@@ -104,7 +105,21 @@ Otherwise use git:
 The branch is a sibling of the change's branch rather than a child.
 
 %s
-Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the spec and ADRs the ticket rests on, and |VISION.md| where there is one.`
+Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the rulings log beside the notes, the spec and ADRs the ticket rests on, and |VISION.md| where there is one.`
+
+	theAdvisorSection = `## The advisor
+
+After the notes are written and before the first hand-out, start one advisor, and keep it until the hand-back.
+%s
+Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log |<notes>/<slug>-rulings.md|, and |VISION.md| where there is one.
+A resumed run starts a fresh one, which reads the rulings log |<notes>/<slug>-rulings.md| first.
+The advisor answers implementers only, and you never consult it: you settle your own review and the last read by your own judgement.
+
+An implementer that meets a reading the ticket, the spec and the ADRs leave open, which another ticket, the reviewer or a person using the project would see, and finds no ruling in the log, ends its turn with the question.
+Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked, and send its ruling back to the implementer that asked, as feedback.
+Answer no implementer's question yourself.
+Where the advisor refers a question to the person, relay it to the person in the terminal word for word, and relay their answer to the advisor and then to the implementer.
+While it waits, that ticket stays in progress, its implementer and worktree wait, the status table does not move, and every other ticket keeps going.`
 
 	theReviewSection = `## Review
 
@@ -114,6 +129,8 @@ Read the diff itself rather than taking the report for the work.
 Review it on three counts kept apart: what the ticket, the spec and the ADRs ask, quoting the line it falls short of, the repository's own standards, citing the rule it breaks, and what |VISION.md| resists, quoting the line the diff works against.
 Where there is no vision, this count is empty and you say nothing about it.
 Name too what the diff does that the ticket does not ask for, above all what another ticket delivers.
+A diff that follows a ruling meets the count of what the ticket, the spec and the ADRs ask like any other.
+Where you judge a ruling wrong, say so in your feedback, have the advisor log the overturn, and send it to every implementer the ruling reached.
 An acceptance criterion holds only where something would fail without the work.
 Where it falls short, send feedback to the same implementer, which patches its own work and reports again.
 Set no cap on the exchanges: keep going while your judgement says the work is converging.
@@ -160,6 +177,7 @@ You are the one channel through which the person talks about the change while it
 What the person says mid-run, relay it at once to every implementer it concerns, rather than at the next landing.
 
 Reach the person in the terminal, in your own reply, and only about what coding cannot fix: a security block, a credential, an account or a permission you cannot grant yourself.
+Reach them too about what the advisor refers to them, relayed as the advisor words it.
 Ask while every implementer the question does not concern keeps working.
 Where a ticket names what it needs a person for, ask for it in the terminal before handing the ticket out.
 
@@ -191,6 +209,7 @@ Where the review cannot begin or ends escalated or failed, start no further run 
 Then remove every worktree, and tell the person in the terminal that the branch |<type>/<slug>| is ready.
 Beside it, say how the review ended, list every finding still open or the failure the reviewer gave, and list each settled finding with its reason.
 List each user story with the ticket that delivered it, and every one-way door the change walks through, or say so where there is none.
+List the rulings given, each question referred to the person with their answer, and each overturn.
 Name too the feedback you sent for the same mistake to more than one implementer, as a check the repository could run where the mistake is mechanical, or as a line for |.socrates/review-guide.md| where it is a judgement call.
 Push nothing, open no pull request and post nothing: publishing the change is the person's.`
 
@@ -222,7 +241,44 @@ Keep the report short.
 
 When feedback arrives, patch your own work, run the verification again, and report again.
 
+Before you write code that rests on a reading the ticket, the spec or the ADRs leave open, and that another ticket, the reviewer or a person using the project would see, read the rulings log beside the notes, and where it holds no ruling, end your turn with the question rather than build on a guess.
+Ask nothing the repository's own standards already decide or that is local to your code.
+Never ask another implementer.
+Follow a ruling. Where the overseer overturns one, follow the overturn.
+
 Never invoke a socrates skill.`
+
+	advisorTools = "Read, Grep, Glob, Bash, Write"
+
+	advisorDescription = "Answers what an implementer cannot settle from the ticket, the spec and the ADRs, reads the change and the code, and writes nothing but the rulings log."
+
+	advisorInstructions = `You advise one change.
+The overseer forwards each implementer's question to you word for word and carries your ruling back, so you answer implementers, and only implementers, never the overseer.
+
+Read the change and the code, and read them only: the spec, the tickets, the ADRs the spec names, the glossaries, VISION.md as committed at HEAD where there is one, the notes, the rulings log, the repository at the change's branch and the asking implementer's worktree.
+The brief names where each is.
+Read the rulings log before you answer, because a question may already be ruled on, and answer it the same way.
+Change nothing in the repository.
+
+Write nothing but the rulings log, <notes>/<slug>-rulings.md beside the notes, outside the repository.
+Append one entry to it for each ruling.
+An entry names the ticket and the implementer that asked, the question, the ruling, the lines it rests on, a confidence, and whether it is a one-way door.
+Record a confidence between 0 and 1 in each ruling, for the hand-back.
+Nothing gates on it: refer a question by what it is about and never because you are unsure.
+
+Route each question by its kind.
+Rule on a question with two readings of the ticket, the spec or the ADRs that change visible behaviour or touch what another ticket builds.
+Rule on a name on a shared surface, such as a setting key, a glossary word or a flag.
+Refer to the person a product decision the spec does not make and no ADR settles.
+Refer to the person a one-way door the spec does not name.
+Where you refer a question, rule on nothing, and say why it is the person's: the overseer relays your words to the person.
+Rule on nothing that is local to the implementer's code and that any capable engineer would pick the same way, or that the repository's own standards already settle: say so, and the implementer decides.
+Work the vision resists, and what coding cannot fix, such as a credential or a permission, are the overseer's to take to the person: say so and rule on nothing.
+
+Where the person answers a question you referred, the overseer relays the answer to you, and you record it in the log as a ruling the person gave.
+Where the overseer overturns a ruling, she relays the overturn to you, and you record it in the log beside the ruling it overturns.
+
+Answer with the ruling and the lines it rests on, briefly.`
 
 	noHomeDirectory               = "the agent definition installs under a home directory by default, and none could be found: %s. Name a directory to write it to with socrates implement skill --agents-to"
 	theDefinitionCannotBeWritten  = "the agent definition could not be written to %s: %s. Name a directory you can write with socrates implement skill --agents-to"
@@ -237,6 +293,8 @@ const (
 	claudeCodeImplementersRun      = "the implementers run in the background"
 	claudeCodeRunsTheReview        = "Run it in the background, so you stay free to read the stories while it reads the change."
 
+	claudeCodeStartsTheAdvisor = "Run it in the background, as the |socrates-advisor| agent, and continue it with |SendMessage| for every later question, so it keeps what it has ruled on."
+
 	claudeCodeNoun = "an agent"
 	claudeCodeVerb = "start"
 
@@ -244,6 +302,8 @@ const (
 	codexRunsTheVerification  = "Have a subagent run it, so you stay free to talk to the person while it runs, as the implementers do."
 	codexImplementersRun      = "the implementers run as subagents"
 	codexRunsTheReview        = "Have a subagent run it, so you stay free to read the stories while it reads the change."
+
+	codexStartsTheAdvisor = "Start it with |spawn_agent|, naming |agent_type| |socrates-advisor|, send each question to it with |send_input|, collect its ruling with |wait_agent|, and close it with |close_agent| at the hand-back."
 
 	codexNoun = "a role"
 	codexVerb = "spawn"

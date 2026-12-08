@@ -53,6 +53,12 @@ func newSkillCommand() *cobra.Command {
 					return err
 				}
 				fmt.Fprintf(out, installedTheAgent+"\n", skill.AgentName, skill.AgentKind(installing), path)
+
+				advisorPath, err := skill.InstallAdvisor(installing, directory, stated)
+				if err != nil {
+					return err
+				}
+				fmt.Fprintf(out, installedTheAdvisor+"\n", skill.AdvisorName, skill.AgentKind(installing), advisorPath)
 			}
 			return nil
 		},

@@ -33,10 +33,10 @@ func TestEverySettingGetsOneLineOfItsOwnEndingInWhereItCameFrom(t *testing.T) {
 		keys = append(keys, fields[0])
 		sources = append(sources, fields[len(fields)-1])
 	}
-	if diff := cmp.Diff([]string{"concurrency", "roles.implementer.model", "roles.implementer.effort", "roles.implementer.codex.model", "roles.implementer.codex.effort"}, keys); diff != "" {
+	if diff := cmp.Diff([]string{"concurrency", "roles.implementer.model", "roles.implementer.effort", "roles.implementer.codex.model", "roles.implementer.codex.effort", "roles.advisor.model", "roles.advisor.effort", "roles.advisor.codex.model", "roles.advisor.codex.effort"}, keys); diff != "" {
 		t.Errorf("the keys reported differ from the settings (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"set", "default", "default", "default", "default"}, sources); diff != "" {
+	if diff := cmp.Diff([]string{"set", "default", "default", "default", "default", "default", "default", "default", "default"}, sources); diff != "" {
 		t.Errorf("where each setting came from differs (-want +got):\n%s", diff)
 	}
 }

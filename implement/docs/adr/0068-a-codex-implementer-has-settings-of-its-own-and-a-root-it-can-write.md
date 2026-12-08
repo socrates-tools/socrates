@@ -4,6 +4,7 @@
 - Date: 2026-10-15
 - Part of: codex-host
 - Amends: ADR 50
+- Amended by: ADR 105, which moves the Codex implementer's default effort to `medium`
 
 ## Decision
 

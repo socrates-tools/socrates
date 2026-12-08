@@ -64,8 +64,8 @@ func TestTheDefinitionRunsTheImplementerInTheBackgroundUnderItsOwnName(t *testin
 func TestTheDefinitionAtTheDefaultsCarriesTheDefaultModelAndEffort(t *testing.T) {
 	fields := frontMatterOf(t, skill.DefinitionFor(config.Config{}))
 
-	if fields["model"] != config.DefaultModel || fields["effort"] != config.DefaultEffort {
-		t.Errorf("the definition states model %q and effort %q, want %q and %q", fields["model"], fields["effort"], config.DefaultModel, config.DefaultEffort)
+	if fields["model"] != "sonnet" || fields["effort"] != "medium" {
+		t.Errorf("the definition states model %q and effort %q, want sonnet and medium", fields["model"], fields["effort"])
 	}
 }
 
@@ -74,6 +74,14 @@ func TestTheDefinitionAfterAPersonSetEachCarriesWhatTheyChose(t *testing.T) {
 
 	if fields["model"] != "opus" || fields["effort"] != "max" {
 		t.Errorf("the definition states model %q and effort %q, want opus and max", fields["model"], fields["effort"])
+	}
+}
+
+func TestTheDefinitionAfterAPersonSetHighEffortStatesHighRatherThanTheDefault(t *testing.T) {
+	fields := frontMatterOf(t, skill.DefinitionFor(stated("", "high")))
+
+	if fields["effort"] != "high" {
+		t.Errorf("the definition states effort %q, want high", fields["effort"])
 	}
 }
 
@@ -89,6 +97,11 @@ func TestTheDefinitionStatesTheStandingInstructions(t *testing.T) {
 		"Report what you did and what you did not",
 		"When feedback arrives, patch your own work",
 		"Never invoke a socrates skill",
+		"Before you write code that rests on a reading the ticket, the spec or the ADRs leave open, and that another ticket, the reviewer or a person using the project would see, read the rulings log",
+		"where it holds no ruling, end your turn with the question rather than build on a guess",
+		"Ask nothing the repository's own standards already decide or that is local to your code",
+		"Never ask another implementer",
+		"Follow a ruling. Where the overseer overturns one, follow the overturn",
 		"Never use git stash: the stash is shared by every worktree of the repository",
 		"Where the repository states no way of testing, write each test before the code and watch it fail",
 		"test behaviour through the public interface",
