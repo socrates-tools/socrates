@@ -36,3 +36,9 @@ One `make test` before any ticket moved a test, measured with `/usr/bin/time -l 
 - CPU time: 920.85 s (502.03 s user plus 418.82 s system).
 - `internal/e2e` alone took 137.4 s of it.
 
+After the last ticket, one `make test` with a cold test cache, measured with `/usr/bin/time -l make test` on the same machine on AC power (100%, charged), so the comparison favours the after figures somewhat.
+
+- Wall-clock time: 93.70 s.
+- CPU time: 470.17 s (286.44 s user plus 183.73 s system).
+- `internal/e2e` alone took 17.1 s of it, now run without `-race`.
+
