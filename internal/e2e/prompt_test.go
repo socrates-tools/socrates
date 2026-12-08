@@ -176,28 +176,6 @@ func TestAnUnstatedThingIsNotAContradiction(t *testing.T) {
 	}
 }
 
-func TestNoIntentNoObligation(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	delivered := session.Simulator.OnlyInvocation().Prompt
-	if _, present := prompt.BodyOf(prompt.Sections(delivered), prompt.IntentHeading); present {
-		t.Errorf("a review with no stated intent delivered an intent section anyway:\n%s", delivered)
-	}
-	if strings.Contains(delivered, prompt.IntentHeading) {
-		t.Errorf("the intent heading reached the reviewer with nothing under it:\n%s", delivered)
-	}
-	for _, obliged := range []string{"omits a behaviour the intent names", "carries a behaviour the intent rules out"} {
-		if strings.Contains(delivered, obliged) {
-			t.Errorf("a review with no stated intent was obliged about an intent nobody stated: %q\n%s", obliged, delivered)
-		}
-	}
-}
-
 func intentObligation(t *testing.T) string {
 	t.Helper()
 

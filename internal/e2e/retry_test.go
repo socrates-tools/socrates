@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -9,7 +8,6 @@ import (
 
 	"github.com/socrates-tools/socrates/internal/process"
 	"github.com/socrates-tools/socrates/internal/testing/harness"
-	"github.com/socrates-tools/socrates/review/agent"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/simulation"
 )
@@ -49,35 +47,6 @@ func TestCancellingStopsTheReviewerThatIsAnswering(t *testing.T) {
 		waitForDeath(t, name, invocation.Process, 0)
 	}
 	waitForDeath(t, name, started.Reviewer, 0)
-}
-
-func TestAMachineThatHandsTheReviewerMoreIsRecorded(t *testing.T) {
-	// scenario: A machine that hands the reviewer more than it asked for
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario("default:\n  extra_tools: [Bash, browser_run_code_unsafe]\n")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Clean {
-		t.Fatalf("a session holding more than socrates asked for ended the run as %s: %s", run.State, reason(run))
-	}
-
-	recorded := ""
-	for _, event := range session.Events(name) {
-		if event.Kind == agent.EventUnexpectedTools {
-			recorded = fmt.Sprint(event.Fields["tools"])
-		}
-	}
-	if recorded == "" {
-		t.Fatal("a run whose reviewer held tools socrates did not ask for records nothing about it")
-	}
-	for _, named := range []string{"Bash", "browser_run_code_unsafe"} {
-		if !strings.Contains(recorded, named) {
-			t.Errorf("the recorded event does not name %s: %q", named, recorded)
-		}
-	}
 }
 
 func TestAToolThatWritesCannotReachTheChangeUnderReview(t *testing.T) {

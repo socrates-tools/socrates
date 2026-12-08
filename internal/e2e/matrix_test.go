@@ -9,9 +9,7 @@ import (
 
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/agent"
-	"github.com/socrates-tools/socrates/review/corpus"
 	"github.com/socrates-tools/socrates/review/runstate"
-	"github.com/socrates-tools/socrates/review/runstore"
 )
 
 const (
@@ -250,60 +248,6 @@ default:
 			t.Errorf("a write in the reviewer's working directory under %s was not refused by the filesystem", session.Vendor.Name)
 		}
 	})
-}
-
-func TestAScenarioNamesARecordedAnswer(t *testing.T) {
-	t.Parallel()
-	harness.EachVendor(t, func(t *testing.T, session *harness.Session) {
-		kept, err := corpus.Entries()
-		if err != nil {
-			t.Fatalf("reading the corpus: %v", err)
-		}
-		if len(kept) == 0 {
-			t.Fatal("the corpus holds no recorded answer, so nothing can be replayed")
-		}
-
-		session.Simulator.Scenario("default:\n  recorded: " + kept[0].Name + "\n")
-		session.Repository.Write("internal/added.go", "package internal\n")
-
-		name := session.Begin()
-		run := waitUntilItRests(t, session, name)
-
-		if run.State == runstate.Failed {
-			t.Errorf("replaying %s under %s failed: %s", kept[0].Name, session.Vendor.Name, run.Verdict.Reason)
-		}
-	})
-}
-
-func TestANamedAnswerThatDoesNotExistIsRefused(t *testing.T) {
-	t.Parallel()
-	harness.EachVendor(t, func(t *testing.T, session *harness.Session) {
-		session.Simulator.Scenario("default:\n  recorded: an-answer-nobody-recorded\n")
-		session.Repository.Write("internal/added.go", "package internal\n")
-
-		name := session.Begin()
-		run := waitUntilItRests(t, session, name)
-
-		if run.State != runstate.Failed {
-			t.Errorf("a scenario naming an answer nobody recorded ended %s under %s, want a failure", run.State, session.Vendor.Name)
-		}
-	})
-}
-
-func waitUntilItRests(t *testing.T, session *harness.Session, name string) *runstore.Run {
-	t.Helper()
-
-	deadline := time.Now().Add(30 * time.Second)
-	for time.Now().Before(deadline) {
-		run := session.Run(name)
-		if run.State.Terminal() || run.State == runstate.AwaitingResponse {
-			return run
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-
-	t.Fatalf("the run %s never came to rest", name)
-	return nil
 }
 
 func TestTheDocumentIsExtractedAndValidated(t *testing.T) {

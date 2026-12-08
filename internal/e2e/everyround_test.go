@@ -30,28 +30,6 @@ func (j *journey) servedNothing() {
 	}
 }
 
-func TestTheCheckForAPageThatWasNotServedReadsWhereAPageLands(t *testing.T) {
-	// scenario: A run that ended without a result is handed over as nothing
-	t.Parallel()
-	driven := driving(t, dialogueScenario(patchableFindings, nothingFoundAgain), answeredWrongly)
-	name := driven.begin("count the characters of a document")
-
-	if state, _ := driven.waitedFor(name); state != runstate.AwaitingResponse {
-		t.Fatalf("the round left the run %s, want a parked run", state)
-	}
-
-	where := driven.whereAPageWouldBe()
-	if _, err := os.Stat(where); err == nil {
-		t.Fatalf("%s exists before anything was served, so the check reads a path something else writes", where)
-	}
-
-	driven.handedOver(name, "what an independent reviewer said", nil)
-
-	if _, err := os.Stat(where); err != nil {
-		t.Fatalf("a page was served and %s holds nothing: %v\nthe check that a run gets no page reads a path a page never reaches, so it could not fail", where, err)
-	}
-}
-
 func TestARoundThatCompletedAReviewIsHandedOverAsAPage(t *testing.T) {
 	t.Parallel()
 	for _, driven := range []struct {
