@@ -80,68 +80,6 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 	}
 }
 
-func TestImplementConfigReportsAnImplementerEffortOfHighAsSetNotAsTheDefault(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateImplementConfiguration(t, session, "roles:\n  implementer:\n    effort: high\n    codex:\n      effort: high\n")
-
-	printed, failures, code := session.Top("implement", "config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates implement config exited %d: %s", code, failures)
-	}
-
-	reported := implementSettingsIn(t, printed)
-	for _, key := range []string{"roles.implementer.effort", "roles.implementer.codex.effort"} {
-		if want := [2]string{"high", string(config.Set)}; reported[key] != want {
-			t.Errorf("%s is reported as %v, want %v", key, reported[key], want)
-		}
-	}
-}
-
-func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateImplementConfiguration(t, session, "concurrency: 2\nroles:\n  implementer:\n    effort: max\n    codex:\n      model: gpt-5.5\n  advisor:\n    effort: high\n    codex:\n      model: gpt-5.5\n")
-
-	printed, failures, code := session.Top("implement", "config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates implement config exited %d: %s", code, failures)
-	}
-
-	want := map[string][2]string{
-		"concurrency":              {"2", string(config.Set)},
-		"roles.implementer.model":  {"sonnet", string(config.Default)},
-		"roles.implementer.effort": {"max", string(config.Set)},
-
-		"roles.implementer.codex.model":  {"gpt-5.5", string(config.Set)},
-		"roles.implementer.codex.effort": {"medium", string(config.Default)},
-
-		"roles.advisor.model":        {"fable", string(config.Default)},
-		"roles.advisor.effort":       {"high", string(config.Set)},
-		"roles.advisor.codex.model":  {"gpt-5.5", string(config.Set)},
-		"roles.advisor.codex.effort": {"medium", string(config.Default)},
-	}
-	if diff := cmp.Diff(want, implementSettingsIn(t, printed)); diff != "" {
-		t.Errorf("what socrates implement config reports differs (-want +got):\n%s", diff)
-	}
-}
-
-func TestImplementReadsNothingFromReviewsFile(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateConfiguration(t, session, "diff_ceiling: 4096\n")
-
-	printed, failures, code := session.Top("implement", "config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates implement config exited %d: %s", code, failures)
-	}
-	for _, reported := range implementSettingsIn(t, printed) {
-		if reported[1] != string(config.Default) {
-			t.Errorf("a setting reads as %s while only review's file states anything:\n%s", reported[1], printed)
-		}
-	}
-}
-
 func defaultBranchReported(t *testing.T, printed string) (string, bool) {
 	t.Helper()
 
@@ -187,57 +125,6 @@ func TestImplementDefaultBranchSavesTheBranchForTheRepositoryAndConfigReportsItT
 func lastLine(printed string) string {
 	lines := strings.Split(strings.TrimSpace(printed), "\n")
 	return lines[len(lines)-1]
-}
-
-func TestADefaultBranchIsKeyedByAPathHoldingADotAndASecondRepositoryAddsASecondEntry(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("branch", "dev")
-	dotted := filepath.Join(t.TempDir(), "my.repo")
-	session.Repository.Git("clone", "--quiet", session.Repository.Root, dotted)
-	resolved, err := filepath.EvalSymlinks(dotted)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for directory, branch := range map[string]string{session.Repository.Root: "dev", dotted: "origin/dev"} {
-		if _, failures, code := session.TopIn(directory, "implement", "default-branch", branch); code != exit.NothingAsked {
-			t.Fatalf("saving %s exited %d: %s", branch, code, failures)
-		}
-	}
-
-	loaded, err := config.LoadFrom(implementConfigurationPath(session))
-	if err != nil {
-		t.Fatalf("loading: %v", err)
-	}
-	want := map[string]string{session.Repository.Root: "dev", resolved: "origin/dev"}
-	if diff := cmp.Diff(want, loaded.DefaultBranches); diff != "" {
-		t.Errorf("the entries differ (-want +got):\n%s", diff)
-	}
-}
-
-func TestDefaultBranchKeepsEveryCommentKeyOrderAndBlankLineOfTheFile(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("branch", "dev")
-	held := "# how many at once\nconcurrency: 2\n\n# which model\nroles:\n  implementer:\n    effort: max\n    model: opus\n"
-	stateImplementConfiguration(t, session, held)
-
-	if _, failures, code := session.Top("implement", "default-branch", "dev"); code != exit.NothingAsked {
-		t.Fatalf("saving exited %d: %s", code, failures)
-	}
-
-	want := held + "default_branches:\n  " + session.Repository.Root + ": dev\n"
-	if now := session.File(implementConfigurationPath(session)); now != want {
-		t.Errorf("the file holds:\n%s\nwant:\n%s", now, want)
-	}
-
-	if _, failures, code := session.Top("implement", "default-branch", "main"); code != exit.NothingAsked {
-		t.Fatalf("saving again exited %d: %s", code, failures)
-	}
-	if now := session.File(implementConfigurationPath(session)); !strings.HasPrefix(now, held) || !strings.HasSuffix(now, ": main\n") {
-		t.Errorf("changing the branch disturbed the rest:\n%s", now)
-	}
 }
 
 func TestImplementSkillWritesTheSettingsInForceUnderAgentsToAndRecordsTheLastPlace(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/socrates-tools/socrates/internal/skill"
+	"github.com/socrates-tools/socrates/review/agent"
 	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/reviewer"
@@ -372,5 +373,34 @@ func TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns(t *testing.T) {
 				t.Errorf("the stored run records the reviewer CLI %q, want %q", stored.ReviewerCLI, begun.reviewer)
 			}
 		})
+	}
+}
+
+func TestAReviewerCLISocratesDoesNotKnowIsRefusedByName(t *testing.T) {
+	s := newScene(t).changed("package internal\n")
+
+	_, err := reviewer.Begin(t.Context(), reviewer.Beginning{
+		Directory:       s.place.Repository.Root,
+		Store:           s.store,
+		Binary:          s.binary,
+		StartedAt:       time.Now(),
+		Retention:       aDayOfRetention,
+		GuidanceCeiling: basefile.DefaultCeiling,
+		ReviewerCLI:     "a-cli-nobody-wrote",
+	})
+
+	if err == nil {
+		t.Fatal("a reviewer CLI socrates does not know was accepted")
+	}
+	if !strings.Contains(err.Error(), "a-cli-nobody-wrote") {
+		t.Errorf("the refusal reads %q, without naming what was configured", err)
+	}
+	for _, supported := range agent.SupportedNames() {
+		if !strings.Contains(err.Error(), supported) {
+			t.Errorf("the refusal reads %q, without naming %s, which socrates does drive", err, supported)
+		}
+	}
+	if names, listErr := s.store.Names(); listErr != nil || len(names) != 0 {
+		t.Errorf("the refusal created the run directories %v (%v)", names, listErr)
 	}
 }

@@ -55,23 +55,6 @@ func TestAReviewerThatWroteFailsTheRound(t *testing.T) {
 	})
 }
 
-func TestAReviewerThatCreatedAFileFailsTheRound(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario("default:\n  writes:\n    - path: internal/reviewer-notes.md\n      content: \"some thoughts\\n\"\n      defeats_the_seal: true\n")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-
-	if run.State != runstate.Failed {
-		t.Fatalf("a reviewer that created a file ended the run as %s: %s", run.State, reason(run))
-	}
-	if !strings.Contains(reason(run), "internal/reviewer-notes.md") {
-		t.Errorf("the failure reads %q, without naming the created path", reason(run))
-	}
-}
-
 const sealScenario = `
 default:
   structured: '{"findings":[{"id":"f1","severity":"warning","file":"internal/added.go","line":1,"description":"this file has no caller, and whether it should exist at all is not something a patch settles","action":"no-op"}],"risk_level":"medium","risk_rationale":"one small file"}'
@@ -85,26 +68,6 @@ func eventNaming(t *testing.T, session *harness.Session, name, said string) stri
 		t.Fatalf("socrates review logs printed nothing for %s: %s", name, failures)
 	}
 	return lineSaying(printed, said)
-}
-
-func TestACleanReviewerPassesTheCheck(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(sealScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-
-	if named := eventNaming(t, session, name, "wrote to the snapshot worktree"); named != "" {
-		t.Errorf("a reviewer that wrote nothing was recorded as having written: %s", named)
-	}
-	if strings.Contains(reason(run), "wrote to the snapshot worktree") {
-		t.Errorf("a reviewer that wrote nothing was reported as having written: %q", reason(run))
-	}
-	if run.State != runstate.Escalated {
-		t.Fatalf("the run ended as %s, want the verdict the findings imply: %s", run.State, reason(run))
-	}
 }
 
 func TestAWriteTheSealRefusedIsNotAFindingAgainstTheReviewer(t *testing.T) {

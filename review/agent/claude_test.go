@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/socrates-tools/socrates/internal/testing/gitrepo"
@@ -628,5 +630,84 @@ func TestNothingBranchesOnWhatTheAgentSaidWentWrong(t *testing.T) {
 
 	if reported[0] != reported[1] {
 		t.Errorf("two failures differing only in what the agent said read as %q and %q, so something branched on the account", reported[0], reported[1])
+	}
+}
+
+func TestAFailedRoundKeepsWhatItGot(t *testing.T) {
+	simulated := simulator.Install(t)
+	simulated.Scenario("default:\n  behaviour: truncated-stream\n  events: 3\n")
+	claude := build(t, agent.Options{})
+
+	var kept bytes.Buffer
+	asked := request()
+	asked.Transcript = &kept
+	_, err := claude.Run(context.Background(), asked)
+
+	if err == nil || !strings.Contains(err.Error(), "truncated") {
+		t.Fatalf("a truncated stream ended with %v, want a failure naming the truncated stream", err)
+	}
+	if got := strings.Count(kept.String(), `"type":"assistant"`); got != 3 {
+		t.Errorf("the round kept %d assistant events, want the 3 that arrived:\n%s", got, kept.String())
+	}
+	if strings.HasSuffix(kept.String(), "\n") {
+		t.Errorf("the kept stream ends with a newline, so the truncated line was not kept:\n%s", kept.String())
+	}
+}
+
+type signallingWriter struct {
+	mu      sync.Mutex
+	written strings.Builder
+	arrived chan struct{}
+}
+
+func (w *signallingWriter) Write(chunk []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	w.written.Write(chunk)
+	if strings.Count(w.written.String(), "\n") >= 2 {
+		select {
+		case w.arrived <- struct{}{}:
+		default:
+		}
+	}
+	return len(chunk), nil
+}
+
+func (w *signallingWriter) text() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.written.String()
+}
+
+func TestOutputIsVisibleWhileTheReviewIsRunning(t *testing.T) {
+	simulated := simulator.Install(t)
+	simulated.Scenario("default:\n  events: 40\n  interval: 60ms\n")
+	claude := build(t, agent.Options{})
+
+	transcript := &signallingWriter{arrived: make(chan struct{}, 1)}
+	asked := request()
+	asked.Transcript = transcript
+	finished := make(chan error, 1)
+	go func() {
+		_, err := claude.Run(context.Background(), asked)
+		finished <- err
+	}()
+
+	select {
+	case <-transcript.arrived:
+	case <-time.After(15 * time.Second):
+		t.Fatal("nothing reached the transcript while the review was running")
+	}
+	select {
+	case err := <-finished:
+		t.Fatalf("the review finished (%v) before anything could be read from a running one", err)
+	default:
+	}
+	if strings.Contains(transcript.text(), `"type":"result"`) {
+		t.Errorf("the transcript already holds the result event, so it was not read part-way:\n%s", transcript.text())
+	}
+	if err := <-finished; err != nil {
+		t.Fatalf("the review failed: %v", err)
 	}
 }

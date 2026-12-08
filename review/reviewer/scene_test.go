@@ -73,6 +73,8 @@ type scene struct {
 	base           string
 	directory      string
 	vendor         *agent.Vendor
+	process        int
+	newAgent       func(runlog.Recorder) agent.Agent
 	beginnings     int
 }
 
@@ -143,12 +145,10 @@ func (s *scene) begin() *runstore.Run {
 	return run
 }
 
-func (s *scene) supervise(name string) *runstore.Run {
-	s.t.Helper()
-
+func (s *scene) supervising(name string) error {
 	events, err := runlog.Open(filepath.Join(s.store.Path(name), runlog.FileName), 0)
 	if err != nil {
-		s.t.Fatalf("opening the run's log: %v", err)
+		return err
 	}
 	vendor := agent.TheDefault()
 	if s.vendor != nil {
@@ -157,13 +157,19 @@ func (s *scene) supervise(name string) *runstore.Run {
 	supervised := reviewer.Supervise(s.t.Context(), reviewer.Supervision{
 		Store:    s.store,
 		Name:     name,
-		Process:  os.Getpid(),
+		Process:  s.processOrThisOne(),
 		Ceiling:  prompt.DefaultCeiling,
 		Recorder: events,
 		Vendor:   vendor,
-		NewAgent: func(runlog.Recorder) (agent.Agent, error) { return scriptedAgent{scene: s}, nil },
+		NewAgent: func(recorder runlog.Recorder) (agent.Agent, error) { return s.agentFor(recorder), nil },
 	})
-	if err := errors.Join(supervised, events.Close()); err != nil {
+	return errors.Join(supervised, events.Close())
+}
+
+func (s *scene) supervise(name string) *runstore.Run {
+	s.t.Helper()
+
+	if err := s.supervising(name); err != nil {
 		s.t.Fatalf("supervising the run: %v", err)
 	}
 	return s.load(name)
@@ -232,4 +238,18 @@ func (s *scene) directoryOrTheRepository() string {
 		return s.directory
 	}
 	return s.place.Repository.Root
+}
+
+func (s *scene) processOrThisOne() int {
+	if s.process != 0 {
+		return s.process
+	}
+	return os.Getpid()
+}
+
+func (s *scene) agentFor(recorder runlog.Recorder) agent.Agent {
+	if s.newAgent != nil {
+		return s.newAgent(recorder)
+	}
+	return scriptedAgent{scene: s}
 }

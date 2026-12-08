@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -44,18 +43,6 @@ func TestWithNoConfigurationFileEverySettingReportsItsDefault(t *testing.T) {
 	}
 	if _, err := os.Stat(configurationPath(t, session)); !os.IsNotExist(err) {
 		t.Errorf("socrates review config created %s", configurationPath(t, session))
-	}
-}
-
-func stateConfiguration(t *testing.T, session *harness.Session, content string) {
-	t.Helper()
-
-	path := configurationPath(t, session)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatalf("creating the configuration directory: %v", err)
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatalf("writing %s: %v", path, err)
 	}
 }
 

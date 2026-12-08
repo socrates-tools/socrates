@@ -1,8 +1,6 @@
 package e2e_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,19 +13,6 @@ func (j *journey) handedOver(name, title string, decisions []map[string]any) (re
 
 	read := j.reported(name)
 	return read, j.serve(documentFor(j.t, title, read, decisions))
-}
-
-func (j *journey) whereAPageWouldBe() string {
-	j.t.Helper()
-	return filepath.Join(j.serving().surfaceHome(), "surface.json")
-}
-
-func (j *journey) servedNothing() {
-	j.t.Helper()
-
-	if _, err := os.Stat(j.whereAPageWouldBe()); err == nil {
-		j.t.Error("a run that ended without a result was handed over as a page, and the person is being answered a question they withdrew")
-	}
 }
 
 func TestARoundThatCompletedAReviewIsHandedOverAsAPage(t *testing.T) {
@@ -117,88 +102,6 @@ func openingEither(t *testing.T, address string, answerable bool) *reader {
 		return opening(t, address)
 	}
 	return openingNothingToAnswer(t, address)
-}
-
-func TestARunThatEndedWithoutAResultIsHandedOverAsNothing(t *testing.T) {
-	t.Parallel()
-	t.Run("a run that failed", func(t *testing.T) {
-		driven := driving(t, "default:\n  behaviour: no-result\n", answeredWrongly)
-		name := driven.begin("count the characters of a document")
-
-		state, _ := driven.waitedFor(name)
-		if state != runstate.Failed {
-			t.Fatalf("a reviewer that answered nothing left the run %s, want failed", state)
-		}
-
-		reported := driven.findings(name)
-		if !strings.Contains(reported, "no review completed") {
-			t.Errorf("what the session reads about a failed run does not say that no review completed:\n%s", reported)
-		}
-
-		driven.servedNothing()
-		driven.wroteNothingItself()
-		driven.namedNothingTheSkillDoesNot()
-	})
-
-	t.Run("a run stopped after a round that completed a review", func(t *testing.T) {
-		driven := driving(t, dialogueScenario(questionOfIntent, nothingFoundAgain), answeredWrongly)
-		name := driven.begin("count the characters of a document")
-
-		if state, _ := driven.waitedFor(name); state != runstate.AwaitingResponse {
-			t.Fatalf("the round left the run %s, want a parked run", state)
-		}
-		if _, failures, code := driven.session.Socrates("cancel", name); code != 0 {
-			t.Fatalf("somebody stopping the review exited %d: %s", code, failures)
-		}
-		if stopped := driven.session.Run(name); stopped.State != runstate.Cancelled {
-			t.Fatalf("the cancelled run reads as %s", stopped.State)
-		}
-
-		printed, _, _ := driven.run("status", name)
-		if !strings.Contains(printed, string(runstate.Cancelled)) {
-			t.Errorf("what the session reads about a cancelled run does not say it was stopped:\n%s", printed)
-		}
-
-		driven.servedNothing()
-		driven.wroteNothingItself()
-		driven.namedNothingTheSkillDoesNot()
-	})
-}
-
-func TestARoundThatWaitsOnNobodyIsHandedOverAndNotWaitedOn(t *testing.T) {
-	t.Parallel()
-	for _, driven := range []struct {
-		named    string
-		scenario string
-		state    runstate.State
-	}{
-		{named: "a clean run", scenario: dialogueScenario(nothingFoundAgain, nothingFoundAgain), state: runstate.Clean},
-		{named: "a parked round the author answers alone", scenario: dialogueScenario(patchableFindings, nothingFoundAgain), state: runstate.AwaitingResponse},
-	} {
-		t.Run(driven.named, func(t *testing.T) {
-			t.Parallel()
-			journey := driving(t, driven.scenario, answeredWrongly)
-			name := journey.begin("count the characters of a document")
-
-			state, _ := journey.waitedFor(name)
-			if state != driven.state {
-				t.Fatalf("%s left the run %s, want %s", driven.named, state, driven.state)
-			}
-			if reported := journey.findings(name); strings.Contains(reported, awaitsAPerson) {
-				t.Fatalf("%s is reported as one that waits on a person:\n%s", driven.named, reported)
-			}
-
-			_, address := journey.handedOver(name, "what an independent reviewer said", nil)
-			if address == "" {
-				t.Fatal("the address handed over is empty, and the person has nothing to open")
-			}
-
-			held := journey.serving()
-			if delivered, arrived := held.awaiting(shortWindow); arrived {
-				t.Errorf("a page nobody was asked to answer delivered %+v", delivered)
-			}
-		})
-	}
 }
 
 func TestAPageNobodyWaitsOnDoesNotStopTheLoop(t *testing.T) {

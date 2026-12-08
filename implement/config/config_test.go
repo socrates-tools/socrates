@@ -378,3 +378,80 @@ func write(t *testing.T, content string) string {
 	}
 	return path
 }
+
+func settingsAsReported(loaded config.Config) map[string][2]string {
+	reported := map[string][2]string{}
+	for _, setting := range loaded.Settings() {
+		reported[setting.Key] = [2]string{setting.Value, string(setting.Source)}
+	}
+	return reported
+}
+
+func TestImplementConfigReportsAnImplementerEffortOfHighAsSetNotAsTheDefault(t *testing.T) {
+	loaded, err := config.LoadFrom(write(t, "roles:\n  implementer:\n    effort: high\n    codex:\n      effort: high\n"))
+	if err != nil {
+		t.Fatalf("loading: %v", err)
+	}
+
+	reported := settingsAsReported(loaded)
+	for _, key := range []string{"roles.implementer.effort", "roles.implementer.codex.effort"} {
+		if want := [2]string{"high", string(config.Set)}; reported[key] != want {
+			t.Errorf("%s is reported as %v, want %v", key, reported[key], want)
+		}
+	}
+
+	atTheDefault, err := config.LoadFrom(write(t, "roles:\n  implementer:\n    effort: "+config.DefaultEffort+"\n"))
+	if err != nil {
+		t.Fatalf("loading: %v", err)
+	}
+	if got, want := settingsAsReported(atTheDefault)["roles.implementer.effort"], [2]string{config.DefaultEffort, string(config.Set)}; got != want {
+		t.Errorf("an effort a person wrote that equals the default is reported as %v, want %v", got, want)
+	}
+}
+
+func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
+	loaded, err := config.LoadFrom(write(t, "concurrency: 2\nroles:\n  implementer:\n    effort: max\n    codex:\n      model: gpt-5.5\n  advisor:\n    effort: high\n    codex:\n      model: gpt-5.5\n"))
+	if err != nil {
+		t.Fatalf("loading: %v", err)
+	}
+
+	want := map[string][2]string{
+		"concurrency":              {"2", string(config.Set)},
+		"roles.implementer.model":  {"sonnet", string(config.Default)},
+		"roles.implementer.effort": {"max", string(config.Set)},
+
+		"roles.implementer.codex.model":  {"gpt-5.5", string(config.Set)},
+		"roles.implementer.codex.effort": {"medium", string(config.Default)},
+
+		"roles.advisor.model":        {"fable", string(config.Default)},
+		"roles.advisor.effort":       {"high", string(config.Set)},
+		"roles.advisor.codex.model":  {"gpt-5.5", string(config.Set)},
+		"roles.advisor.codex.effort": {"medium", string(config.Default)},
+	}
+	if diff := cmp.Diff(want, settingsAsReported(loaded)); diff != "" {
+		t.Errorf("what is reported differs (-want +got):\n%s", diff)
+	}
+}
+
+func TestImplementReadsNothingFromReviewsFile(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(state.HomeVariable, root)
+	reviews := filepath.Join(root, "review", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(reviews), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(reviews, []byte("diff_ceiling: 4096\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := config.Load()
+	if err != nil {
+		t.Fatalf("loading implement's configuration beside review's file: %v", err)
+	}
+
+	for key, reported := range settingsAsReported(loaded) {
+		if reported[1] != string(config.Default) {
+			t.Errorf("%s reads as %s while only review's file states anything", key, reported[1])
+		}
+	}
+}

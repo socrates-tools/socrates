@@ -55,30 +55,6 @@ func TestAnUnsupportedCLIIsRefusedBeforeAnythingHappens(t *testing.T) {
 	}
 }
 
-func TestAReviewerCLISocratesDoesNotKnowIsRefusedByName(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	nameTheReviewerCLI(t, session, "a-cli-nobody-wrote")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	_, failures, code := session.Socrates("begin")
-
-	if code != 3 {
-		t.Fatalf("socrates review begin exited %d under a reviewer CLI socrates does not know, want the usage code: %s", code, failures)
-	}
-	if !strings.Contains(failures, "a-cli-nobody-wrote") {
-		t.Errorf("the refusal reads %q, without naming what was configured", failures)
-	}
-	for _, supported := range agent.SupportedNames() {
-		if !strings.Contains(failures, supported) {
-			t.Errorf("the refusal reads %q, without naming %s, which socrates does drive", failures, supported)
-		}
-	}
-	if invocations := session.Simulator.Invocations(); len(invocations) != 0 {
-		t.Errorf("the refusal spawned %d reviewers", len(invocations))
-	}
-}
-
 func nameTheReviewerCLI(t *testing.T, session *harness.Session, named string) {
 	t.Helper()
 

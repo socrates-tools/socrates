@@ -4,13 +4,11 @@ package agent_test
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
+	"github.com/socrates-tools/socrates/internal/process"
 	"github.com/socrates-tools/socrates/internal/testing/simulator"
 	"github.com/socrates-tools/socrates/review/agent"
 	"github.com/socrates-tools/socrates/review/simulation"
@@ -108,18 +106,27 @@ func waitUntilGone(t *testing.T, pid int, what string) {
 }
 
 func gone(pid int) bool {
-	if err := syscall.Kill(pid, 0); err != nil {
-		return true
+	return !process.Alive(pid)
+}
+
+func TestReapingHappensOnErrorToo(t *testing.T) {
+	simulated := simulator.Install(t)
+	simulated.Scenario("default:\n  behaviour: no-result\n  child_command: [sleep, \"120\"]\n")
+	claude := build(t, agent.Options{})
+
+	if _, err := claude.Run(context.Background(), request()); err == nil {
+		t.Fatal("an agent that sent no result succeeded")
 	}
 
-	stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
-	if err != nil {
-		return true
+	child := simulated.OnlyInvocation().Child
+	if child == 0 {
+		t.Fatal("the simulator started no child, so this test does not reach the process group")
 	}
-	closing := strings.LastIndexByte(string(stat), ')')
-	if closing < 0 {
-		return false
+	deadline := time.Now().Add(10 * time.Second)
+	for process.Alive(child) && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
 	}
-	fields := strings.Fields(string(stat)[closing+1:])
-	return len(fields) > 0 && fields[0] == "Z"
+	if process.Alive(child) {
+		t.Errorf("the child the agent spawned (process %d) is still running after the agent failed", child)
+	}
 }

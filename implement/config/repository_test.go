@@ -202,3 +202,68 @@ func TestInsideARepositoryTheSettingsEndWithItsDefaultBranchAndEmptyWhereNothing
 		t.Errorf("outside a repository the settings hold %d rows, want %d", len(outside), len(loaded.Settings()))
 	}
 }
+
+func TestADefaultBranchIsKeyedByAPathHoldingADotAndASecondRepositoryAddsASecondEntry(t *testing.T) {
+	gitrepo.Hermetic(t)
+	main := gitrepo.New(t)
+	main.Git("branch", "dev")
+	dotted := filepath.Join(t.TempDir(), "my.repo")
+	main.Git("clone", "--quiet", main.Root, dotted)
+	resolved, err := filepath.EvalSymlinks(dotted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "implement", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for directory, branch := range map[string]string{main.Root: "dev", dotted: "origin/dev"} {
+		keyed, err := config.RepositoryAt(directory)
+		if err != nil {
+			t.Fatalf("locating the repository of %s: %v", directory, err)
+		}
+		if err := config.RequireBranch(keyed, branch); err != nil {
+			t.Fatalf("the repository of %s holds no %s: %v", directory, branch, err)
+		}
+		if err := config.RememberDefaultBranch(path, keyed, branch); err != nil {
+			t.Fatalf("saving %s: %v", branch, err)
+		}
+	}
+
+	loaded, err := config.LoadFrom(path)
+	if err != nil {
+		t.Fatalf("loading: %v", err)
+	}
+	want := map[string]string{main.Root: "dev", resolved: "origin/dev"}
+	if diff := cmp.Diff(want, loaded.DefaultBranches); diff != "" {
+		t.Errorf("the entries differ (-want +got):\n%s", diff)
+	}
+}
+
+func TestDefaultBranchKeepsEveryCommentKeyOrderAndBlankLineOfTheFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "implement", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	held := "# how many at once\nconcurrency: 2\n\n# which model\nroles:\n  implementer:\n    effort: max\n    model: opus\n"
+	if err := os.WriteFile(path, []byte(held), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := config.RememberDefaultBranch(path, "/work/my.repo", "dev"); err != nil {
+		t.Fatalf("saving: %v", err)
+	}
+	written, _ := os.ReadFile(path)
+	if want := held + "default_branches:\n  /work/my.repo: dev\n"; string(written) != want {
+		t.Errorf("the file holds:\n%s\nwant:\n%s", written, want)
+	}
+
+	if err := config.RememberDefaultBranch(path, "/work/my.repo", "main"); err != nil {
+		t.Fatalf("saving again: %v", err)
+	}
+	now, _ := os.ReadFile(path)
+	if !strings.HasPrefix(string(now), held) || !strings.HasSuffix(string(now), ": main\n") || strings.Contains(string(now), ": dev") {
+		t.Errorf("changing the branch disturbed the rest or kept the old entry:\n%s", now)
+	}
+}

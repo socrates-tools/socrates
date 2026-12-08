@@ -9,9 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/socrates-tools/socrates/review/agent"
 	"github.com/socrates-tools/socrates/review/dialogue"
 	"github.com/socrates-tools/socrates/review/report"
 	"github.com/socrates-tools/socrates/review/reviewer"
+	"github.com/socrates-tools/socrates/review/runlog"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/runstore"
 )
@@ -508,5 +510,130 @@ func TestAQuestionThatReachesTheCapEscalatesWithEverythingKept(t *testing.T) {
 		if written.Size() == 0 {
 			t.Errorf("%s is empty", path)
 		}
+	}
+}
+
+func TestARoundThatWaitsOnNobodyIsHandedOverAndNotWaitedOn(t *testing.T) {
+	for _, driven := range []struct {
+		named string
+		state runstate.State
+		first string
+	}{
+		{"a clean run", runstate.Clean, nothingFound},
+		{"a parked round the author answers alone", runstate.AwaitingResponse, patchableFindings},
+	} {
+		t.Run(driven.named, func(t *testing.T) {
+			s := newScene(t).answering(driven.first).changed(answeredWrongly)
+			s.intent = whatTheIntentAsked
+
+			run := s.supervise(s.begin().Name)
+
+			if run.State != driven.state {
+				t.Fatalf("%s left the run %s, want %s", driven.named, run.State, driven.state)
+			}
+			reported, err := report.FindingsOf(s.store, run.Name)
+			if err != nil {
+				t.Fatalf("reading the findings: %v", err)
+			}
+			if said := strings.Join(reported.Lines(), "\n"); strings.Contains(said, "awaits a person") {
+				t.Errorf("%s is reported as one that waits on a person:\n%s", driven.named, said)
+			}
+			if reported.AwaitsAPerson {
+				t.Errorf("%s is reported as one that waits on a person in what a session reads as data", driven.named)
+			}
+		})
+	}
+}
+
+func TestARunThatEndedWithoutAResultIsHandedOverAsNothing(t *testing.T) {
+	t.Run("a run that failed", func(t *testing.T) {
+		s := newScene(t).answering("not a document at all").changed(answeredWrongly)
+
+		run := s.supervise(s.begin().Name)
+
+		if run.State != runstate.Failed {
+			t.Fatalf("a reviewer that answered nothing usable left the run %s, want failed", run.State)
+		}
+		reported, err := report.FindingsOf(s.store, run.Name)
+		if err != nil {
+			t.Fatalf("reading the findings: %v", err)
+		}
+		if said := strings.Join(reported.Lines(), "\n"); !strings.Contains(said, "no review completed") {
+			t.Errorf("what the session reads about a failed run does not say that no review completed:\n%s", said)
+		}
+	})
+
+	t.Run("a run stopped after a round that completed a review", func(t *testing.T) {
+		s := newScene(t)
+		name := s.parked(questionOfIntent, nothingFound)
+
+		if _, err := reviewer.Cancel(context.Background(), s.store, name); err != nil {
+			t.Fatalf("somebody stopping the review: %v", err)
+		}
+
+		if stopped := s.load(name); stopped.State != runstate.Cancelled {
+			t.Fatalf("the cancelled run reads as %s", stopped.State)
+		}
+		if printed := strings.Join(s.statusOf(name).Lines(), "\n"); !strings.Contains(printed, string(runstate.Cancelled)) {
+			t.Errorf("what the session reads about a cancelled run does not say it was stopped:\n%s", printed)
+		}
+	})
+}
+
+func TestStatusStaysSmallWhenTheReviewerIsLoud(t *testing.T) {
+	quiet := newScene(t).answering(nothingFound).changed("package internal\n")
+	quietName := quiet.supervise(quiet.begin().Name).Name
+
+	loud := newScene(t).answering(nothingFound).changed("package internal\n")
+	loudName := loud.supervise(loud.begin().Name).Name
+	events, err := runlog.Open(filepath.Join(loud.store.Path(loudName), runlog.FileName), 0)
+	if err != nil {
+		t.Fatalf("opening the log of the loud run: %v", err)
+	}
+	for count := range 60 {
+		if err := events.Record(runlog.Event{Kind: "agent-event", Subject: loudName, Fields: map[string]any{"count": count}}); err != nil {
+			t.Fatalf("recording a noisy event: %v", err)
+		}
+	}
+	if err := events.Close(); err != nil {
+		t.Fatalf("closing the log: %v", err)
+	}
+
+	if got, want := len(loud.statusOf(loudName).Lines()), len(quiet.statusOf(quietName).Lines()); got != want {
+		t.Errorf("the status printed %d lines for a loud reviewer and %d for a quiet one", got, want)
+	}
+}
+
+func TestACleanReviewerPassesTheCheck(t *testing.T) {
+	s := newScene(t).answering(escalatingFindings).changed(answeredWrongly)
+
+	run := s.supervise(s.begin().Name)
+
+	if told := s.told(run.Name); strings.Contains(told, "wrote to the snapshot worktree") {
+		t.Errorf("a reviewer that wrote nothing was recorded as having written: %s", told)
+	}
+	if strings.Contains(reasonOf(run), "wrote to the snapshot worktree") {
+		t.Errorf("a reviewer that wrote nothing was reported as having written: %q", reasonOf(run))
+	}
+	if run.State != runstate.Escalated {
+		t.Fatalf("the run ended as %s, want the verdict the findings imply: %s", run.State, reasonOf(run))
+	}
+}
+
+func TestAReviewerThatCreatedAFileFailsTheRound(t *testing.T) {
+	s := newScene(t).answering(nothingFound).changed("package internal\n")
+	s.afterAnswering = func(request agent.Request) {
+		inside := filepath.Join(request.Dir, "internal")
+		_ = os.Chmod(inside, 0o755)
+		_ = os.WriteFile(filepath.Join(inside, "reviewer-notes.md"), []byte("some thoughts\n"), 0o644)
+	}
+
+	run := s.supervise(s.begin().Name)
+
+	if run.State != runstate.Failed {
+		t.Fatalf("a reviewer that created a file ended the run as %s: %s", run.State, reasonOf(run))
+	}
+	if !strings.Contains(reasonOf(run), "internal/reviewer-notes.md") {
+		t.Errorf("the failure reads %q, without naming the created path", reasonOf(run))
 	}
 }
