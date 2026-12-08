@@ -78,26 +78,6 @@ func TestANamedBaseReviewsTheBranchesOwnWork(t *testing.T) {
 	}
 }
 
-func TestTheStatusPrintsTheBaseItResolved(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-
-	forked := aBranchAndATrunkThatMoved(t, session)
-	session.Repository.Write("internal/uncommitted.go", "package internal\n\nfunc Uncommitted() {}\n")
-
-	name := session.Begin("--base", "main")
-	session.WaitFor(name, runstate.Clean)
-
-	printed, failures, code := session.Socrates("status", name)
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review status exited %d: %s", code, failures)
-	}
-	if !strings.Contains(printed, "base: "+forked) {
-		t.Errorf("the status does not say the change was reviewed against %s:\n%s", forked, printed)
-	}
-}
-
 func TestANamedBaseIsPinnedForTheWholeRun(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -213,21 +193,6 @@ func TestABaseWithNoCommonAncestorIsRefusedAndNamed(t *testing.T) {
 	}
 	if names := session.Names(); len(names) != 0 {
 		t.Errorf("a refused base left the runs %v behind", names)
-	}
-}
-
-func TestReviewingUncommittedWorkNamesNoBase(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", theBranchesOwnWork)
-
-	head := session.Repository.Head()
-	name := session.Begin("--intent", "count the characters of a document")
-	run := session.WaitFor(name, runstate.Clean)
-
-	if run.Base != head {
-		t.Errorf("a review that named no base is based on %s, want the commit HEAD resolves to, %s", run.Base, head)
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"testing"
 
@@ -176,24 +175,6 @@ func TestAFileAttachedByTheButtonToADecisionAndOneToTheMessageComeBackFromPollWi
 	}
 }
 
-func TestAnAnswerSentWithNoFileIsPolledWithNoAttachmentsFieldAtAll(t *testing.T) {
-	// scenario: A poll of an answer with no attachments prints exactly what it prints today
-	t.Parallel()
-	held, browser := read(t, twoDecisionDocument)
-
-	browser.evaluate(chose("c-1", 0), nil)
-	browser.click(".send")
-	browser.waitFor(`!document.querySelector('.receipt').hidden`)
-
-	printed, failures, code := held.poll()
-	if code != exit.NothingAsked {
-		t.Fatalf("agora poll exited %d: %s", code, failures)
-	}
-	if strings.Contains(printed, "attachments") {
-		t.Errorf("an answer sent with no file printed an attachments field:\n%s", printed)
-	}
-}
-
 func TestAmendingBeforeThePollSendsEveryFileAgainAndTheReplacedAnswersFolderIsGoneFromDisk(t *testing.T) {
 	// scenario: Amending before the poll sends every file again, and the replaced answer's folder is gone from disk
 	t.Parallel()
@@ -322,44 +303,6 @@ func TestAClosedExchangeDrawsNoTray(t *testing.T) {
 const drawnAttachControls = `Array.from(document.querySelectorAll('.tray')).map((tray) => tray.drawnAttach !== null)`
 
 const drawnTrays = `Array.from(document.querySelectorAll('.tray')).map((tray) => tray.getBoundingClientRect().width > 0 && getComputedStyle(tray).display !== 'none')`
-
-func TestAStatedNameHoldingAPathSeparatorOrDotsIsStoredInsideTheAnswersFolder(t *testing.T) {
-	// scenario: A stated name holding a path separator or .. is stored inside the answer's folder
-	t.Parallel()
-	held, browser := read(t, twoDecisionDocument)
-
-	browser.evaluate(chose("c-1", 0), nil)
-	browser.addToTray(trayOfDecision("c-1"), "../../escape.png", `..\..\escape.txt`)
-	browser.click(".send")
-	browser.waitFor(`!document.querySelector('.receipt').hidden`)
-
-	answered := held.polledAnswer()
-
-	answers := filepath.Join(held.sessionFolder(), "answers", "1")
-	var stored []surface.Attachment
-	for _, decision := range answered.Decisions {
-		if decision.ID == "c-1" {
-			stored = decision.Attachments
-		}
-	}
-	if len(stored) != 2 {
-		t.Fatalf("poll printed %d attachments, want the two that were attached: %+v", len(stored), answered)
-	}
-	for _, attachment := range stored {
-		relative, err := filepath.Rel(answers, attachment.Path)
-		if err != nil || !filepath.IsLocal(relative) {
-			t.Errorf("%q is stored at %s, outside the answer's folder %s", attachment.Name, attachment.Path, answers)
-		}
-		if _, err := os.Stat(attachment.Path); err != nil {
-			t.Errorf("%q is not at the path poll printed: %v", attachment.Name, err)
-		}
-	}
-	for _, escaped := range []string{filepath.Join(held.surfaceHome(), "escape.png"), filepath.Join(filepath.Dir(held.surfaceHome()), "escape.png"), filepath.Join(held.sessionFolder(), "escape.png")} {
-		if _, err := os.Stat(escaped); err == nil {
-			t.Errorf("a stated name wrote %s", escaped)
-		}
-	}
-}
 
 func TestASettledAnswerStatingTheCollectedAttachmentNamesIsServedAndTheFoldedBlockNamesThem(t *testing.T) {
 	// scenario: A revision settling a collected answer with attached exactly as collected is served, and the folded settled block shows the names

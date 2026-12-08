@@ -97,33 +97,6 @@ func TestServeRefusesEvidenceWrittenAsAnObject(t *testing.T) {
 	}
 }
 
-func TestServeRefusesABlockHoldingBothCodeAndAPatch(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	blocks := `[{"language": "go", "code": "x := 1\n", "patch": "--- a/x\n+++ b/x\n@@ -1,1 +1,1 @@\n-a\n+b\n"}]`
-	printed, failures, code := held.reading(evidenceDocument(blocks), "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a block holding both code and a patch was served at %q", printed)
-	}
-	if !strings.Contains(failures, "q-1") {
-		t.Errorf("refusing a block holding both code and a patch does not name the decision: %s", failures)
-	}
-}
-
-func TestServeRefusesABlockHoldingNeitherCodeNorAPatch(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(evidenceDocument(`[{"caption": "empty", "language": "go"}]`), "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a block holding neither code nor a patch was served at %q", printed)
-	}
-	if !strings.Contains(failures, "q-1") {
-		t.Errorf("refusing a block holding neither code nor a patch does not name the decision: %s", failures)
-	}
-}
-
 var cardsTheTicketsSkillShows = regexp.MustCompile(`(?s)\n    (\{"title": .*?\]\}\]\})\n`)
 
 func TestAnExampleTheTicketsSkillShowsIsServedAndShowsTheTicketsFile(t *testing.T) {

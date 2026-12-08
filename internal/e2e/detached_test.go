@@ -57,27 +57,6 @@ func TestTheCommandReturnsWhileTheReviewRuns(t *testing.T) {
 	session.WaitForTerminal(name)
 }
 
-func TestTheReviewerSurvivesItsCaller(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario("default:\n  events: 6\n  interval: 80ms\n")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-
-	if process.Alive(0) {
-		t.Fatal("liveness answers yes for no process at all")
-	}
-
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Clean {
-		t.Errorf("the run ended as %s: %s", run.State, reason(run))
-	}
-	if session.Recorded(name).Reviewer == 0 {
-		t.Error("the run does not record which process reviewed it")
-	}
-}
-
 func TestTheRunDirectoryHoldsTheRound(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)

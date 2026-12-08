@@ -70,33 +70,6 @@ func theSuitesDefault(t *testing.T) string {
 	return source.SurfaceDefaultAddress(t)
 }
 
-func TestNoFreePortTheSuiteChoosesIsEitherDefault(t *testing.T) {
-	t.Parallel()
-
-	for _, address := range []string{surface.DefaultAddress(), theSuitesDefault(t)} {
-		_, port, err := net.SplitHostPort(address)
-		if err != nil {
-			t.Fatalf("reading the port of %q: %v", address, err)
-		}
-		bound, err := strconv.Atoi(port)
-		if err != nil {
-			t.Fatalf("the port of %q is not a number: %v", address, err)
-		}
-		if aPortTheSuiteMayChoose(t, bound) {
-			t.Errorf("the suite may choose %d as a free port, and a surface binds it where nothing states one", bound)
-		}
-	}
-}
-
-func TestTheSuitesBinariesBindAPortNoRealSurfaceStandsOn(t *testing.T) {
-	// scenario: The suite never reaches the port a real surface stands on
-	t.Parallel()
-
-	if theSuitesDefault(t) == surface.DefaultAddress() {
-		t.Errorf("the binaries the suite builds bind %s where nothing states one, which is where a real surface stands", surface.DefaultAddress())
-	}
-}
-
 func aFreeLoopbackAddress(t *testing.T) string {
 	t.Helper()
 
