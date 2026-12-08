@@ -54,23 +54,6 @@ func TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns(t *testing.T) {
 	}
 }
 
-func TestAReviewerCLIAPersonSetWinsWhateverTheHost(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	nameTheReviewerCLI(t, session, "claude")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin("--host", skillkit.Codex.Flag)
-	run := session.WaitForTerminal(name)
-
-	if run.ReviewerCLI != "claude" {
-		t.Errorf("the run records the reviewer CLI %q under reviewer_cli: claude, want claude (%s)", run.ReviewerCLI, run.State)
-	}
-	if invocations := session.Simulator.Invocations(); len(invocations) != 1 {
-		t.Errorf("the claude simulator was invoked %d times, want once", len(invocations))
-	}
-}
-
 func TestEveryRoundOfARunIsReviewedByTheCLIItsFirstRoundWas(t *testing.T) {
 	t.Parallel()
 

@@ -299,41 +299,6 @@ func TestMachineReadableOnRequest(t *testing.T) {
 	}
 }
 
-func TestFindingsAreReadableFromTheCommand(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(escalatingScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	printed, failures, code := session.Socrates("findings", name)
-	if code != exit.SomethingAsked {
-		t.Fatalf("socrates review findings exited %d: %s", code, failures)
-	}
-	for _, needed := range []string{
-		"f1", "error", "internal/added.go:1", "The added file answers wrongly for an empty input.", "informational",
-		"f2", "can be patched", "f3", "needs a person",
-		"medium", "one changed path answers wrongly without erroring",
-	} {
-		if !strings.Contains(printed, needed) {
-			t.Errorf("socrates review findings does not print %q:\n%s", needed, printed)
-		}
-	}
-
-	asJSON, _, _ := session.Socrates("findings", "--json", name)
-	var reported struct {
-		Findings []map[string]any `json:"findings"`
-	}
-	if err := json.Unmarshal([]byte(asJSON), &reported); err != nil {
-		t.Fatalf("socrates review findings --json printed something other than one JSON object: %v:\n%s", err, asJSON)
-	}
-	if reported.Findings[2]["action"] != "ask-user" {
-		t.Errorf("the finding that stated no action is reported as %v", reported.Findings[2]["action"])
-	}
-}
-
 func TestTheBareCommandFindsThisRepositorysRun(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)

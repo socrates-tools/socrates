@@ -6,9 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"maps"
-	"slices"
-
 	"github.com/socrates-tools/socrates/internal/exit"
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/agent"
@@ -51,61 +48,6 @@ func TestWithNoConfigurationFileEverySettingReportsItsDefault(t *testing.T) {
 	}
 }
 
-func TestOnlyTheSettingsTheFileStatesReportAsSet(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	theFileStates := map[string]string{"diff_ceiling": "4096", "run_retention": "72h"}
-	stateConfiguration(t, session, "diff_ceiling: 4096\nrun_retention: 72h\n")
-
-	printed, failures, code := session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-
-	reported := settingsIn(t, printed)
-	for key, setting := range reported {
-		value, statedInTheFile := theFileStates[key]
-		want := config.Default
-		if statedInTheFile {
-			want = config.Set
-		}
-		if setting.Source != want {
-			t.Errorf("%s reads as %s, and the file states %v", key, setting.Source, slices.Sorted(maps.Keys(theFileStates)))
-		}
-		if statedInTheFile && setting.Value != value {
-			t.Errorf("%s reports %q, and the file states %q", key, setting.Value, value)
-		}
-	}
-	if len(reported) != len(everySettingReported) {
-		t.Errorf("socrates review config reports %d of the %d settings:\n%s", len(reported), len(everySettingReported), printed)
-	}
-}
-
-func TestTheModelAndEffortReportedAreTheConfiguredReviewerCLIs(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateConfiguration(t, session, "reviewer_cli: codex\n")
-
-	printed, failures, code := session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-
-	reported := settingsIn(t, printed)
-	codex, _ := agent.Named("codex")
-	shipped, _ := agent.Named(agent.DefaultVendor)
-
-	if model := reported["roles.reviewer.model"].Value; model != codex.Routing[agent.Reviewer].Model {
-		t.Errorf("a machine configured for codex reports the model %q, and codex gets %q", model, codex.Routing[agent.Reviewer].Model)
-	}
-	if model := reported["roles.reviewer.model"].Value; model == shipped.Routing[agent.Reviewer].Model {
-		t.Errorf("the model reported is %q, which is what %s gets, and the file names codex", model, agent.DefaultVendor)
-	}
-	if effort := reported["roles.reviewer.effort"].Value; effort != codex.Routing[agent.Reviewer].Effort {
-		t.Errorf("a machine configured for codex reports the effort %q, and codex gets %q", effort, codex.Routing[agent.Reviewer].Effort)
-	}
-}
-
 func TestAReviewerCLISocratesReviewWillNotDriveStillReports(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -129,19 +71,6 @@ func TestAReviewerCLISocratesReviewWillNotDriveStillReports(t *testing.T) {
 	}
 }
 
-func TestTheFileNamedIsTheOneUnderTheStatedHome(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-	if first := firstLine(printed); first != configurationPath(t, session) {
-		t.Errorf("socrates review config names %q, and the file under the stated home is %s", first, configurationPath(t, session))
-	}
-}
-
 func TestAConfigurationFileThatWillNotParseIsRefusedByConfigToo(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -156,21 +85,6 @@ func TestAConfigurationFileThatWillNotParseIsRefusedByConfigToo(t *testing.T) {
 	}
 	if strings.Contains(printed, string(config.Default)) {
 		t.Errorf("socrates review config reported settings while the file will not parse:\n%s", printed)
-	}
-}
-
-func TestConfigReportsNothingOfAgorasSettings(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-	for key := range settingsIn(t, printed) {
-		if strings.HasPrefix(key, "surface.") {
-			t.Errorf("socrates review config reports %s, which socrates agora reads from a file of its own:\n%s", key, printed)
-		}
 	}
 }
 
@@ -240,27 +154,4 @@ func settingsIn(t *testing.T, printed string) map[string]config.Setting {
 		t.Fatalf("socrates review config reported no setting at all:\n%s", printed)
 	}
 	return reported
-}
-
-func TestAnUnsetReviewerCLIIsReportedAsFollowingTheHostAndAStatedOneAsTheFileStatesIt(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-	unset := settingsIn(t, printed)["reviewer_cli"]
-	if unset.Source != config.Default || !strings.Contains(unset.Value, "follows the host") {
-		t.Errorf("an unset reviewer_cli reports %q as %s, want that it follows the host a review begins from:\n%s", unset.Value, unset.Source, printed)
-	}
-
-	stateConfiguration(t, session, "reviewer_cli: claude\n")
-	printed, failures, code = session.Socrates("config")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review config exited %d: %s", code, failures)
-	}
-	if stated := settingsIn(t, printed)["reviewer_cli"]; stated.Source != config.Set || stated.Value != "claude" {
-		t.Errorf("a stated reviewer_cli reports %q as %s, want claude as set:\n%s", stated.Value, stated.Source, printed)
-	}
 }

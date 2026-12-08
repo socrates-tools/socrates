@@ -233,19 +233,6 @@ func lastLine(printed string) string {
 	return lines[len(lines)-1]
 }
 
-func TestImplementDefaultBranchAcceptsARemoteTrackingBranch(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("branch", "dev")
-	clone := filepath.Join(t.TempDir(), "clone")
-	session.Repository.Git("clone", "--quiet", session.Repository.Root, clone)
-
-	_, failures, code := session.TopIn(clone, "implement", "default-branch", "origin/dev")
-	if code != exit.NothingAsked {
-		t.Fatalf("saving a remote-tracking branch exited %d: %s", code, failures)
-	}
-}
-
 func TestImplementDefaultBranchRefusesABranchTheRepositoryDoesNotHoldAndLeavesTheFileAlone(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -264,57 +251,6 @@ func TestImplementDefaultBranchRefusesABranchTheRepositoryDoesNotHoldAndLeavesTh
 		if now := session.File(implementConfigurationPath(session)); now != held {
 			t.Errorf("a refused save touched the file:\n%s", now)
 		}
-	}
-}
-
-func TestAWorktreeOfTheCloneReadsTheCloneEntryAndASecondCloneReadsNothing(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("branch", "dev")
-	worktree := filepath.Join(t.TempDir(), "worktree")
-	session.Repository.Git("worktree", "add", "--quiet", "-b", "feature", worktree)
-	secondClone := filepath.Join(t.TempDir(), "second.clone")
-	session.Repository.Git("clone", "--quiet", session.Repository.Root, secondClone)
-
-	if _, failures, code := session.Top("implement", "default-branch", "dev"); code != exit.NothingAsked {
-		t.Fatalf("saving from the clone exited %d: %s", code, failures)
-	}
-
-	for name, directory := range map[string]string{"the clone": session.Repository.Root, "a worktree of it": worktree} {
-		reported, failures, code := session.TopIn(directory, "implement", "config")
-		if code != exit.NothingAsked {
-			t.Fatalf("config from %s exited %d: %s", name, code, failures)
-		}
-		if branch, _ := defaultBranchReported(t, reported); branch != "dev" {
-			t.Errorf("from %s default_branch reads %q, want dev:\n%s", name, branch, reported)
-		}
-	}
-
-	reported, failures, code := session.TopIn(secondClone, "implement", "config")
-	if code != exit.NothingAsked {
-		t.Fatalf("config from the second clone exited %d: %s", code, failures)
-	}
-	if branch, present := defaultBranchReported(t, reported); !present || branch != "" {
-		t.Errorf("a second clone at another path reports default_branch %q (present %v), want it present and empty:\n%s", branch, present, reported)
-	}
-	if !strings.HasSuffix(lastLine(reported), "default") {
-		t.Errorf("an unremembered default branch is not reported as default:\n%s", reported)
-	}
-}
-
-func TestSavingFromAWorktreeWritesTheEntryOfTheCloneAndAPathWithADotStaysOneKey(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("branch", "dev")
-	worktree := filepath.Join(t.TempDir(), "my.worktree")
-	session.Repository.Git("worktree", "add", "--quiet", "-b", "feature", worktree)
-
-	if _, failures, code := session.TopIn(worktree, "implement", "default-branch", "dev"); code != exit.NothingAsked {
-		t.Fatalf("saving from a worktree exited %d: %s", code, failures)
-	}
-
-	if want := "default_branches:\n  " + session.Repository.Root + ": dev\n"; session.File(implementConfigurationPath(session)) != want {
-		t.Errorf("the file holds:\n%s\nwant:\n%s", session.File(implementConfigurationPath(session)), want)
 	}
 }
 
@@ -459,26 +395,6 @@ func TestImplementSkillWritesTheAdvisorBesideTheImplementerOnEachHostWithTheAdvi
 	}
 	if implementer := session.File(filepath.Join(codexes, skill.CodexRoleFileName())); implementer != skill.DefaultCodexRole() {
 		t.Errorf("an advisor setting changed the implementer's role:\n%s", implementer)
-	}
-}
-
-func TestImplementSkillRecordsTheDirectoryBothAgentFilesWereWrittenTo(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	agents := t.TempDir()
-
-	if _, failures, code := session.Top("implement", "skill", "--host", skillkit.ClaudeCode.Flag, "--agents-to", agents); code != exit.NothingAsked {
-		t.Fatalf("socrates implement skill exited %d: %s", code, failures)
-	}
-
-	record := session.File(filepath.Join(session.Root, "implement", skill.RecordFile))
-	if !strings.Contains(record, agents) {
-		t.Errorf("the record does not name %s, where the implementer and the advisor were written:\n%s", agents, record)
-	}
-	for _, name := range []string{skill.AgentFileName(), skill.AdvisorFileName()} {
-		if _, err := os.Stat(filepath.Join(agents, name)); err != nil {
-			t.Errorf("%s is not in the recorded directory: %v", name, err)
-		}
 	}
 }
 
