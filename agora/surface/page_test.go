@@ -1,7 +1,9 @@
 package surface_test
 
 import (
+	"html"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/socrates-tools/socrates/agora/document"
@@ -46,17 +48,30 @@ func openingAFixture(t *testing.T, markup string) *browser.Page {
 
 	served := servingInTheHomeAlreadySet(t, document.Document{Title: "a fixture"}, noIdleLimit)
 	page := browser.Open(t)
-	page.Intercepting(served.at(theFixtureRoute), browser.Fulfilling(200, "text/html", fixtureAround(markup)))
+	page.Intercepting(served.at(theFixtureRoute), browser.Fulfilling(200, "text/html", fixtureAround(markup, policyOfTheShell(t, served))))
 	page.Navigate(served.at(theFixtureRoute))
 	page.WaitFor(`customElements.get('ui-button') !== undefined`)
 	return page
 }
 
-func fixtureAround(markup string) string {
+var shellPolicyMeta = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="([^"]*)">`)
+
+func policyOfTheShell(t *testing.T, served *standing) string {
+	t.Helper()
+
+	found := shellPolicyMeta.FindStringSubmatch(served.responseTo(t, served.under("")).body)
+	if found == nil {
+		t.Fatal("the shell the surface serves carries no Content-Security-Policy meta tag")
+	}
+	return html.UnescapeString(found[1])
+}
+
+func fixtureAround(markup, policy string) string {
 	return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="` + html.EscapeString(policy) + `">
 <link rel="stylesheet" href="/assets/surface.css">
 </head>
 <body data-catalog-frame="` + aCatalogFrameNoneDraws + `">
