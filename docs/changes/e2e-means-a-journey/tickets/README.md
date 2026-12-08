@@ -23,8 +23,8 @@ Spec: ../spec.md. Decisions: [ADR 106](../../../adr/0106-an-end-to-end-test-is-a
 | [3.2: agora's, design's, implement's and the dispatcher's commands are tested in process](3.2-other-commands-in-process.md) | 2 | done |
 | [3.3: The settings menus are tested through the model](3.3-menus-through-the-model.md) | 2 | done |
 | [4.1: The page has a test home with one shared browser and no binary](4.1-the-page-test-home.md) | 1 | done |
-| [4.2: What the page does is tested in its home](4.2-page-behaviour-moved.md) | 2, 4.1 | in progress |
-| [4.3: Every primitive is tested in the page's home](4.3-primitives-moved.md) | 2, 4.1 | pending |
+| [4.2: What the page does is tested in its home](4.2-page-behaviour-moved.md) | 2, 4.1 | done |
+| [4.3: Every primitive is tested in the page's home](4.3-primitives-moved.md) | 2, 4.1 | in progress |
 | [5: Prompts, snapshots, records, scripts and repository files are tested where they live](5-the-rest-moved.md) | 2 | pending |
 | [6: What stays end to end runs cheaply](6-what-remains-runs-cheaply.md) | 3.1, 3.2, 3.3, 4.2, 4.3, 5 | pending |
 
