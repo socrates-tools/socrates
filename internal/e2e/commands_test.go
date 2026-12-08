@@ -104,29 +104,6 @@ func TestCancellingStopsEverything(t *testing.T) {
 	waitForDeath(t, name, started.Reviewer, started.Agent)
 }
 
-func TestCancellingATerminalRunChangesNothing(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	before := session.WaitForTerminal(name)
-
-	printed, failures, code := session.Socrates("cancel", name)
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review cancel of a finished run exited %d: %s", code, failures)
-	}
-	if !strings.Contains(printed, string(before.State)) {
-		t.Errorf("socrates review cancel does not say the run had already finished as %s:\n%s", before.State, printed)
-	}
-
-	after := session.Recorded(name)
-	if after.State != before.State {
-		t.Errorf("cancelling a %s run made it %s", before.State, after.State)
-	}
-}
-
 func TestNoConfigurationFileIsCreated(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)

@@ -556,3 +556,38 @@ func TestARoundThatFailedBeforeAnsweringRecordsTheFailure(t *testing.T) {
 		t.Error("a round that failed before answering also records that the session said nothing about its tools, which says less than the failure beside it")
 	}
 }
+
+func TestNoSessionIsCarried(t *testing.T) {
+	simulated := simulator.Install(t)
+	claude := build(t, agent.Options{})
+
+	first, err := claude.Run(context.Background(), request())
+	if err != nil {
+		t.Fatalf("running the first round: %v", err)
+	}
+	if first.SessionID == "" {
+		t.Fatal("the first round names no session, so this test would prove nothing")
+	}
+	if _, err := claude.Run(context.Background(), request()); err != nil {
+		t.Fatalf("running the second round: %v", err)
+	}
+
+	invocations := simulated.Invocations()
+	if len(invocations) != 2 {
+		t.Fatalf("the reviewer was invoked %d times, want twice", len(invocations))
+	}
+	second := invocations[1]
+	if second.Process == invocations[0].Process {
+		t.Error("the second round ran in the first round's process")
+	}
+	for _, resuming := range []string{"--resume", "--continue", "--session-id", "--fork-session", "--replay-user-messages"} {
+		if second.Has(resuming) {
+			t.Errorf("the second round was invoked with %s", resuming)
+		}
+	}
+	for _, argument := range append(slices.Clone(second.Arguments), second.Prompt) {
+		if strings.Contains(argument, first.SessionID) {
+			t.Errorf("the second round was invoked naming the first round's session %s", first.SessionID)
+		}
+	}
+}

@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	MostEndToEndTests     = 167
+	MostEndToEndTests     = 150
 	MostBrowserTests      = 31
 	browserLaunchCall     = "NewExecAllocator"
 	browserPackagePath    = "internal/testing/browser"

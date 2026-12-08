@@ -214,3 +214,7 @@ func (s *scene) kinds(name string) []string {
 func fixed(finding, note string) dialogue.Response {
 	return dialogue.Response{Finding: finding, Resolution: dialogue.Fixed, Reason: note}
 }
+
+func rejected(finding, reason string) dialogue.Response {
+	return dialogue.Response{Finding: finding, Resolution: dialogue.Rejected, Reason: reason}
+}
