@@ -4,16 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
-	"strings"
-	"testing"
-	"time"
-
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/chromedp"
 	"github.com/socrates-tools/socrates/agora/document"
 	"github.com/socrates-tools/socrates/agora/surface"
 	"github.com/socrates-tools/socrates/internal/testing/browser"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
 )
 
 type reader struct {
@@ -168,14 +167,6 @@ func (r *reader) settled() {
 	r.WaitFor("!!document.querySelector('" + r.painted + "') && !!window.getComputedStyle(document.body).backgroundColor")
 }
 
-func (r *reader) says(words string) bool {
-	r.t.Helper()
-
-	var held bool
-	r.Evaluate(`document.querySelector('.surface').textContent.includes(`+jsonOf(r.t, words)+`)`, &held)
-	return held
-}
-
 func chose(decision string, option int) string {
 	return fmt.Sprintf(`document.querySelector('.decision[data-decision="%s"] .choice[value="%d"]').click()`, decision, option)
 }
@@ -253,7 +244,7 @@ func asWritten(t *testing.T, document sketch) string {
 func openingAlongside(t *testing.T, first *reader, address string) *reader {
 	t.Helper()
 
-	held := readerOver(t, first.Page.OpenAlongside(t), first.ready, first.painted)
+	held := readerOver(t, first.OpenAlongside(t), first.ready, first.painted)
 	held.Navigate(address)
 	held.drawn()
 	held.settled()

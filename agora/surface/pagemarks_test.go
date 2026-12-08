@@ -1,6 +1,7 @@
-package e2e_test
+package surface_test
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
@@ -8,6 +9,83 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/google/go-cmp/cmp"
 )
+
+func (r *revisions) markOf(within, kind string) *markRead {
+	r.t.Helper()
+
+	var read *markRead
+	r.page.Evaluate(markReading(within, kind), &read)
+	return read
+}
+
+func (r *revisions) hovering(within, kind string) tipped {
+	r.t.Helper()
+
+	r.page.do(
+		sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}),
+		chromedp.Focus(chromedp.CSS(within+" .mark."+kind)),
+	)
+	var said tipped
+	r.page.Evaluate(whatTheTipSays, &said)
+	return said
+}
+
+func severityStated(severity string) sketch {
+	return sketch{"severity": severity}
+}
+
+func oneCacheDocumentWith(stated sketch) sketch {
+	decision := aCacheDecision("single-choice")
+	delete(decision, "severity")
+	delete(decision, "audience")
+	for key, value := range stated {
+		decision[key] = value
+	}
+	return aDocument("one thing to settle", nil, decision)
+}
+
+func audienceStated(audience string) sketch {
+	return sketch{"audience": audience}
+}
+
+type marked struct {
+	Found bool    `json:"found"`
+	Name  string  `json:"name"`
+	Said  string  `json:"said"`
+	Size  float64 `json:"size"`
+	Shown bool    `json:"shown"`
+	First bool    `json:"first"`
+	Floor float64 `json:"floor"`
+}
+
+func aDecision(id string, stated sketch) sketch {
+	decision := sketch{
+		"id":       id,
+		"question": "what should be done about " + id,
+		"mode":     "single-choice",
+		"options":  []sketch{leaveIt(id)},
+	}
+	maps.Copy(decision, stated)
+	return decision
+}
+
+func anEntry(id, name, severity, audience, location string) sketch {
+	entry := sketch{"id": id}
+	for key, value := range map[string]string{"name": name, "severity": severity, "audience": audience, "location": location} {
+		if value != "" {
+			entry[key] = value
+		}
+	}
+	return entry
+}
+
+func leastSevereFirstSource() []sketch {
+	return []sketch{
+		anEntry("c-3", "the log line says nothing", "info", "the author patches", "internal/cache/read.go:80"),
+		anEntry("c-2", "the write counts twice", "warning", "the author patches", "internal/cache/write.go:12"),
+		anEntry("c-1", "the read is unlocked", "error", "needs a person", "internal/cache/read.go:41"),
+	}
+}
 
 type markRead struct {
 	Label    string `json:"label"`
@@ -37,46 +115,22 @@ func markReading(within, kind string) string {
 })()`
 }
 
+const whatTheTipSays = `(() => {
+  const tip = document.querySelector('.tooltip');
+  return { shown: !tip.hidden && tip.getBoundingClientRect().height > 0, said: (tip.heading + ' ' + tip.hint).trim() };
+})()`
+
+type tipped struct {
+	Shown bool   `json:"shown"`
+	Said  string `json:"said"`
+}
+
+func leaveIt(id string) sketch {
+	return sketch{"label": "leave it", "meaning": "acceptable here", "command": "agree " + id}
+}
+
 func jsonText(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `\'`) + "'"
-}
-
-func (r *revisions) markOf(within, kind string) *markRead {
-	r.t.Helper()
-
-	var read *markRead
-	r.page.evaluate(markReading(within, kind), &read)
-	return read
-}
-
-func (r *revisions) hovering(within, kind string) tipped {
-	r.t.Helper()
-
-	r.page.do(
-		sending(emulation.SetFocusEmulationEnabled, emulation.SetFocusEmulationEnabledParams{Enabled: true}),
-		chromedp.Focus(chromedp.CSS(within+" .mark."+kind)),
-	)
-	var said tipped
-	r.page.evaluate(whatTheTipSays, &said)
-	return said
-}
-
-func severityStated(severity string) sketch {
-	return sketch{"severity": severity}
-}
-
-func audienceStated(audience string) sketch {
-	return sketch{"audience": audience}
-}
-
-func oneCacheDocumentWith(stated sketch) sketch {
-	decision := aCacheDecision("single-choice")
-	delete(decision, "severity")
-	delete(decision, "audience")
-	for key, value := range stated {
-		decision[key] = value
-	}
-	return aDocument("one thing to settle", nil, decision)
 }
 
 func TestASeverityMarkSaysWhatTheSeverityMeans(t *testing.T) {
@@ -163,11 +217,11 @@ func TestAMarkOnACardSaysItsNameAndAMarkInTheIndexOnlyDrawsIt(t *testing.T) {
 
 func TestAnUnstatedSeverityOrAudienceIsNotMarked(t *testing.T) {
 	t.Parallel()
-	_, page := read(t, written(t, oneCacheDocumentWith(nil)))
+	_, page := read(t, asWritten(t, oneCacheDocumentWith(nil)))
 
 	for _, kind := range []string{"severity", "audience"} {
 		var marks int
-		page.evaluate(`document.querySelectorAll('.decision .mark.`+kind+`').length`, &marks)
+		page.Evaluate(`document.querySelectorAll('.decision .mark.`+kind+`').length`, &marks)
 		if marks != 0 {
 			t.Errorf("a decision stating no %s carries %d %s marks", kind, marks, kind)
 		}
@@ -301,16 +355,16 @@ func TestAnIndexEntryReadFromTheSourceMarksYourCallToo(t *testing.T) {
 func TestTheIndexCountsWhatArrivesChosenAsAnswered(t *testing.T) {
 	t.Parallel()
 	recommended := aDecision("c-3", sketch{"options": []sketch{{"label": "leave it", "meaning": "acceptable here", "command": "agree c-3", "recommended": true}}})
-	_, page := read(t, written(t, aDocument("three things to settle", leastSevereFirstSource(), recommended, aDecision("c-2", nil), aDecision("c-1", nil))))
+	_, page := read(t, asWritten(t, aDocument("three things to settle", leastSevereFirstSource(), recommended, aDecision("c-2", nil), aDecision("c-1", nil))))
 
 	var said string
-	page.evaluate(`document.querySelector('.progress-said').textContent.replace(/\s+/g, ' ').trim()`, &said)
+	page.Evaluate(`document.querySelector('.progress-said').textContent.replace(/\s+/g, ' ').trim()`, &said)
 	if said != "1 of 3 answered" {
 		t.Errorf("the index says %q, and one of three decisions arrives with its recommendation chosen", said)
 	}
 
 	var answered map[string]string
-	page.evaluate(`Object.fromEntries(Array.from(document.querySelectorAll('a.entry-link')).map((held) => [held.dataset.decision, held.querySelector('.answered').dataset.answered]))`, &answered)
+	page.Evaluate(`Object.fromEntries(Array.from(document.querySelectorAll('a.entry-link')).map((held) => [held.dataset.decision, held.querySelector('.answered').dataset.answered]))`, &answered)
 	if diff := cmp.Diff(map[string]string{"c-1": "no", "c-2": "no", "c-3": "yes"}, answered); diff != "" {
 		t.Errorf("what the index marks as answered differs (-want +got):\n%s", diff)
 	}

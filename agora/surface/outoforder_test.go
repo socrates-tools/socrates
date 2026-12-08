@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"fmt"
@@ -10,6 +10,7 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 )
 
 type heldAnswer struct {
@@ -19,7 +20,7 @@ type heldAnswer struct {
 
 func continuing(t *testing.T, page *reader, request fetch.RequestID) {
 	t.Helper()
-	if _, err := chromedp.Run(page.context, sending(fetch.ContinueResponse, fetch.ContinueResponseParams{RequestID: request})); err != nil {
+	if _, err := chromedp.Run(page.Context, sending(fetch.ContinueResponse, fetch.ContinueResponseParams{RequestID: request})); err != nil {
 		t.Errorf("letting a document answer through: %v", err)
 	}
 }
@@ -34,7 +35,7 @@ func holdingTheFirstDocumentAnswer(t *testing.T, page *reader) <-chan heldAnswer
 
 	first := make(chan heldAnswer, 1)
 	var once sync.Once
-	paused := chromedp.Events(page.context, fetch.RequestPaused)
+	paused := chromedp.Events(page.Context, fetch.RequestPaused)
 	go func() {
 		for event, err := range paused {
 			if err != nil {
@@ -57,7 +58,7 @@ func TestAnEarlierRevisionsAnswerArrivingAfterALaterOneReplacesNothing(t *testin
 	// scenario: When the answer for revision 2 arrives after the page shows revision 3, the page keeps revision 3
 	t.Parallel()
 	held, page := read(t, twoDecisionDocument)
-	page.waitForTheStream()
+	page.WaitForTheStream()
 
 	first := holdingTheFirstDocumentAnswer(t, page)
 	revise := func(revision int) {
@@ -73,11 +74,11 @@ func TestAnEarlierRevisionsAnswerArrivingAfterALaterOneReplacesNothing(t *testin
 	}
 
 	revise(3)
-	page.waitFor(`document.body.dataset.revision === '3'`)
-	page.waitFor(`document.title === 'revision 3'`)
+	page.WaitFor(`document.body.dataset.revision === '3'`)
+	page.WaitFor(`document.title === 'revision 3'`)
 
 	finished := make(chan struct{})
-	loaded := chromedp.Events(page.context, network.LoadingFinished)
+	loaded := chromedp.Events(page.Context, network.LoadingFinished)
 	go func() {
 		defer close(finished)
 		for event, err := range loaded {
@@ -92,13 +93,13 @@ func TestAnEarlierRevisionsAnswerArrivingAfterALaterOneReplacesNothing(t *testin
 	case <-time.After(10 * time.Second):
 		t.Fatal("the answer for revision 2 never finished loading")
 	}
-	page.evaluate(`new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, awaitingThePromise)
+	page.Evaluate(`new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)))`, nil, browser.AwaitingThePromise)
 
 	var shown struct {
 		Revision string `json:"revision"`
 		Title    string `json:"title"`
 	}
-	page.evaluate(`({ revision: document.body.dataset.revision, title: document.title })`, &shown)
+	page.Evaluate(`({ revision: document.body.dataset.revision, title: document.title })`, &shown)
 	if shown.Revision != "3" || shown.Title != "revision 3" {
 		t.Errorf("after revision 2's answer arrived late the page shows revision %s titled %q, want revision 3 titled %q", shown.Revision, shown.Title, "revision 3")
 	}

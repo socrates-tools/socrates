@@ -1,37 +1,63 @@
-package e2e_test
+package surface_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/chromedp/chromedp"
 )
 
-func illustrated(decision sketch, path string) sketch {
-	decision["illustration"] = sketch{"path": path}
-	return aDocument("one thing to settle", nil, decision)
-}
-
-func withADrawing(t *testing.T, decision sketch) (*surfaced, *reader) {
+func withADrawing(t *testing.T, decision sketch) (*standing, *reader) {
 	t.Helper()
 
-	held := standing(t)
+	held := aSurface(t)
 	aDrawing(t, held, "drawings/q3.html", "<!doctype html><p>a drawing</p>")
-	return held, opening(t, held.serve(written(t, illustrated(decision, "drawings/q3.html"))))
-}
-
-type drawnFrame struct {
-	Sandbox string `json:"sandbox"`
-	Source  string `json:"source"`
-	Title   string `json:"title"`
+	return held, opening(t, held.serve(asWritten(t, illustratedSketch(decision, "drawings/q3.html"))))
 }
 
 func framesOf(page *reader) []drawnFrame {
 	page.t.Helper()
 
 	var drawn []drawnFrame
-	page.evaluate(`Array.from(document.querySelectorAll('iframe'), (held) => ({ sandbox: held.getAttribute('sandbox') || '', source: held.getAttribute('src') || '', title: held.getAttribute('title') || '' }))`, &drawn)
+	page.Evaluate(`Array.from(document.querySelectorAll('iframe'), (held) => ({ sandbox: held.getAttribute('sandbox') || '', source: held.getAttribute('src') || '', title: held.getAttribute('title') || '' }))`, &drawn)
 	return drawn
+}
+
+func policyOfThePage(page *reader) string {
+	page.t.Helper()
+
+	var policy string
+	page.Evaluate(`document.querySelector('meta[http-equiv="Content-Security-Policy" i]').content`, &policy)
+	return policy
+}
+
+const (
+	aWindowWideEnoughForTheShell = 1100
+	aWindowWideEnoughForThePanel = 1400
+	aShortWindow                 = 700
+)
+
+func aDrawing(t *testing.T, held *standing, name, contents string) {
+	t.Helper()
+
+	path := filepath.Join(held.where, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("making the folder of %s: %v", name, err)
+	}
+	if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+		t.Fatalf("writing the drawing %s: %v", name, err)
+	}
+}
+
+func illustratedSketch(decision sketch, path string) sketch {
+	decision["illustration"] = sketch{"path": path}
+	return aDocument("one thing to settle", nil, decision)
+}
+
+type drawnFrame struct {
+	Sandbox string `json:"sandbox"`
+	Source  string `json:"source"`
+	Title   string `json:"title"`
 }
 
 func TestThePageCarriesTheBrandRatherThanTheNameOfTheServer(t *testing.T) {
@@ -42,7 +68,7 @@ func TestThePageCarriesTheBrandRatherThanTheNameOfTheServer(t *testing.T) {
 		Wordmark string `json:"wordmark"`
 		Body     string `json:"body"`
 	}
-	page.evaluate(`({
+	page.Evaluate(`({
   wordmark: (document.querySelector('.wordmark') || { textContent: '' }).textContent.trim(),
   body: document.body.textContent.toLowerCase(),
 })`, &drawn)
@@ -57,7 +83,7 @@ func TestThePageCarriesTheBrandRatherThanTheNameOfTheServer(t *testing.T) {
 
 func TestAnExchangeThatIsOverSaysSoUnderTheTitle(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	address := held.serve(twoDecisionDocument)
 	page := opening(t, address)
 
@@ -76,16 +102,16 @@ func TestAnExchangeThatIsOverSaysSoUnderTheTitle(t *testing.T) {
 	}
 
 	var open notice
-	page.evaluate(whatTheNoticeIs, &open)
+	page.Evaluate(whatTheNoticeIs, &open)
 	if !open.Hidden {
 		t.Error("a page that is open says the exchange is over")
 	}
 
-	held.end(held.opened)
+	held.end(held.session)
 	ended := openingAlongside(t, page, address)
 
 	var over notice
-	ended.evaluate(whatTheNoticeIs, &over)
+	ended.Evaluate(whatTheNoticeIs, &over)
 	if over.Hidden {
 		t.Error("a page drawn over hides the notice that says so")
 	}
@@ -108,7 +134,7 @@ func TestAnIllustrationIsAFrameSandboxedToScriptAlone(t *testing.T) {
 	if frames[0].Sandbox != "allow-scripts" {
 		t.Errorf("the frame is sandboxed with %q, want allow-scripts and nothing else, so the drawing runs in an opaque origin", frames[0].Sandbox)
 	}
-	if want := "/sessions/" + held.opened + "/illustrations/c-1/q3.html"; frames[0].Source != want {
+	if want := "/sessions/" + held.session + "/illustrations/c-1/q3.html"; frames[0].Source != want {
 		t.Errorf("the frame is drawn from %q, want %q", frames[0].Source, want)
 	}
 	if frames[0].Title == "" {
@@ -126,26 +152,18 @@ func TestTheFrameSourceEscapesTheDecisionIdentifierAndKeepsTheFileName(t *testin
 	if len(frames) != 1 {
 		t.Fatalf("a decision carrying an illustration drew %d frames", len(frames))
 	}
-	if want := "/sessions/" + held.opened + "/illustrations/a%20b%2Fc%3Fd/q3.html"; frames[0].Source != want {
+	if want := "/sessions/" + held.session + "/illustrations/a%20b%2Fc%3Fd/q3.html"; frames[0].Source != want {
 		t.Errorf("the frame is drawn from %q, want %q", frames[0].Source, want)
 	}
 }
 
 func TestADecisionWithNoIllustrationDrawsNoFrame(t *testing.T) {
 	t.Parallel()
-	_, page := read(t, written(t, oneCacheDocument("single-choice")))
+	_, page := read(t, asWritten(t, oneCacheDocument("single-choice")))
 
 	if frames := framesOf(page); len(frames) != 0 {
 		t.Errorf("a decision carrying no illustration drew %d frames", len(frames))
 	}
-}
-
-func policyOfThePage(page *reader) string {
-	page.t.Helper()
-
-	var policy string
-	page.evaluate(`document.querySelector('meta[http-equiv="Content-Security-Policy" i]').content`, &policy)
-	return policy
 }
 
 func TestThePolicyAdmitsTheFrameAndEmbedsNothingACallerWrote(t *testing.T) {
@@ -166,7 +184,7 @@ func TestThePolicyAdmitsTheFrameAndEmbedsNothingACallerWrote(t *testing.T) {
 	}
 
 	var embedded int
-	page.evaluate(`document.querySelectorAll('style').length`, &embedded)
+	page.Evaluate(`document.querySelectorAll('style').length`, &embedded)
 	if embedded != 0 {
 		t.Errorf("the page embeds %d stylesheets, and a caller's drawing is in a frame of its own", embedded)
 	}
@@ -174,7 +192,7 @@ func TestThePolicyAdmitsTheFrameAndEmbedsNothingACallerWrote(t *testing.T) {
 
 func TestThePolicyAdmitsBlobOnlyForImages(t *testing.T) {
 	t.Parallel()
-	_, page := read(t, written(t, oneCacheDocument("single-choice")))
+	_, page := read(t, asWritten(t, oneCacheDocument("single-choice")))
 
 	for directive := range strings.SplitSeq(policyOfThePage(page), ";") {
 		directive = strings.TrimSpace(directive)
@@ -191,7 +209,7 @@ func TestThePolicyAdmitsBlobOnlyForImages(t *testing.T) {
 
 func TestAPieceKeepsTheClassThatNamesItBesideTheUtilitiesThatLayItOut(t *testing.T) {
 	t.Parallel()
-	_, page := read(t, written(t, oneCacheDocument("single-choice")))
+	_, page := read(t, asWritten(t, oneCacheDocument("single-choice")))
 
 	var laid struct {
 		CardOverflow     string `json:"cardOverflow"`
@@ -199,7 +217,7 @@ func TestAPieceKeepsTheClassThatNamesItBesideTheUtilitiesThatLayItOut(t *testing
 		ComposerDisplay  string `json:"composerDisplay"`
 		ComposerDirected string `json:"composerDirected"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const card = getComputedStyle(document.querySelector('ui-card.decision'));
   const options = getComputedStyle(document.querySelector('ui-choice-group.options-list'));
   const composer = getComputedStyle(document.querySelector('ui-card.composer'));
@@ -219,21 +237,21 @@ func TestAPieceKeepsTheClassThatNamesItBesideTheUtilitiesThatLayItOut(t *testing
 
 func TestThePanelTakesItsLayoutFromThePageAndGivesWayWhenNothingWasSent(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
+	held := aSurface(t)
 	address := held.serve(twoDecisionDocument)
-	page := opening(t, address, chromedp.WindowSize(aWindowWideEnoughForThePanel, 900))
+	page := openingSized(t, address, aWindowWideEnoughForThePanel, 900)
 
 	var open bool
-	page.evaluate(`document.querySelector('aside.panel').checkVisibility()`, &open)
+	page.Evaluate(`document.querySelector('aside.panel').checkVisibility()`, &open)
 	if !open {
 		t.Fatal("an open exchange shows no panel beside the decisions")
 	}
 
-	held.end(held.opened)
+	held.end(held.session)
 	ended := openingAlongside(t, page, address)
 
 	var shown bool
-	ended.evaluate(`document.querySelector('aside.panel').checkVisibility()`, &shown)
+	ended.Evaluate(`document.querySelector('aside.panel').checkVisibility()`, &shown)
 	if shown {
 		t.Error("an exchange that is over with nothing sent shows a panel, and the shell's part takes its layout from the page")
 	}
@@ -241,14 +259,14 @@ func TestThePanelTakesItsLayoutFromThePageAndGivesWayWhenNothingWasSent(t *testi
 
 func TestAnIndexOfEntriesNoneOfWhichIsDecidedLaysOutOneColumnAndHidesTheMarks(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
-	page := openingNothingToAnswer(t, held.serve(written(t, aDocument("what was seen", []sketch{anEntry("s-1", "Cache", "info", "", "a.go:1")}))), chromedp.WindowSize(aWindowWideEnoughForThePanel, 900))
+	held := aSurface(t)
+	page := openingNothingToAnswerSized(t, held.serve(asWritten(t, aDocument("what was seen", []sketch{anEntry("s-1", "Cache", "info", "", "a.go:1")}))), aWindowWideEnoughForThePanel, 900)
 
 	var laid struct {
 		Columns int    `json:"columns"`
 		Mark    string `json:"mark"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const link = document.querySelector('span.entry-link');
   return {
     columns: getComputedStyle(link).gridTemplateColumns.split(' ').length,
@@ -266,14 +284,14 @@ func TestAnIndexOfEntriesNoneOfWhichIsDecidedLaysOutOneColumnAndHidesTheMarks(t 
 
 func TestAnIndexWithADecidedEntryLaysOutTheMarkColumnAndShowsTheMarks(t *testing.T) {
 	t.Parallel()
-	held := standing(t)
-	page := opening(t, held.serve(written(t, aDocument("one thing to settle", []sketch{anEntry("c-1", "Cache", "error", "", "")}, aCacheDecision("single-choice")))), chromedp.WindowSize(aWindowWideEnoughForThePanel, 900))
+	held := aSurface(t)
+	page := openingSized(t, held.serve(asWritten(t, aDocument("one thing to settle", []sketch{anEntry("c-1", "Cache", "error", "", "")}, aCacheDecision("single-choice")))), aWindowWideEnoughForThePanel, 900)
 
 	var laid struct {
 		Columns int    `json:"columns"`
 		Mark    string `json:"mark"`
 	}
-	page.evaluate(`(() => {
+	page.Evaluate(`(() => {
   const link = document.querySelector('a.entry-link');
   return {
     columns: getComputedStyle(link).gridTemplateColumns.split(' ').length,

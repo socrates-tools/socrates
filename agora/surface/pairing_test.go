@@ -1,4 +1,4 @@
-package e2e_test
+package surface_test
 
 import (
 	"fmt"
@@ -57,43 +57,30 @@ const pairingDocument = `{
   ]
 }`
 
+func laidOutIn(page *reader, decision string) laidOut {
+	page.t.Helper()
+	var read laidOut
+	page.Evaluate(theCellsOf(decision), &read)
+	return read
+}
+
+func (l laidOut) labelsByRow() string {
+	var rows []string
+	for _, row := range l.rows() {
+		var labels []string
+		for _, held := range row {
+			labels = append(labels, held.Label)
+		}
+		rows = append(rows, strings.Join(labels, " | "))
+	}
+	return strings.Join(rows, " / ")
+}
+
 type cell struct {
 	Label string `json:"label"`
 	Left  int    `json:"left"`
 	Top   int    `json:"top"`
 	Width int    `json:"width"`
-}
-
-func theCellsOf(decision string) string {
-	return fmt.Sprintf(`(() => {
-  const group = document.querySelector('.decision[data-decision="%s"] .options');
-  return {
-    innerWidth: window.innerWidth,
-    groupWidth: Math.round(group.getBoundingClientRect().width),
-    cells: [...group.querySelectorAll('.option, .none')].map((held) => {
-      const box = held.getBoundingClientRect();
-      return {
-        label: held.querySelector('.option-label').textContent.trim(),
-        left: Math.round(box.left),
-        top: Math.round(box.top),
-        width: Math.round(box.width),
-      };
-    }),
-  };
-})()`, decision)
-}
-
-type laidOut struct {
-	InnerWidth int    `json:"innerWidth"`
-	GroupWidth int    `json:"groupWidth"`
-	Cells      []cell `json:"cells"`
-}
-
-func laidOutIn(page *reader, decision string) laidOut {
-	page.t.Helper()
-	var read laidOut
-	page.evaluate(theCellsOf(decision), &read)
-	return read
 }
 
 func (l laidOut) rows() [][]cell {
@@ -108,16 +95,29 @@ func (l laidOut) rows() [][]cell {
 	return rows
 }
 
-func (l laidOut) labelsByRow() string {
-	var rows []string
-	for _, row := range l.rows() {
-		var labels []string
-		for _, held := range row {
-			labels = append(labels, held.Label)
-		}
-		rows = append(rows, strings.Join(labels, " | "))
-	}
-	return strings.Join(rows, " / ")
+func theCellsOf(decision string) string {
+	return fmt.Sprintf(`(() => {
+  const group = document.querySelector('.decision[data-decision="%s"] .options');
+  return {
+    innerWidth: window.innerWidth,
+    groupWidth: Math.floor(group.getBoundingClientRect().width + 0.5),
+    cells: [...group.querySelectorAll('.option, .none')].map((held) => {
+      const box = held.getBoundingClientRect();
+      return {
+        label: held.querySelector('.option-label').textContent.trim(),
+        left: Math.floor(box.left + 0.5),
+        top: Math.floor(box.top + 0.5),
+        width: Math.floor(box.width + 0.5),
+      };
+    }),
+  };
+})()`, decision)
+}
+
+type laidOut struct {
+	InnerWidth int    `json:"innerWidth"`
+	GroupWidth int    `json:"groupWidth"`
+	Cells      []cell `json:"cells"`
 }
 
 func TestAWindow1440PxWidePairsTheOptionsOfASingleChoiceDecision(t *testing.T) {
@@ -200,7 +200,7 @@ func TestAWindow1200PxWideStacksEveryOptionThoughTheGroupIsWiderThan600Px(t *tes
 func TestAWindowExactly1280PxWideStacksEveryOptionBecauseTheGroupIsBelow600Px(t *testing.T) {
 	t.Parallel()
 	page := openingAt(t, pairingDocument, aWideWindow, aTallWindow)
-	page.narrow(exactlyTwelveEighty, aTallWindow)
+	page.Resize(exactlyTwelveEighty, aTallWindow)
 
 	read := laidOutIn(page, "p-1")
 	if read.InnerWidth != exactlyTwelveEighty {
@@ -233,11 +233,11 @@ func TestTabbingThroughAPairedDecisionMovesFocusInTheListedOrder(t *testing.T) {
 		t.Fatalf("the decision sits as %q, and the scenario needs it paired", read.labelsByRow())
 	}
 
-	page.do(chromedp.Focus(chromedp.CSS(within("p-2", ".choice"))))
+	page.do(chromedp.Focus(chromedp.CSS(inDecision("p-2", ".choice"))))
 	var visited []string
 	for range 4 {
 		var held reached
-		page.evaluate(focused, &held)
+		page.Evaluate(focused, &held)
 		visited = append(visited, strings.Fields(held.Name)[0])
 		page.do(chromedp.KeyEvent(kb.Tab))
 	}

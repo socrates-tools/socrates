@@ -4,6 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/log"
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/runtime"
+	"github.com/chromedp/chromedp"
 	"net/http"
 	"net/url"
 	"os"
@@ -15,13 +20,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/chromedp/cdproto/cdp"
-	"github.com/chromedp/cdproto/emulation"
-	"github.com/chromedp/cdproto/log"
-	"github.com/chromedp/cdproto/network"
-	"github.com/chromedp/cdproto/runtime"
-	"github.com/chromedp/chromedp"
 )
 
 const (
@@ -283,17 +281,6 @@ func (r *reader) settled() {
 	r.waitFor("!!document.querySelector('" + r.painted + "') && !!window.getComputedStyle(document.body).backgroundColor")
 }
 
-func (r *reader) reload() {
-	r.t.Helper()
-
-	r.do(
-		chromedp.Reload(),
-		chromedp.WaitReady(chromedp.CSS("body")),
-	)
-	r.drawn()
-	r.settled()
-}
-
 func (r *reader) click(selector string) {
 	r.t.Helper()
 	r.do(chromedp.Click(chromedp.CSS(selector), chromedp.NodeVisible))
@@ -383,13 +370,6 @@ func (r *reader) violations() []string {
 	return held
 }
 
-func (r *reader) emulate(preference string) {
-	r.t.Helper()
-	r.do(sending(emulation.SetEmulatedMedia, emulation.SetEmulatedMediaParams{Features: []*emulation.MediaFeature{
-		{Name: "prefers-color-scheme", Value: preference},
-	}}))
-}
-
 func (r *reader) narrow(width, height int64) {
 	r.t.Helper()
 	r.do(chromedp.EmulateViewport(width, height))
@@ -399,10 +379,6 @@ func (r *reader) narrow(width, height int64) {
 
 func chose(decision string, option int) string {
 	return fmt.Sprintf(`document.querySelector('.decision[data-decision="%s"] .choice[value="%d"]').click()`, decision, option)
-}
-
-func declined(decision string) string {
-	return fmt.Sprintf(`document.querySelector('.decision[data-decision="%s"] .decline').click()`, decision)
 }
 
 func within(decision, selector string) string {

@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-const pageReloadMethod = "reload"
+const pageReloadMethod = "Reload"
 
-var PageDrivingTests = filepath.Join("internal", "e2e")
+var PageDrivingTests = filepath.Join("agora", "surface")
 
 var TestsThatReloadThePage = map[string]string{
 	"TestAReloadedPageRendersClosed": "the closed state a page renders when it is reloaded onto an exchange that ended",

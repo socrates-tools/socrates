@@ -49,7 +49,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 - Every ticket names the spec's user stories it delivers, a story no ticket delivers gets a ticket before the page is served, per ADR 99, and a ticket that needs a person says what for.
 - Every acceptance criterion names what would show it false and is false where its ticket starts.
 - Every card carries as markdown evidence the whole file its ticket would be written as, and each ticket is written as exactly the evidence its card carried in the round that came back all kept, so a person approves the acceptance criteria, stories and blockers that are written rather than a summary of them.
-- The breakdown is driven end to end through the real binary: every card arrives with *keep it* chosen, and a card answered in the person's own words reaches the session through `socrates agora poll`. What the binary cannot drive is the tickets themselves, which are the session's to write.
+- The breakdown is driven by a real browser against the real handler, in `agora/surface`'s page tests: every card arrives with *keep it* chosen, and a card answered in the person's own words reaches the session as `socrates agora poll` collects it. What no test drives is the tickets themselves, which are the session's to write.
   The skill says to copy each one exactly as `socrates agora poll` handed it back, because agora refuses one restated otherwise, per ADR 59.
 
 **The refactor skill**

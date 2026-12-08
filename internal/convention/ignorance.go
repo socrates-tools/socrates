@@ -47,6 +47,10 @@ var drawnRound = regexp.MustCompile(`(?i)stroke-line(?:cap|join)\s*[:=]\s*["']?r
 var TheOtherToolNamedIn = map[string]string{}
 
 var TheOtherToolNamedInStrings = map[string][]string{
+	filepath.Join(ToolDirectory("agora"), "surface", "pagemarks_test.go"): {
+		"Your call. Only a person can decide this. The reviewer will not answer it.",
+		"Only a person can decide this. The reviewer will not answer it.",
+	},
 	filepath.Join(ToolDirectory("agora"), "web", "packages", "surface", "messages.ts"): {
 		"Only a person can decide this. The reviewer will not answer it.",
 		"The session that wrote the change can fix this without you.",
