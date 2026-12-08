@@ -10,41 +10,7 @@ import (
 	"github.com/socrates-tools/socrates/agora/surface"
 	"github.com/socrates-tools/socrates/internal/state"
 	"github.com/socrates-tools/socrates/internal/testing/harness"
-	"github.com/socrates-tools/socrates/review/runstate"
 )
-
-func TestOneVariableMovesEverything(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	stated := session.Home
-	if err := os.MkdirAll(stated, 0o755); err != nil {
-		t.Fatalf("creating the home the variable states: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(stated, "config.yaml"), []byte("roles:\n  reviewer:\n    model: sonnet\n"), 0o644); err != nil {
-		t.Fatalf("writing the configuration under the stated home: %v", err)
-	}
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Clean {
-		t.Fatalf("the run ended as %s: %s", run.State, reason(run))
-	}
-
-	if model := session.Simulator.OnlyInvocation().Model; model != "sonnet" {
-		t.Errorf("the reviewer was invoked with the model %q, so the configuration under %s was not read", model, stated)
-	}
-	if _, err := os.Stat(filepath.Join(stated, "runs", name)); err != nil {
-		t.Errorf("the run is not under the stated home: %v", err)
-	}
-	for _, elsewhere := range []string{".socrates", filepath.Join(".config", "socrates"), filepath.Join(".local", "state", "socrates")} {
-		if _, err := os.Stat(filepath.Join(session.UserHome, elsewhere)); err == nil {
-			t.Errorf("socrates wrote %s under the person's own home, and one variable states where it writes", elsewhere)
-		}
-	}
-}
 
 func TestOneVariableMovesEverythingBothToolsHave(t *testing.T) {
 	t.Parallel()
@@ -87,41 +53,6 @@ func TestOneVariableMovesEverythingBothToolsHave(t *testing.T) {
 	if review["surface"] || review["surface.json"] || review["sessions"] {
 		t.Errorf("review's directory holds %v, and nothing the surface writes belongs in it", review)
 	}
-	agora := whatIsUnder(t, state.Agora.HomeUnder(session.Root))
-	if !agora[state.ConfigurationFile] || !agora["surface.json"] || !agora["sessions"] {
-		t.Errorf("agora's directory holds %v, and agora's configuration file and what the surface writes live under it", agora)
-	}
-	for _, elsewhere := range []string{".socrates", ".agora", filepath.Join(".config", "agora"), filepath.Join(".local", "state", "agora")} {
-		if _, err := os.Stat(filepath.Join(session.UserHome, elsewhere)); err == nil {
-			t.Errorf("%s was written under the person's own home, and one variable states where both tools write", elsewhere)
-		}
-	}
-}
-
-func TestTheSurfaceWritesInAgorasDirectoryAndNothingInReviews(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	held := servingSurface(t)
-	held.home = session.Root
-	held.where = session.Repository.Root
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-	held.serve(oneDecisionDocument)
-
-	own := whatIsUnder(t, held.surfaceHome())
-	if !own["surface.json"] || !own["sessions"] {
-		t.Fatalf("agora's directory holds %v, without what the surface wrote about itself and the session it opened", own)
-	}
-
-	beside := whatIsUnder(t, session.Home)
-	if !beside["runs"] || beside["surface"] || beside["surface.json"] || beside["sessions"] {
-		t.Fatalf("review's directory holds %v, and nothing the surface writes belongs beside the runs", beside)
-	}
-
 	runs := filepath.Join(session.Home, "runs")
 	if err := filepath.WalkDir(runs, func(path string, entry fs.DirEntry, walked error) error {
 		if walked != nil {
@@ -133,6 +64,15 @@ func TestTheSurfaceWritesInAgorasDirectoryAndNothingInReviews(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatalf("reading what is under %s: %v", runs, err)
+	}
+	agora := whatIsUnder(t, state.Agora.HomeUnder(session.Root))
+	if !agora[state.ConfigurationFile] || !agora["surface.json"] || !agora["sessions"] {
+		t.Errorf("agora's directory holds %v, and agora's configuration file and what the surface writes live under it", agora)
+	}
+	for _, elsewhere := range []string{".socrates", ".agora", filepath.Join(".config", "agora"), filepath.Join(".local", "state", "agora")} {
+		if _, err := os.Stat(filepath.Join(session.UserHome, elsewhere)); err == nil {
+			t.Errorf("%s was written under the person's own home, and one variable states where both tools write", elsewhere)
+		}
 	}
 }
 

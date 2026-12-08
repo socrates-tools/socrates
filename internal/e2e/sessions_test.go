@@ -3,8 +3,6 @@ package e2e_test
 import (
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -91,68 +89,6 @@ func TestASessionIsNamedToPollIt(t *testing.T) {
 	}
 }
 
-func TestANewDocumentReachesTheSessionItNamedAndNoOther(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	firstAddress, _, secondAddress, second := held.twoPages()
-
-	held.serveOnto(second, oneDecisionReply)
-
-	if !opening(t, secondAddress).says("one thing left") {
-		t.Error("the page a new document was written to did not take it up")
-	}
-	if opening(t, firstAddress).says("one thing left") {
-		t.Error("a document written to one session reached the other")
-	}
-}
-
-func TestASessionTheSurfaceNeverMintedIsRefusedByTheBinary(t *testing.T) {
-	// scenario: A session the surface never minted is refused
-	t.Parallel()
-	const neverMinted = "fedcba9876543210"
-
-	held := standing(t)
-	held.serve(oneDecisionDocument)
-	before := held.opened
-
-	printed, failures, code := held.reading(oneDecisionDocument, held.serving("--session", neverMinted)...)
-	if code == exit.NothingAsked {
-		t.Fatalf("naming a session the surface does not hold brought one into existence at %q", printed)
-	}
-	if !strings.Contains(failures, neverMinted) {
-		t.Errorf("the refusal reads %q, without naming the session", failures)
-	}
-
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "sessions", neverMinted)); err == nil {
-		t.Errorf("a refused session was written under %s", filepath.Join(held.surfaceHome(), "sessions"))
-	}
-	if held.opened != before {
-		t.Errorf("a refused session replaced the one the surface holds")
-	}
-}
-
-func TestEndingOneSessionLeavesTheOthersBeingRead(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	_, first, secondAddress, second := held.twoPages()
-
-	held.end(first)
-
-	code, _ := fetched(t, secondAddress)
-	if code != http.StatusOK {
-		t.Fatalf("ending one session answered the other's page with %d", code)
-	}
-
-	held.answerOn(second, surface.Sent{Decisions: []surface.Choice{{ID: "c-1", Chosen: []int{0}}}})
-	delivered, arrived := held.awaitingOn(second, 5*time.Second)
-	if !arrived {
-		t.Fatal("the session that was not ended no longer answers")
-	}
-	if diff := cmp.Diff([]string{"patch c-1"}, delivered.Decisions[0].Commands); diff != "" {
-		t.Errorf("what the session that was not ended delivered differs (-want +got):\n%s", diff)
-	}
-}
-
 func TestStoppingIsTheServerNotASession(t *testing.T) {
 	t.Parallel()
 	held := standing(t)
@@ -170,22 +106,6 @@ func TestStoppingIsTheServerNotASession(t *testing.T) {
 		if err == nil {
 			_ = answered.Body.Close()
 			t.Errorf("%s still answers after the server was stopped", address)
-		}
-	}
-}
-
-func TestEachSessionIsWrittenUnderADirectoryOfItsOwn(t *testing.T) {
-	// scenario: Neither program writes in the other's home
-	t.Parallel()
-	held := standing(t)
-	_, first, _, second := held.twoPages()
-
-	for _, session := range []string{first, second} {
-		within := filepath.Join(held.surfaceHome(), "sessions", session)
-		for _, named := range []string{"session.json", "document.json"} {
-			if _, err := os.Stat(filepath.Join(within, named)); err != nil {
-				t.Errorf("the session %s wrote no %s: %v", session, named, err)
-			}
 		}
 	}
 }

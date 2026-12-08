@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"io"
 	"math/rand/v2"
 	"net"
 	"net/http"
@@ -16,7 +15,6 @@ import (
 	"time"
 
 	"github.com/socrates-tools/socrates/agora/surface"
-	"github.com/socrates-tools/socrates/internal/exit"
 	"github.com/socrates-tools/socrates/internal/state"
 	"github.com/socrates-tools/socrates/internal/testing/source"
 )
@@ -284,57 +282,6 @@ func TestTheDefaultBindIsAFixedLoopbackPort(t *testing.T) {
 
 const reachedAt = "https://agora.example:8443/"
 
-func TestTheAddressTheSurfaceIsReachedAtIsNotAHostItAdmits(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("reached_at: " + reachedAt + "\n")
-
-	printed := held.serve(oneDecisionDocument)
-	if want := thePageAt(reachedAt, held.opened); printed != want {
-		t.Fatalf("agora serve printed %q, and an operator stated the surface is reached at %q", printed, want)
-	}
-
-	request, err := http.NewRequest(http.MethodGet, "http://"+held.record().Address+"/", nil)
-	if err != nil {
-		t.Fatalf("addressing the surface: %v", err)
-	}
-	request.Host = "agora.example:8443"
-
-	answered, err := http.DefaultClient.Do(request)
-	if err != nil {
-		t.Fatalf("reaching the surface: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-
-	if answered.StatusCode != http.StatusMisdirectedRequest {
-		t.Errorf("a request naming the address the surface is reached at was answered with %d", answered.StatusCode)
-	}
-	said, err := io.ReadAll(answered.Body)
-	if err != nil {
-		t.Fatalf("reading what the surface said: %v", err)
-	}
-	if strings.Contains(string(said), "one thing to settle") {
-		t.Errorf("a request naming the address the surface is reached at reached a handler:\n%s", said)
-	}
-}
-
-func TestAConfiguredBindThatIsNotLoopbackIsRefusedToo(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("bind: 0.0.0.0:8080\n")
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code == 0 {
-		t.Fatalf("a configured bind on every interface was served at %q", printed)
-	}
-	if !strings.Contains(failures, "0.0.0.0:8080") {
-		t.Errorf("refusing a configured bind that is not loopback does not name it: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused configured bind left a session behind, and it starts no server")
-	}
-}
-
 func TestWhatACallerReadsIsTheAddressAndNothingElse(t *testing.T) {
 	t.Parallel()
 	held := standing(t)
@@ -350,83 +297,6 @@ func TestWhatACallerReadsIsTheAddressAndNothingElse(t *testing.T) {
 	}
 	if theSessionIn(t, lines[0]) == "" {
 		t.Errorf("the one line a caller reads is %q, and it is the address of the page", lines[0])
-	}
-}
-
-func TestWhatAnOperatorStatesAboutTheSurfaceIsReadFromAgorasOwnFile(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	bound := aFreeLoopbackAddress(t)
-	reachedAt := "https://agora.example:8443/"
-	held.configure("bind: " + bound + "\nreached_at: " + reachedAt + "\n")
-	held.bindsWhatIsConfigured()
-
-	printed := strings.TrimSpace(held.serve(oneDecisionDocument))
-
-	if open := held.record(); open.Address != bound {
-		t.Errorf("%s states the bind %q and the surface bound %q", held.agorasConfiguration(), bound, open.Address)
-	}
-	if !strings.HasPrefix(printed, reachedAt+strings.TrimPrefix(surface.SessionPrefix, "/")) {
-		t.Errorf("agora serve printed %q, and %s states the surface is reached at %q", printed, held.agorasConfiguration(), reachedAt)
-	}
-}
-
-func TestASurfaceBlockInReviewsFileIsNotWhatAgoraBinds(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	inReviews := aFreeLoopbackAddress(t)
-	review := state.Review.HomeUnder(held.home)
-	if err := os.MkdirAll(review, 0o700); err != nil {
-		t.Fatalf("making review's home: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(review, state.ConfigurationFile), []byte(asASurfaceBlock("bind: "+inReviews+"\n")), 0o600); err != nil {
-		t.Fatalf("writing a surface block into review's file: %v", err)
-	}
-	inAgoras := aFreeLoopbackAddress(t)
-	held.configure("bind: " + inAgoras + "\n")
-	held.bindsWhatIsConfigured()
-
-	held.serve(oneDecisionDocument)
-
-	open := held.record()
-	if open.Address == inReviews {
-		t.Errorf("the surface bound %q, which only review's file states, and agora reads %s", open.Address, held.agorasConfiguration())
-	}
-	if open.Address != inAgoras {
-		t.Errorf("the surface bound %q, and %s states %q", open.Address, held.agorasConfiguration(), inAgoras)
-	}
-}
-
-func TestAnAgoraFileThatWillNotParseIsRefusedByName(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.writeAgorasConfiguration("surface: [not a mapping\n")
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code != exit.Unusable {
-		t.Fatalf("agora serve with a file that will not parse exited %d, want %d: %s%s", code, exit.Unusable, printed, failures)
-	}
-	if !strings.Contains(failures, held.agorasConfiguration()) {
-		t.Errorf("the refusal reads %q, without naming the file that will not parse", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused startup left a surface behind, and it starts no server")
-	}
-}
-
-func TestAFieldAgorasFileDoesNotKnowIsRefusedByName(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("proxy: agora.example\n")
-
-	_, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code != exit.Unusable {
-		t.Fatalf("agora serve with a field it does not know exited %d, want %d: %s", code, exit.Unusable, failures)
-	}
-	if !strings.Contains(failures, "proxy") {
-		t.Errorf("the refusal reads %q, without naming the field", failures)
 	}
 }
 

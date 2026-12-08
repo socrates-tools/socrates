@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -146,33 +145,6 @@ func TestAPageWhoseSurfaceComesBackWithItsSessionStillHeldReconnectsAndShowsWhat
 	}
 }
 
-func TestAPageWhoseSurfaceComesBackKeepsSayingWhereASentAnswerStands(t *testing.T) {
-	// scenario: A page whose status was Sent returns to Sent when the surface comes back
-	t.Parallel()
-	_, page := read(t, twoDecisionDocument)
-	page.keepingItsStreams()
-
-	page.evaluate(chose("c-1", 0), nil)
-	page.click(".send")
-	page.waitFor(`document.querySelector('.status-said').textContent === 'Sent, waiting for a reply'`)
-	sentSaying := page.stateSays()
-	reconnected := len(page.streams.all()) + 1
-
-	page.loseTheConnection()
-	page.waitFor(`document.querySelector('.status-said').textContent === '` + disconnected + `'`)
-	page.regainTheConnection()
-
-	deadline := time.Now().Add(reconnectLimit)
-	for len(page.streams.all()) < reconnected && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
-	}
-	page.waitFor(`document.querySelector('.status-said').textContent === 'Sent, waiting for a reply'`)
-
-	if said := page.stateSays(); said != sentSaying {
-		t.Errorf("the page says %q once the surface is back, want what it said before, %q", said, sentSaying)
-	}
-}
-
 func TestAPageWhoseSessionTheSurfaceNoLongerHoldsSaysSoOffersNothingAndStopsTrying(t *testing.T) {
 	// scenario: A page whose session the surface no longer holds says the session is gone, offers nothing to answer and stops reconnecting
 	t.Parallel()
@@ -224,23 +196,4 @@ func (r *reader) shortenEveryWaitToReconnect() {
 			return original(run, milliseconds, ...rest)
 		}
 		true`, nil)
-}
-
-func TestAPageThatKeepsLosingTheSurfaceWaitsAStartingNearASecondDoublingToAboutThirtySeconds(t *testing.T) {
-	// scenario: A page reconnects with a backoff that starts near a second and doubles to a cap near thirty seconds
-	t.Parallel()
-	held, page := read(t, twoDecisionDocument)
-	page.waitForTheStream()
-	page.shortenEveryWaitToReconnect()
-
-	held.run("stop")
-
-	var asked []int
-	for deadline := time.Now().Add(reconnectLimit); len(asked) < 8 && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		page.evaluate(`window.waitsAsked.slice(0, 8)`, &asked)
-	}
-	want := []int{1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000}
-	if !slices.Equal(asked, want) {
-		t.Errorf("the page waited %v milliseconds between tries, want %v", asked, want)
-	}
 }

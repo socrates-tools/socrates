@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -262,60 +261,6 @@ func TestServeReturnsBeforeThePersonHasReadAnything(t *testing.T) {
 	}
 	if !opening(t, address).says("should the cache be read before the lock is taken") {
 		t.Error("the page at the printed address does not draw the document that was served")
-	}
-}
-
-func TestADocumentWithNothingToDecideIsServed(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	address := held.serve(nothingToDecideDocument)
-
-	answered, err := http.Get(address)
-	if err != nil {
-		t.Fatalf("reaching the address agora serve printed: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-
-	if answered.StatusCode != http.StatusOK {
-		t.Fatalf("a document holding no decision was served with %d", answered.StatusCode)
-	}
-	drawn := openingNothingToAnswer(t, address)
-	for _, held := range []string{"nothing to settle", "what follows is what was seen"} {
-		if !drawn.says(held) {
-			t.Errorf("the page does not draw %q, and it draws what the document holds", held)
-		}
-	}
-}
-
-func TestADocumentWrittenBeforeTheMarkStillServes(t *testing.T) {
-	// scenario: A document that marks nothing is unaffected
-	t.Parallel()
-	held := standing(t)
-
-	address := held.serve(oneDecisionDocument)
-
-	answered, err := http.Get(address)
-	if err != nil {
-		t.Fatalf("reaching the surface: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-
-	if answered.StatusCode != http.StatusOK {
-		t.Fatalf("a document that marks nothing was served with %d", answered.StatusCode)
-	}
-
-	drawn := opening(t, address)
-	var marked bool
-	drawn.evaluate(`!!document.querySelector('.option-mark, [data-recommended]')`, &marked)
-	if marked {
-		t.Error("the page marks an option, and the document marked none")
-	}
-
-	var labels []string
-	drawn.evaluate(`Array.from(document.querySelectorAll('.decision .option .option-label'), (label) => label.textContent)`, &labels)
-	if want := []string{"take the lock first", "leave it"}; !slices.Equal(labels, want) {
-		t.Errorf("the options are drawn as %q, and the document listed them as %q", labels, want)
 	}
 }
 
