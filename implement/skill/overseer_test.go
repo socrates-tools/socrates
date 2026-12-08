@@ -351,6 +351,21 @@ func TestWhereOnlyTheOverseersOwnStatusCommitsAreMissingSheMergesThemHerself(t *
 	)
 }
 
+func TestALandedTicketsWorktreeAndBranchAreRemovedWhicheverWayTheWorktreeWasMade(t *testing.T) {
+	saysEach(t, landingHeading, "a worktree git made could stay on disk after its ticket landed, holding a slot and its space",
+		"Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made",
+		"treehouse return <worktree>",
+		"git worktree remove <worktree>",
+		"git branch -d <type>/<slug>-<ticket>",
+	)
+}
+
+func TestAnAbandonedTicketsWorktreeIsRemovedAndItsBranchKept(t *testing.T) {
+	saysEach(t, landingHeading, "an abandoned ticket could keep its worktree forever, or lose work nobody landed",
+		"Remove an abandoned ticket's worktree the same way, and keep its branch",
+	)
+}
+
 func TestAnyOtherNewCommitOnTheChangesBranchGoesBackToTheImplementerToMerge(t *testing.T) {
 	saysEach(t, landingHeading, "the overseer could merge somebody's code and own the conflict",
 		"Any other new commit on the change's branch goes back to the implementer to merge",
@@ -370,6 +385,13 @@ func TestAResumedOverseerContinuesEachInProgressTicketFromItsOwnBranchWithAFresh
 	saysEach(t, resumingHeading, "committed work could be thrown away",
 		"Hand each in-progress ticket to a fresh implementer",
 		"continue from that ticket's own branch",
+	)
+}
+
+func TestAResumedOverseerReusesTheWorktreeALostContextLeftAndRemovesEveryDoneTicketsWorktree(t *testing.T) {
+	saysEach(t, resumingHeading, "a lost context could leave worktrees behind that no later step removes",
+		"in the worktree its branch is already checked out in, which `git worktree list` names, where there is one",
+		"Remove the worktree and branch of every done ticket that a lost context left behind, the same way as after a landing",
 	)
 }
 
@@ -422,7 +444,8 @@ func TestTheWholeChangeIsReadAgainstTheSpecFromTheDefaultBranchsForkPointAndNoth
 		"read the whole change against the spec",
 		"git merge-base <default branch> <type>/<slug>",
 		"to one fresh implementer",
-		"remove every worktree",
+		"remove every worktree still on a branch of the change, the one fresh implementer's included, the same way as after a landing",
+		"check that `git worktree list` names none",
 		"the branch `<type>/<slug>` is ready",
 		"Push nothing",
 	)

@@ -146,7 +146,21 @@ Then run the repository's own verification, the command its instructions name, o
 %s
 Run it after every landing, so two tickets that each passed alone but fail together are caught at the landing that broke them.
 A failure goes back to the implementer whose ticket landed last, which patches its own branch and reports again, and you land that the same way.
-Remove a ticket's worktree and branch once its landing has passed, with |treehouse return <path>| where it was leased.
+
+Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made, so its space and its slot in the pool are free again.
+Where it was leased from |treehouse|, return it:
+
+    treehouse return <worktree>
+
+Where git made it, remove it:
+
+    git worktree remove <worktree>
+
+Then delete its branch, which the change's branch now holds:
+
+    git branch -d <type>/<slug>-<ticket>
+
+Remove an abandoned ticket's worktree the same way, and keep its branch, which holds work that never landed.
 
 Every status commit you make on the change's branch puts an implementer that already merged one commit behind, so its landing is no longer a fast-forward.
 Implementers never touch the main ticket.
@@ -168,7 +182,8 @@ A status commit touches the main ticket and nothing else, and its message says w
 	theResumingSection = `## Resuming
 
 Where the change's branch exists already, read the main ticket's table rather than starting over.
-Hand each in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, so no committed work is thrown away.
+Hand each in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, so no committed work is thrown away, in the worktree its branch is already checked out in, which |git worktree list| names, where there is one.
+Remove the worktree and branch of every done ticket that a lost context left behind, the same way as after a landing.
 Then carry on from the frontier.`
 
 	personSection = `## The person
@@ -206,7 +221,8 @@ Record a response to every finding with |socrates review respond --finding <id>|
 Then run |socrates review continue --wait| the same way.
 A first round that ended clean has no second round, and its story shortfalls still go to the one implementer.
 Where the review cannot begin or ends escalated or failed, start no further run and hand back anyway, with the refusal or the failure it gave.
-Then remove every worktree, and tell the person in the terminal that the branch |<type>/<slug>| is ready.
+Then remove every worktree still on a branch of the change, the one fresh implementer's included, the same way as after a landing, and check that |git worktree list| names none.
+Tell the person in the terminal that the branch |<type>/<slug>| is ready.
 Beside it, say how the review ended, list every finding still open or the failure the reviewer gave, and list each settled finding with its reason.
 List each user story with the ticket that delivered it, and every one-way door the change walks through, or say so where there is none.
 List the rulings given, each question referred to the person with their answer, and each overturn.
