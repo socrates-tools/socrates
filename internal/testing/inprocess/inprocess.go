@@ -23,6 +23,18 @@ type Result struct {
 type Place struct {
 	Repository *gitrepo.Repository
 	Root       string
+	Folder     string
+}
+
+func Outside(t *testing.T) *Place {
+	t.Helper()
+
+	gitrepo.Hermetic(t)
+	root := t.TempDir()
+	t.Setenv(state.HomeVariable, root)
+	folder := t.TempDir()
+	t.Chdir(folder)
+	return &Place{Root: root, Folder: folder}
 }
 
 func Here(t *testing.T) *Place {
@@ -32,7 +44,7 @@ func Here(t *testing.T) *Place {
 	root := t.TempDir()
 	t.Setenv(state.HomeVariable, root)
 	t.Chdir(repository.Root)
-	return &Place{Repository: repository, Root: root}
+	return &Place{Repository: repository, Root: root, Folder: repository.Root}
 }
 
 func Run(t *testing.T, tool Tool, arguments ...string) Result {
