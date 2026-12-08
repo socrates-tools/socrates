@@ -40,10 +40,6 @@ func installedKey(host skillkit.Host, name string) string {
 	return filepath.ToSlash(filepath.Join(host.SkillsDirectory, name, skillkit.FileName))
 }
 
-func installedAgentKey(host skillkit.Host) string {
-	return filepath.ToSlash(filepath.Join(host.AgentsDirectory, implementskill.AgentFileNameFor(host)))
-}
-
 func installedPolicyKey(host skillkit.Host, name string) string {
 	return filepath.ToSlash(filepath.Join(host.SkillsDirectory, name, host.PolicyFile))
 }

@@ -122,7 +122,7 @@ func aHeldAddressNobodyAnswers(t *testing.T) string {
 
 	listener, err := net.Listen("tcp", aPortTheOperatingSystemChooses)
 	if err != nil {
-		t.Fatalf("finding an address nothing answers on: %v", err)
+		t.Fatalf("looking for an address nothing answers on: %v", err)
 	}
 	address := listener.Addr().String()
 	if err := listener.Close(); err != nil {

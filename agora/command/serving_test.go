@@ -104,7 +104,7 @@ func TestServeRefusesADocumentMarkingTwoOptions(t *testing.T) {
 }
 
 func TestServeRefusesAPreambleThatRestatesEveryEarlierAnswer(t *testing.T) {
-	// scenario: A round's page would open on a wall of text under its title
+	// scenario: A page would open on a wall of text under its title
 	place := here(t)
 
 	result := place.serving(recapPreambleDocument, "--address", aPortTheOperatingSystemChooses)

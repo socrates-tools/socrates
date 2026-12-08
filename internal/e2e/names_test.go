@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,25 +71,4 @@ func installed(t *testing.T, root string) (string, string) {
 		t.Fatalf("make install into %s: %v: %s", directory, err, failures.String())
 	}
 	return directory, home
-}
-
-func invoked(t *testing.T, binary string, arguments ...string) (string, string, int) {
-	t.Helper()
-
-	command := exec.Command(binary, arguments...)
-	command.Dir = t.TempDir()
-
-	var out, failures bytes.Buffer
-	command.Stdout = &out
-	command.Stderr = &failures
-
-	code := 0
-	if err := command.Run(); err != nil {
-		var exited *exec.ExitError
-		if !errors.As(err, &exited) {
-			t.Fatalf("running %s: %v", binary, err)
-		}
-		code = exited.ExitCode()
-	}
-	return out.String(), failures.String(), code
 }

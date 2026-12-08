@@ -105,7 +105,7 @@ const twoRecommendedDocument = `{
 }`
 
 const recapPreambleDocument = `{
-  "title": "Auto sign-in from the background program (round 2)",
+  "title": "Auto sign-in from the background program (second pass)",
   "preamble": "Question 1: the record lives in the API repository, under its ticket. Question 2: the team that owns the API builds the change and hands it over. Question 3: any trusted app may get a token, and every one issued is logged without the token itself.",
   "decisions": [
     {
