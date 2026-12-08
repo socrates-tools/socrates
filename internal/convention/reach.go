@@ -15,7 +15,7 @@ const buildConstraint = "//go:build"
 var networkImports = []string{"net", "crypto/tls", "golang.org/x/net"}
 
 var BuildConstrainedFiles = map[string]string{
-	filepath.Join("review", "agent", "deadline_test.go"):             "a deadline exercised with testing/synctest, which needs the experiment enabled",
+	filepath.Join("review", "agent", "deadline_test.go"):             "a deadline waited out in real time against a child process, which holds only where a Unix process group can be reaped",
 	filepath.Join("review", "fidelity", "criteria_test.go"):          "establishing by recording which reviewer CLIs meet the criteria",
 	filepath.Join("review", "fidelity", "drift_test.go"):             "comparing the simulator against recordings of the real CLI",
 	filepath.Join("review", "fidelity", "forgesmoke_test.go"):        "posting what one review forwarded to a real pull request",
