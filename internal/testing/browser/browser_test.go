@@ -37,10 +37,10 @@ func TestTwoTestsRunningInParallelGetContextsThatShareNoStorage(t *testing.T) {
 
 	t.Run("one writes", func(t *testing.T) {
 		t.Parallel()
+		defer close(written)
 		page := browser.Open(t)
 		page.Navigate(origin)
 		page.Evaluate(`localStorage.setItem('who', 'the first')`, nil)
-		close(written)
 	})
 	t.Run("another reads", func(t *testing.T) {
 		t.Parallel()
