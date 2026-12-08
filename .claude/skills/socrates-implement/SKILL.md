@@ -103,11 +103,12 @@ Brief it with pointers rather than a paraphrase: its worktree, its branch, the c
 
 After the notes are written and before the first hand-out, start one advisor, and keep it until the hand-back.
 Run it in the background, as the `socrates-advisor` agent, and continue it with `SendMessage` for every later question, so it keeps what it has ruled on.
+Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one.
 A resumed run starts a fresh one, which reads the rulings log `<notes>/<slug>-rulings.md` first.
 The advisor answers implementers only, and you never consult it: you settle your own review and the last read by your own judgement.
 
 An implementer that meets a reading the ticket, the spec and the ADRs leave open, which another ticket, the reviewer or a person using the project would see, and finds no ruling in the log, ends its turn with the question.
-Forward each such question to the advisor word for word, and send its ruling back to the implementer that asked, as feedback.
+Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked, and send its ruling back to the implementer that asked, as feedback.
 Answer no implementer's question yourself.
 Where the advisor refers a question to the person, relay it to the person in the terminal word for word, and relay their answer to the advisor and then to the implementer.
 While it waits, that ticket stays in progress, its implementer and worktree wait, the status table does not move, and every other ticket keeps going.

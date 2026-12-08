@@ -706,3 +706,10 @@ func TestTheHandBackListsTheRulingsGivenEachReferredQuestionWithTheAnswerAndEach
 		"List the rulings given, each question referred to the person with their answer, and each overturn",
 	)
 }
+
+func TestTheAdvisorIsBriefedWithPointersToWhatItReadsAndEachQuestionCarriesTheTicketAndWorktreeOfTheImplementerThatAsked(t *testing.T) {
+	saysEach(t, advisorHeading, "the advisor could be left with no pointers, and no worktree to read the asking implementer's code in",
+		"Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one",
+		"Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked",
+	)
+}
