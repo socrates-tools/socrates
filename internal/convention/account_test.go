@@ -1,7 +1,9 @@
 package convention_test
 
 import (
+	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -105,4 +107,49 @@ func TestTheModulePathIsNamedForTheSuite(t *testing.T) {
 	if err != nil || !entry.IsDir() {
 		t.Errorf("the tool is built from no cmd/%s, so what the suite installs and what the build produces are different names", convention.Suite)
 	}
+}
+
+func TestEveryImportResolvesUnderTheOrganisation(t *testing.T) {
+	root := source.Root(t)
+	module := "github.com/" + convention.Organisation + "/" + convention.Suite
+
+	own := 0
+	for path, directory := range packagesResolved(t, root) {
+		if !strings.HasPrefix(directory, root+string(filepath.Separator)) && directory != root {
+			continue
+		}
+		own++
+		if path != module && !strings.HasPrefix(path, module+"/") {
+			t.Errorf("the package in %s resolves as %s, and the project answers to %s", directory, path, module)
+		}
+	}
+
+	if own == 0 {
+		t.Fatalf("no package of this project resolved under %s", root)
+	}
+}
+
+func packagesResolved(t *testing.T, root string) map[string]string {
+	t.Helper()
+
+	command := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}\t{{.Dir}}", "./...")
+	command.Dir = root
+	command.Env = append(os.Environ(), source.Toolchain()...)
+
+	var out, failures bytes.Buffer
+	command.Stdout = &out
+	command.Stderr = &failures
+	if err := command.Run(); err != nil {
+		t.Fatalf("listing what the module resolves: %v: %s", err, failures.String())
+	}
+
+	resolved := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
+		path, directory, split := strings.Cut(line, "\t")
+		if !split {
+			continue
+		}
+		resolved[path] = directory
+	}
+	return resolved
 }

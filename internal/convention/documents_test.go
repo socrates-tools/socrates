@@ -1,12 +1,16 @@
 package convention_test
 
 import (
+	"net"
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/socrates-tools/socrates/agora/surface"
 	"github.com/socrates-tools/socrates/internal/convention"
 	"github.com/socrates-tools/socrates/internal/platform"
 	"github.com/socrates-tools/socrates/internal/testing/source"
@@ -344,4 +348,59 @@ func TestAFrontDocumentThatNeverSaysWhereAnAttachmentGoesIsReported(t *testing.T
 	if len(unstated) != 2 || !strings.Contains(unstated[0], convention.AttachedFileStaysHere) || !strings.Contains(unstated[1], convention.AttachedFileGoesToTheVendor) {
 		t.Errorf("a document silent about attachments reported %v", unstated)
 	}
+}
+
+func TestThePortAnOperatorIsToldToForwardIsTheOneTheSurfaceBinds(t *testing.T) {
+	section := documentedForwarding(t)
+
+	_, port, err := net.SplitHostPort(surface.DefaultAddress())
+	if err != nil {
+		t.Fatalf("reading the port the surface binds from %q: %v", surface.DefaultAddress(), err)
+	}
+
+	if !strings.Contains(section, surface.DefaultAddress()) {
+		t.Errorf("what an operator is told to forward does not name %s, which is what the surface binds:\n%s", surface.DefaultAddress(), section)
+	}
+	if strings.Contains(strings.ToLower(section), "window") {
+		t.Errorf("what an operator is told to forward speaks of a window, and the surface binds one port:\n%s", section)
+	}
+	for _, named := range regexp.MustCompile(`\b\d{4,5}\b`).FindAllString(section, -1) {
+		if named != port {
+			t.Errorf("what an operator is told to forward names the port %s, and the surface binds %s", named, port)
+		}
+	}
+}
+
+func TestTheAddressAPersonOpensNamesTheToolTheyInstalled(t *testing.T) {
+	section := documentedForwarding(t)
+
+	for _, line := range strings.Split(section, "\n") {
+		if !strings.Contains(line, "reached_at") && !strings.Contains(line, "localhost/") {
+			continue
+		}
+		if strings.Contains(line, "agora") {
+			t.Errorf("the address a person is told to open is %q, and somebody who installed socrates has no reason to know what serves it", line)
+		}
+	}
+}
+
+func documentedForwarding(t *testing.T) string {
+	t.Helper()
+
+	const heading = "## Reading the page from another machine"
+
+	held, err := os.ReadFile(filepath.Join(source.Root(t), "README.md"))
+	if err != nil {
+		t.Fatalf("reading the README: %v", err)
+	}
+
+	at := strings.Index(string(held), heading)
+	if at < 0 {
+		t.Fatalf("the README does not say how a person on another machine reads the page")
+	}
+	rest := string(held)[at+len(heading):]
+	if end := strings.Index(rest, "\n## "); end >= 0 {
+		return rest[:end]
+	}
+	return rest
 }

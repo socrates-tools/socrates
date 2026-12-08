@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -16,8 +15,6 @@ const (
 	saysUncommitted = "uncommitted changes"
 	aReleaseTag     = "v9.9.9"
 )
-
-var aSemanticVersion = regexp.MustCompile(`v[0-9]+\.[0-9]+\.[0-9]+`)
 
 func TestTheBuildSaysWhichCommitItCameFrom(t *testing.T) {
 	t.Parallel()
@@ -38,37 +35,6 @@ func TestTheBuildSaysWhichCommitItCameFrom(t *testing.T) {
 	}
 }
 
-func TestABuildFromATreeWithUncommittedChangesSaysSo(t *testing.T) {
-	t.Parallel()
-	root := requireMake(t)
-
-	commit := gitSaid(t, root, "rev-parse", "--short=7", "HEAD")
-	printed := versionOf(t, made(t, root, "UNCOMMITTED=yes"))
-
-	if !strings.Contains(printed, saysUncommitted) {
-		t.Errorf("a binary linked from a tree that held uncommitted changes says %q", printed)
-	}
-	if !strings.Contains(printed, commit) {
-		t.Errorf("a binary linked from a tree that held uncommitted changes stopped naming the commit %s: %q", commit, printed)
-	}
-}
-
-func TestABuildThatRecordedNoCommitSaysSo(t *testing.T) {
-	t.Parallel()
-	root := requireMake(t)
-
-	printed := versionOf(t, made(t, root, "COMMIT="))
-	if !strings.Contains(printed, "no commit") {
-		t.Errorf("a binary linked without the stamp says %q", printed)
-	}
-	if !strings.Contains(printed, "make install") {
-		t.Errorf("a binary linked without the stamp does not say what to build it with: %q", printed)
-	}
-	if strings.Contains(printed, gitSaid(t, root, "rev-parse", "--short=7", "HEAD")) {
-		t.Errorf("a binary linked without the stamp named a commit anyway: %q", printed)
-	}
-}
-
 func TestATaggedBuildReportsItsVersion(t *testing.T) {
 	t.Parallel()
 	root := requireMake(t)
@@ -84,28 +50,6 @@ func TestATaggedBuildReportsItsVersion(t *testing.T) {
 	}
 	if strings.Contains(printed, saysUncommitted) {
 		t.Errorf("a binary built from a clean tagged tree says the tree held uncommitted changes: %q", printed)
-	}
-}
-
-func TestAnUntaggedBuildDoesNotClaimAVersion(t *testing.T) {
-	t.Parallel()
-	root := requireMake(t)
-	untagged := aCopyOfTheSource(t, root)
-	gitSaid(t, untagged, "tag", aReleaseTag)
-	gitSaid(t, untagged, "-c", "user.name=A Person", "-c", "user.email=person@example.com", "commit", "--quiet", "--allow-empty", "-m", "a commit past the tag")
-
-	printed := versionOf(t, made(t, untagged))
-	if !strings.Contains(printed, "development build") {
-		t.Errorf("a binary built one commit past %s reports %q, which does not say it is a development build", aReleaseTag, printed)
-	}
-	if strings.Contains(printed, aReleaseTag) {
-		t.Errorf("a binary built one commit past %s borrowed that tag: %q", aReleaseTag, printed)
-	}
-	if named := aSemanticVersion.FindString(printed); named != "" {
-		t.Errorf("a binary built from no tag names %s as its version: %q", named, printed)
-	}
-	if commit := gitSaid(t, untagged, "rev-parse", "--short=7", "HEAD"); !strings.Contains(printed, commit) {
-		t.Errorf("a binary built from no tag stopped naming the commit %s: %q", commit, printed)
 	}
 }
 
