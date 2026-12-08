@@ -29,10 +29,11 @@ import (
 const (
 	withoutProcessGroups = "noprocessgroups"
 
-	terminalWait = 30 * time.Second
-	reapingWait  = 10 * time.Second
-	reapingPoll  = 10 * time.Millisecond
-	quietSweeps  = 3
+	terminalWait                         = 30 * time.Second
+	reapingWait                          = 10 * time.Second
+	noSignalSaysAKilledProcessIsGone     = 10 * time.Millisecond
+	noSignalSaysADetachedSupervisorWrote = 20 * time.Millisecond
+	quietSweeps                          = 3
 )
 
 type Session struct {
@@ -295,7 +296,7 @@ func (s *Session) WaitForTerminal(name string) *runstore.Run {
 		if run.State.Terminal() {
 			return run
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(noSignalSaysADetachedSupervisorWrote)
 	}
 
 	run := s.Run(name)
@@ -312,7 +313,7 @@ func (s *Session) WaitForTheLogToRecordTheEnd(name string) {
 		if err == nil && slices.ContainsFunc(events, func(event runlog.Event) bool { return event.Kind == reviewer.EventRunEnded }) {
 			return
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(noSignalSaysADetachedSupervisorWrote)
 	}
 	s.t.Fatalf("the event log of %s holds no %s event after %s", name, reviewer.EventRunEnded, terminalWait)
 }
@@ -329,7 +330,7 @@ func (s *Session) WaitFor(name string, state runstate.State) *runstore.Run {
 		if run.State.Terminal() {
 			s.t.Fatalf("the run %s ended as %s, want %s: %s", name, run.State, state, reasonOf(run))
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(noSignalSaysADetachedSupervisorWrote)
 	}
 
 	s.t.Fatalf("the run %s never reached %s", name, state)
@@ -350,7 +351,7 @@ func (s *Session) WaitForTheWorktreeToBeRemoved(name string) {
 		if os.IsNotExist(statted) && !strings.Contains(s.Repository.Worktrees(), worktree) {
 			return
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(noSignalSaysADetachedSupervisorWrote)
 	}
 }
 
@@ -418,7 +419,7 @@ func (s *Session) stopEveryReviewer() {
 			s.t.Errorf("%d of the processes this session started were alive %s after being killed, and whatever they write next lands in a directory the test is deleting", alive, reapingWait)
 			return
 		}
-		time.Sleep(reapingPoll)
+		time.Sleep(noSignalSaysAKilledProcessIsGone)
 	}
 }
 

@@ -26,11 +26,10 @@ const (
 	Enter  = "\r"
 	Escape = "\x1b"
 
-	drawnWait   = 15 * time.Second
-	drawnPoll   = 5 * time.Millisecond
-	changedWait = 2 * time.Second
-	settledWait = 20 * time.Millisecond
-	drainedWait = 2 * time.Second
+	drawnWait                            = 15 * time.Second
+	changedWait                          = 2 * time.Second
+	noSignalSaysTheMenuHasStoppedDrawing = 20 * time.Millisecond
+	drainedWait                          = 2 * time.Second
 )
 
 type Terminal struct {
@@ -124,15 +123,19 @@ func (a *Terminal) Drawn() string {
 func (a *Terminal) Await(wanted string) string {
 	a.t.Helper()
 
-	deadline := time.Now().Add(drawnWait)
-	for time.Now().Before(deadline) {
+	expired := time.After(drawnWait)
+	for {
+		arrival := a.screen.changed()
 		if drawn := a.Drawn(); strings.Contains(drawn, wanted) {
 			return drawn
 		}
-		time.Sleep(drawnPoll)
+		select {
+		case <-arrival:
+		case <-expired:
+			a.t.Fatalf("socrates %s never drew %q, and the screen reads:\n%s", strings.Join(a.arguments, " "), wanted, a.Drawn())
+			return ""
+		}
 	}
-	a.t.Fatalf("socrates %s never drew %q, and the screen reads:\n%s", strings.Join(a.arguments, " "), wanted, a.Drawn())
-	return ""
 }
 
 func (a *Terminal) AwaitSettling() string {
@@ -142,7 +145,7 @@ func (a *Terminal) AwaitSettling() string {
 
 	settled := a.Drawn()
 	for {
-		time.Sleep(settledWait)
+		time.Sleep(noSignalSaysTheMenuHasStoppedDrawing)
 		drawn := a.Drawn()
 		if drawn == settled {
 			return settled
@@ -157,12 +160,17 @@ func (a *Terminal) awaitAnswering() {
 	}
 	a.typed = false
 
-	deadline := time.Now().Add(changedWait)
-	for time.Now().Before(deadline) {
+	expired := time.After(changedWait)
+	for {
+		arrival := a.screen.changed()
 		if a.Drawn() != a.typedOver {
 			return
 		}
-		time.Sleep(drawnPoll)
+		select {
+		case <-arrival:
+		case <-expired:
+			return
+		}
 	}
 }
 
@@ -233,6 +241,7 @@ type screen struct {
 	savedRow    int
 	savedColumn int
 	pending     []byte
+	arrival     chan struct{}
 }
 
 var controlSequence = regexp.MustCompile(`^\x1b(\[[0-9;?]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)?|[()#][0-9A-Za-z]|[0-9A-Za-z=><])`)
@@ -257,9 +266,19 @@ func blankRow() []rune {
 	return row
 }
 
+func (s *screen) changed() <-chan struct{} {
+	s.guard.Lock()
+	defer s.guard.Unlock()
+	if s.arrival == nil {
+		s.arrival = make(chan struct{})
+	}
+	return s.arrival
+}
+
 func (s *screen) write(held []byte) {
 	s.guard.Lock()
 	defer s.guard.Unlock()
+	defer s.announceArrival()
 
 	s.pending = append(s.pending, held...)
 	for len(s.pending) > 0 {
@@ -283,6 +302,13 @@ func (s *screen) write(held []byte) {
 		}
 		s.put(character)
 		s.pending = s.pending[width:]
+	}
+}
+
+func (s *screen) announceArrival() {
+	if s.arrival != nil {
+		close(s.arrival)
+		s.arrival = nil
 	}
 }
 
