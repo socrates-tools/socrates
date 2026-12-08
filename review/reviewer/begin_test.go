@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/socrates-tools/socrates/internal/skill"
 	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/reviewer"
@@ -335,5 +336,41 @@ func TestTheReviewersEnvironmentIsMarked(t *testing.T) {
 	}
 	if string(held) != run.Name {
 		t.Errorf("the reviewer's environment carries %s=%q, want the run %q", reviewer.RunMarker, held, run.Name)
+	}
+}
+
+func TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns(t *testing.T) {
+	for _, begun := range []struct {
+		named    string
+		host     string
+		reviewer string
+	}{
+		{"begin --host codex records codex", skill.Codex.Flag, "codex"},
+		{"begin --host claude records claude", skill.ClaudeCode.Flag, "claude"},
+		{"begin with no host records claude", "", "claude"},
+	} {
+		t.Run(begun.named, func(t *testing.T) {
+			s := newScene(t).changed("package internal\n")
+
+			run, err := reviewer.Begin(t.Context(), reviewer.Beginning{
+				Directory:       s.place.Repository.Root,
+				Store:           s.store,
+				Binary:          s.binary,
+				StartedAt:       time.Now(),
+				Retention:       aDayOfRetention,
+				GuidanceCeiling: basefile.DefaultCeiling,
+				Host:            begun.host,
+			})
+			if err != nil {
+				t.Fatalf("beginning a review from the host %q: %v", begun.host, err)
+			}
+
+			if run.ReviewerCLI != begun.reviewer {
+				t.Errorf("the run records the reviewer CLI %q, want %q", run.ReviewerCLI, begun.reviewer)
+			}
+			if stored := s.load(run.Name); stored.ReviewerCLI != begun.reviewer {
+				t.Errorf("the stored run records the reviewer CLI %q, want %q", stored.ReviewerCLI, begun.reviewer)
+			}
+		})
 	}
 }

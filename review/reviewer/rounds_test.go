@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/socrates-tools/socrates/review/agent"
 	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/config"
 	"github.com/socrates-tools/socrates/review/guidance"
@@ -563,5 +564,41 @@ func TestBeginWaitOnARunWithNobodyToAskDoesNotReportItParkedOnAPerson(t *testing
 		if strings.Contains(printed, aPerson) {
 			t.Errorf("a run with nobody to ask is reported as parked on a person (%q):\n%s", aPerson, printed)
 		}
+	}
+}
+
+func TestTheVendorAndTierReachTheRunsRecord(t *testing.T) {
+	for _, vendor := range agent.Supported() {
+		t.Run(vendor.Name, func(t *testing.T) {
+			s := newScene(t).answering(nothingFound).changed("package internal\n")
+			s.vendor = &vendor
+
+			run := s.supervise(s.begin().Name)
+
+			if run.ReviewerCLI != vendor.Name {
+				t.Errorf("the run records the reviewer CLI %q, want %q", run.ReviewerCLI, vendor.Name)
+			}
+			if run.ReviewerTier != string(vendor.Tier) {
+				t.Errorf("the run records the tier %q, want %q", run.ReviewerTier, vendor.Tier)
+			}
+		})
+	}
+}
+
+func TestASupportedCLIIsInvoked(t *testing.T) {
+	for _, vendor := range agent.Supported() {
+		t.Run(vendor.Name, func(t *testing.T) {
+			s := newScene(t).answering(nothingFound).changed("package internal\n")
+			s.vendor = &vendor
+
+			name := s.supervise(s.begin().Name).Name
+
+			if len(s.delivered) == 0 {
+				t.Fatalf("no reviewer was invoked under %s", vendor.Name)
+			}
+			if printed := strings.Join(s.statusOf(name).Lines(), "\n"); !strings.Contains(printed, vendor.Name) {
+				t.Errorf("what the run says reads %q, without naming which reviewer answered", printed)
+			}
+		})
 	}
 }

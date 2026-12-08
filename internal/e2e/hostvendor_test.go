@@ -34,8 +34,6 @@ func TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns(t *testing.T) {
 		reviewer  string
 	}{
 		{"begin --host codex spawns codex", codex, []string{"--host", skillkit.Codex.Flag}, "codex"},
-		{"begin --host claude spawns claude", agent.TheDefault(), []string{"--host", skillkit.ClaudeCode.Flag}, "claude"},
-		{"begin with no host spawns claude", agent.TheDefault(), nil, "claude"},
 	} {
 		t.Run(begun.named, func(t *testing.T) {
 			t.Parallel()
@@ -59,9 +57,7 @@ func TestEveryRoundOfARunIsReviewedByTheCLIItsFirstRoundWas(t *testing.T) {
 
 	codex, _ := agent.Named("codex")
 	for _, given := range [][]string{
-		{"--host", skillkit.Codex.Flag},
 		{"--host", skillkit.ClaudeCode.Flag},
-		nil,
 	} {
 		t.Run("continue "+strings.Join(given, " "), func(t *testing.T) {
 			t.Parallel()

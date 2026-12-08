@@ -72,6 +72,7 @@ type scene struct {
 	nobodyToAsk    bool
 	base           string
 	directory      string
+	vendor         *agent.Vendor
 	beginnings     int
 }
 
@@ -150,6 +151,9 @@ func (s *scene) supervise(name string) *runstore.Run {
 		s.t.Fatalf("opening the run's log: %v", err)
 	}
 	vendor := agent.TheDefault()
+	if s.vendor != nil {
+		vendor = *s.vendor
+	}
 	supervised := reviewer.Supervise(s.t.Context(), reviewer.Supervision{
 		Store:    s.store,
 		Name:     name,
