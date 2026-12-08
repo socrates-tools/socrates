@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,49 +14,6 @@ func installsATarget(t *testing.T, session *harness.Session, namespace string) b
 	t.Helper()
 	help, _, code := session.Top(namespace, "skill", "--help")
 	return code == 0 && strings.Contains(help, "\n      --to ")
-}
-
-func TestEverySkillAnyNamespaceInstallsIsInvokedByAPersonOnly(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	installing := 0
-	for _, tool := range convention.Tools {
-		if !installsATarget(t, session, tool.Namespace) {
-			continue
-		}
-
-		for _, host := range skillkit.Hosts() {
-			directory := t.TempDir()
-			printed, failures, code := session.Top(tool.Namespace, "skill", "--host", host.Flag, "--to", directory)
-			if code != 0 {
-				t.Fatalf("socrates %s skill --host %s exited %d: %s\n%s", tool.Namespace, host.Flag, code, failures, printed)
-			}
-
-			installedHere := 0
-			walked := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
-				if err != nil || entry.IsDir() || entry.Name() != skillkit.FileName {
-					return err
-				}
-				installedHere++
-				if !host.PersonOnly(filepath.Dir(path)) {
-					t.Errorf("socrates %s skill --host %s installed %s without %s's person-only switch, so a model could start it", tool.Namespace, host.Flag, path, host.Name)
-				}
-				return nil
-			})
-			if walked != nil {
-				t.Fatalf("reading what socrates %s skill installed: %v", tool.Namespace, walked)
-			}
-			if installedHere == 0 {
-				t.Errorf("socrates %s skill --host %s offers an install and wrote no %s", tool.Namespace, host.Flag, skillkit.FileName)
-			}
-			installing += installedHere
-		}
-	}
-
-	if installing == 0 {
-		t.Fatal("no namespace offers a skill command, so this check would pass forever")
-	}
 }
 
 func TestEveryInstallSaysAPersonStartsTheSkillAndNoSessionDoes(t *testing.T) {

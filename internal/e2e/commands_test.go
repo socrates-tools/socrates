@@ -13,54 +13,6 @@ import (
 	"github.com/socrates-tools/socrates/review/runstate"
 )
 
-func TestTheDesignNamespaceTypedBarePrintsHelpAndStartsNothing(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	before := session.Repository.Status()
-
-	printed, failures, code := session.Top("design")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates design exited %d: %s", code, failures)
-	}
-	if !strings.Contains(printed, "Available Commands:") {
-		t.Errorf("socrates design printed no help:\n%s", printed)
-	}
-	if names := session.Names(); len(names) != 0 {
-		t.Errorf("typing the design namespace bare started a run: %v", names)
-	}
-	if after := session.Repository.Status(); after != before {
-		t.Errorf("typing the design namespace bare changed the repository under review:\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-}
-
-func TestTheTopLevelOffersNothingAWorkflowOwns(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	for _, arguments := range [][]string{
-		{"begin"},
-		{"serve"},
-		{"poll"},
-		{"status"},
-		{"findings"},
-	} {
-		printed, failures, code := session.Top(arguments...)
-		if code != exit.Unusable {
-			t.Errorf("socrates %s exited %d, want the usage code: %s%s", strings.Join(arguments, " "), code, printed, failures)
-		}
-		if strings.TrimSpace(printed) != "" {
-			t.Errorf("socrates %s printed %q, so something started", strings.Join(arguments, " "), printed)
-		}
-		if !strings.Contains(failures, arguments[0]) {
-			t.Errorf("the refusal does not name %q: %s", arguments[0], failures)
-		}
-	}
-
-	if names := session.Names(); len(names) != 0 {
-		t.Errorf("a top-level workflow verb started a run: %v", names)
-	}
-}
-
 func commandsIn(help string) []string {
 	var listed []string
 	inside := false

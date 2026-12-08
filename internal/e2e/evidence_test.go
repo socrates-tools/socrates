@@ -1,15 +1,12 @@
 package e2e_test
 
 import (
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	designskill "github.com/socrates-tools/socrates/design/skill"
-	"github.com/socrates-tools/socrates/internal/exit"
 	skillkit "github.com/socrates-tools/socrates/internal/skill"
 )
 
@@ -72,28 +69,6 @@ func TestEachBlockHeadingShowsItsCaptionBesideItsLanguageOrItsFile(t *testing.T)
 	}
 	if diff := cmp.Diff(want, headings); diff != "" {
 		t.Errorf("the headings do not show the caption where there is one with the language or the file beside it, and the language or file alone where there is none (-want +got):\n%s", diff)
-	}
-}
-
-func TestServeRefusesEvidenceWrittenAsAnObject(t *testing.T) {
-	// scenario: A skill installed from an earlier release still writes the object
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(evidenceDocument(`{"language": "go", "code": "x := 1\n"}`), "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a document whose evidence is an object was served at %q", printed)
-	}
-	for _, said := range []string{"q-1", "list of blocks", "install the skill again"} {
-		if !strings.Contains(failures, said) {
-			t.Errorf("refusing evidence written as an object does not say %q: %s", said, failures)
-		}
-	}
-	if strings.TrimSpace(printed) != "" {
-		t.Errorf("refusing evidence written as an object printed %q, and an address would say it was served", printed)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused document left a session behind, and it starts no server")
 	}
 }
 

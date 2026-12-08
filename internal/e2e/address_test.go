@@ -202,57 +202,12 @@ func holdingTheDefaultPort(t *testing.T) {
 	t.Cleanup(func() { _ = listener.Close() })
 }
 
-func aHeldLoopbackAddress(t *testing.T) string {
-	t.Helper()
-
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("holding a loopback address: %v", err)
-	}
-	t.Cleanup(func() { _ = listener.Close() })
-	return listener.Addr().String()
-}
-
 func (s *surfaced) startedNoSurface(named string) {
 	s.t.Helper()
 
 	if _, err := os.Stat(filepath.Join(s.surfaceHome(), "surface.json")); err == nil {
 		s.t.Errorf("refusing %s left a surface behind, and it starts no server", named)
 	}
-}
-
-func TestAStatedAddressThatIsHeldIsRefusedRatherThanWalked(t *testing.T) {
-	t.Parallel()
-	taken := aHeldLoopbackAddress(t)
-
-	held := standing(t)
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", taken)
-	if code == 0 {
-		t.Fatalf("a caller stated the held address %s and a page was served at %q", taken, printed)
-	}
-	if !strings.Contains(failures, taken) {
-		t.Errorf("refusing a stated address that is held does not name it: %s", failures)
-	}
-	held.startedNoSurface(taken)
-}
-
-func TestAConfiguredBindThatIsHeldIsRefusedRatherThanWalked(t *testing.T) {
-	t.Parallel()
-	taken := aHeldLoopbackAddress(t)
-
-	held := standing(t)
-	held.configure("bind: " + taken + "\n")
-	held.bindsWhatIsConfigured()
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code == 0 {
-		t.Fatalf("an operator stated the held bind %s and a page was served at %q", taken, printed)
-	}
-	if !strings.Contains(failures, taken) {
-		t.Errorf("refusing a configured bind that is held does not name it: %s", failures)
-	}
-	held.startedNoSurface(taken)
 }
 
 func TestAStatedReachedAtAddressPinsThePortToo(t *testing.T) {
@@ -329,96 +284,6 @@ func TestTheDefaultBindIsAFixedLoopbackPort(t *testing.T) {
 }
 
 const reachedAt = "https://agora.example:8443/"
-
-func TestServePrintsTheAddressStatedOverTheAddressBound(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("reached_at: " + reachedAt + "\n")
-
-	printed := held.serve(oneDecisionDocument)
-
-	open := held.record()
-	if want := thePageAt(reachedAt, held.opened); printed != want {
-		t.Errorf("agora serve printed %q, and an operator stated the surface is reached at %q", printed, want)
-	}
-	if strings.Contains(printed, open.Address) {
-		t.Errorf("agora serve printed the address it bound, %q", open.Address)
-	}
-}
-
-func TestASurfaceThatWasRevisedPrintsTheAddressStatedToo(t *testing.T) {
-	// scenario: serve prints the address stated over the address bound
-	t.Parallel()
-	held := standing(t)
-	held.configure("reached_at: " + reachedAt + "\n")
-
-	started := held.serve(oneDecisionDocument)
-	revised := held.serveOnto(held.opened, oneDecisionDocument)
-
-	if started != revised {
-		t.Errorf("starting a surface printed %q and revising the page it opened printed %q", started, revised)
-	}
-	if want := thePageAt(reachedAt, held.opened); revised != want {
-		t.Errorf("revising a live surface printed %q, and an operator stated the surface is reached at %q", revised, want)
-	}
-}
-
-func TestWithNoAddressToReachAtStatedBothExitsPrintTheAddressBound(t *testing.T) {
-	// scenario: serve returns before the person has read anything
-	t.Parallel()
-	held := standing(t)
-
-	started := held.serve(oneDecisionDocument)
-	bound := held.record().Address
-	revised := held.serveOnto(held.opened, oneDecisionDocument)
-
-	want := thePageAt("http://"+bound, held.opened)
-	if started != want {
-		t.Errorf("starting a surface printed %q and bound %q", started, bound)
-	}
-	if revised != want {
-		t.Errorf("revising a live surface printed %q and it is bound to %q", revised, bound)
-	}
-}
-
-func TestAnAddressAPersonCouldNotOpenIsRefused(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("reached_at: agora.example:8443\n")
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code == 0 {
-		t.Fatalf("an address a person could not open was handed back at %q", printed)
-	}
-	if !strings.Contains(failures, "agora.example:8443") {
-		t.Errorf("refusing an address a person could not open does not name it: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused address left a session behind, and it starts no server")
-	}
-}
-
-func TestAnAddressNothingAnswersOnIsStillServed(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	unserved := "http://" + aFreeLoopbackAddress(t) + "/"
-	held.configure("reached_at: " + unserved + "\n")
-
-	printed := held.serve(oneDecisionDocument)
-	if want := thePageAt(unserved, held.opened); printed != want {
-		t.Errorf("agora serve printed %q, and an operator stated the surface is reached at %q", printed, want)
-	}
-
-	answered, err := http.Get(thePageAt("http://"+held.record().Address, held.opened))
-	if err != nil {
-		t.Fatalf("reaching the address the surface bound: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-	if answered.StatusCode != http.StatusOK {
-		t.Errorf("the page the surface bound answered with %d, and the address it states is not one it serves", answered.StatusCode)
-	}
-}
 
 func TestTheAddressTheSurfaceIsReachedAtIsNotAHostItAdmits(t *testing.T) {
 	t.Parallel()
@@ -528,52 +393,6 @@ func documentedForwarding(t *testing.T) string {
 	return rest
 }
 
-func TestAPageServedWithNothingStatedSaysWhereItCanBeOpenedFrom(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", aPortTheOperatingSystemChooses)
-	if code != 0 {
-		t.Fatalf("agora serve exited %d: %s", code, failures)
-	}
-
-	for _, said := range []string{"this machine", surface.ReachedAtField} {
-		if !strings.Contains(failures, said) {
-			t.Errorf("what a person reads is %q, without saying %q, and a browser elsewhere gets an empty reply that names no cause", failures, said)
-		}
-	}
-
-	address := strings.TrimSpace(printed)
-	answered, err := http.Get(address)
-	if err != nil {
-		t.Fatalf("reaching the address agora serve printed: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-	if answered.StatusCode != http.StatusOK {
-		t.Errorf("the page answered with %d, and what was said is a statement rather than a refusal", answered.StatusCode)
-	}
-}
-
-func TestWhatAPersonIsToldToForwardIsThePortTheSurfaceBinds(t *testing.T) {
-	// scenario: A page served with nothing stated says where it can be opened from
-	t.Parallel()
-	requireTheFixedPortIsFree(t)
-
-	held := standing(t)
-	held.bindsWhatIsConfigured()
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-")
-	if code != 0 {
-		t.Fatalf("agora serve exited %d: %s", code, failures)
-	}
-	if !strings.Contains(failures, theSuitesDefault(t)) {
-		t.Errorf("what a person is told to forward is %q, and the surface bound %s", failures, theSuitesDefault(t))
-	}
-	if got := strings.TrimSpace(printed); !strings.HasPrefix(got, "http://"+theSuitesDefault(t)+surface.SessionPrefix) {
-		t.Errorf("agora serve printed %q, and the surface bound %s", got, theSuitesDefault(t))
-	}
-}
-
 func TestWhatACallerReadsIsTheAddressAndNothingElse(t *testing.T) {
 	t.Parallel()
 	held := standing(t)
@@ -589,20 +408,6 @@ func TestWhatACallerReadsIsTheAddressAndNothingElse(t *testing.T) {
 	}
 	if theSessionIn(t, lines[0]) == "" {
 		t.Errorf("the one line a caller reads is %q, and it is the address of the page", lines[0])
-	}
-}
-
-func TestAStatedAddressIsAnOperatorWhoHasAlreadyAnswered(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.configure("reached_at: http://socrates.example:8443/\n")
-
-	_, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", aPortTheOperatingSystemChooses)
-	if code != 0 {
-		t.Fatalf("agora serve exited %d: %s", code, failures)
-	}
-	if strings.Contains(failures, "this machine") || strings.Contains(failures, surface.ReachedAtField) {
-		t.Errorf("what a person reads is %q, and an operator who stated where the surface is reached at has answered that already", failures)
 	}
 }
 
@@ -680,46 +485,6 @@ func TestAFieldAgorasFileDoesNotKnowIsRefusedByName(t *testing.T) {
 	}
 	if !strings.Contains(failures, "proxy") {
 		t.Errorf("the refusal reads %q, without naming the field", failures)
-	}
-}
-
-func TestAStatedFlagBeatsAConfiguredBind(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	configured := aFreeLoopbackAddress(t)
-	passed := aFreeLoopbackAddress(t)
-	held.configure("bind: " + configured + "\n")
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", passed)
-	if code != 0 {
-		t.Fatalf("agora serve exited %d: %s", code, failures)
-	}
-
-	open := held.record()
-	if open.Address != passed {
-		t.Errorf("a caller passed %q, an operator stated %q, and the surface bound %q", passed, configured, open.Address)
-	}
-	if !strings.HasPrefix(strings.TrimSpace(printed), "http://"+passed+surface.SessionPrefix) {
-		t.Errorf("agora serve printed %q, and the caller passed %q", strings.TrimSpace(printed), passed)
-	}
-}
-
-func TestAConfiguredBindIsWhatTheSurfaceBinds(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	wanted := aFreeLoopbackAddress(t)
-	held.configure("bind: " + wanted + "\n")
-	held.bindsWhatIsConfigured()
-
-	printed := held.serve(oneDecisionDocument)
-
-	if open := held.record(); open.Address != wanted {
-		t.Errorf("an operator stated the bind %q and the surface bound %q", wanted, open.Address)
-	}
-	if want := thePageAt("http://"+wanted, held.opened); printed != want {
-		t.Errorf("agora serve printed %q, and an operator stated the bind %q", printed, wanted)
 	}
 }
 

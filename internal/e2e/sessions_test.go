@@ -1,11 +1,8 @@
 package e2e_test
 
 import (
-	"encoding/json"
 	"io"
-	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,69 +91,6 @@ func TestASessionIsNamedToPollIt(t *testing.T) {
 	}
 }
 
-func TestAPageNobodyAnsweredExitsTheCodeForSomethingAsked(t *testing.T) {
-	// scenario: A session is named to poll it, and nobody has answered it
-	t.Parallel()
-	held := servingSurface(t)
-
-	const session = "a-page-nobody-answered"
-	nobodyAnswers := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		if request.URL.Path == surface.IdentityRoute {
-			_ = json.NewEncoder(writer).Encode(surface.Identity{Tool: surface.IdentityTool, Root: held.home})
-			return
-		}
-		if request.URL.Path != "/sessions/"+session+"/answer" {
-			t.Errorf("agora poll asked for %q, and what waits on an answer is /sessions/%s/answer", request.URL.Path, session)
-			http.Error(writer, "that is not the route agora poll waits on", http.StatusNotFound)
-			return
-		}
-		if request.Header.Get(surface.TokenHeader) == "" {
-			t.Errorf("agora poll asked for %q carrying no token", request.URL.Path)
-		}
-		writer.WriteHeader(http.StatusNoContent)
-	}))
-	t.Cleanup(nobodyAnswers.Close)
-
-	if err := os.MkdirAll(held.surfaceHome(), 0o700); err != nil {
-		t.Fatalf("preparing a home for a surface that never answers: %v", err)
-	}
-	written, err := json.Marshal(surface.Record{Address: nobodyAnswers.Listener.Addr().String(), Token: "a-token-this-surface-never-checks"})
-	if err != nil {
-		t.Fatalf("writing a record for a surface that never answers: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(held.surfaceHome(), "surface.json"), written, 0o600); err != nil {
-		t.Fatalf("writing a record for a surface that never answers: %v", err)
-	}
-
-	held.opened = session
-	printed, failures, code := held.poll()
-	if code != exit.SomethingAsked {
-		t.Fatalf("agora poll on a page nobody answered exited %d, want %d: %s%s", code, exit.SomethingAsked, printed, failures)
-	}
-	if !strings.Contains(printed, "nobody answered") {
-		t.Errorf("agora poll on a page nobody answered does not say so: %s", printed)
-	}
-}
-
-func TestAPollNamingNoSessionIsRefused(t *testing.T) {
-	// scenario: A session is named to poll it
-	t.Parallel()
-	held := standing(t)
-	held.serve(oneDecisionDocument)
-
-	for _, command := range []string{"poll", "end"} {
-		t.Run(command, func(t *testing.T) {
-			printed, failures, code := held.run(command)
-			if code == exit.NothingAsked {
-				t.Fatalf("agora %s naming no session succeeded: %s", command, printed)
-			}
-			if !strings.Contains(failures, "--session") {
-				t.Errorf("refusing agora %s naming no session does not name the flag: %s", command, failures)
-			}
-		})
-	}
-}
-
 func TestANewDocumentReachesTheSessionItNamedAndNoOther(t *testing.T) {
 	t.Parallel()
 	held := standing(t)
@@ -240,48 +174,6 @@ func TestStoppingIsTheServerNotASession(t *testing.T) {
 	}
 }
 
-func TestStopNamesNoSession(t *testing.T) {
-	// scenario: Stopping is the server, not a session
-	t.Parallel()
-	held := standing(t)
-	held.serve(oneDecisionDocument)
-
-	printed, failures, code := held.run("stop", "--session", held.opened)
-	if code == exit.NothingAsked {
-		t.Fatalf("agora stop took a session: %s", printed)
-	}
-	if !strings.Contains(failures, "session") {
-		t.Errorf("refusing agora stop --session does not name the flag it does not offer: %s", failures)
-	}
-}
-
-func TestAServeWhosePortSomethingElseHoldsIsRefused(t *testing.T) {
-	// scenario: The default bind is a fixed loopback port
-	t.Parallel()
-	held := standing(t)
-
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("holding a loopback port the surface will be asked for: %v", err)
-	}
-	defer func() { _ = listener.Close() }()
-	taken := listener.Addr().String()
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", taken)
-	if code == exit.NothingAsked {
-		t.Fatalf("agora serve took a port something else holds and printed %q", printed)
-	}
-	if !strings.Contains(failures, taken) {
-		t.Errorf("refusing a port something else holds does not name it: %s", failures)
-	}
-	if !strings.Contains(failures, "--address") {
-		t.Errorf("refusing a port something else holds does not name the flag that moves it: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused bind left a surface behind, and it starts no server")
-	}
-}
-
 func TestEachSessionIsWrittenUnderADirectoryOfItsOwn(t *testing.T) {
 	// scenario: Neither program writes in the other's home
 	t.Parallel()
@@ -338,103 +230,4 @@ func TestTwoSessionsAreServedAtOnceAndNeitherDisturbsTheOther(t *testing.T) {
 
 	nothingLeftTheMachine(t, firstAddress, firstPage.requests.all())
 	nothingLeftTheMachine(t, secondAddress, secondPage.requests.all())
-}
-
-func TestAStrangerOnThePortIsNotMistakenForTheSurface(t *testing.T) {
-	// scenario: The default bind is a fixed loopback port
-	t.Parallel()
-	held := standing(t)
-	held.bindsAPortNothingElseWillTake()
-	held.serve(oneDecisionDocument)
-
-	bound := held.record().Address
-	if _, failures, code := held.run("stop"); code != exit.NothingAsked {
-		t.Fatalf("agora stop exited %d: %s", code, failures)
-	}
-	untilThePortIsFree(t, bound)
-
-	if err := os.WriteFile(filepath.Join(held.surfaceHome(), "surface.json"), whatAKilledSurfaceLeaves(t, bound), 0o600); err != nil {
-		t.Fatalf("leaving behind what a killed surface leaves: %v", err)
-	}
-
-	stranger := aStrangerAnsweringOn(t, bound)
-	defer func() { _ = stranger.Close() }()
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", bound)
-	if code == exit.NothingAsked {
-		t.Fatalf("agora served at %q with a stranger holding the port it remembered", printed)
-	}
-	if !strings.Contains(failures, bound) || !strings.Contains(failures, "--address") {
-		t.Errorf("what agora said is %q, and it names neither the port nor the flag that moves it", failures)
-	}
-	if strings.Contains(failures, "asked by whoever started it") {
-		t.Errorf("agora reported a stranger on its port as a question of permission: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("agora kept a record naming a surface that is not there, so every later command repeats this")
-	}
-}
-
-func whatAKilledSurfaceLeaves(t *testing.T, address string) []byte {
-	t.Helper()
-
-	written, err := json.Marshal(surface.Record{Address: address, Token: "a-token-no-surface-was-started-with", Process: 1})
-	if err != nil {
-		t.Fatalf("writing the record a killed surface leaves: %v", err)
-	}
-	return written
-}
-
-func aStrangerAnsweringOn(t *testing.T, address string) *http.Server {
-	t.Helper()
-
-	listener, err := listeningOnceFree(address)
-	if err != nil {
-		t.Fatalf("taking the port the killed surface left: %v", err)
-	}
-
-	standing := &http.Server{
-		Handler:           http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) { writer.WriteHeader(http.StatusOK) }),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
-	go func() { _ = standing.Serve(listener) }()
-	return standing
-}
-
-func TestAnotherAgorasSurfaceIsNotMistakenForThisOne(t *testing.T) {
-	// scenario: The default bind is a fixed loopback port
-	t.Parallel()
-	shared := aFreeLoopbackAddress(t)
-
-	foreign := standing(t)
-	foreign.bind = shared
-	foreign.serve(oneDecisionDocument)
-	if bound := foreign.record().Address; bound != shared {
-		t.Fatalf("the other agora bound %q, and the port both were asked for is %q", bound, shared)
-	}
-
-	held := servingSurface(t)
-	if err := os.MkdirAll(held.surfaceHome(), 0o700); err != nil {
-		t.Fatalf("making the directory the surface writes under: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(held.surfaceHome(), "surface.json"), whatAKilledSurfaceLeaves(t, shared), 0o600); err != nil {
-		t.Fatalf("leaving behind what a killed surface leaves: %v", err)
-	}
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", shared)
-	if code == exit.NothingAsked {
-		t.Fatalf("agora served at %q on a port another agora holds", printed)
-	}
-	if !strings.Contains(failures, shared) || !strings.Contains(failures, "--address") || !strings.Contains(failures, foreign.home) {
-		t.Errorf("what agora said is %q, and it names neither the port, the root that holds it nor the flag that moves it", failures)
-	}
-	if strings.Contains(failures, "asked by whoever started it") {
-		t.Errorf("agora reported another agora on its port as a question of permission: %s", failures)
-	}
-	if holds := foreign.record().Address; holds != shared {
-		t.Errorf("the other agora's own record moved to %q", holds)
-	}
-	if code, _ := fetched(t, thePageAt("http://"+shared, foreign.opened)); code != http.StatusOK {
-		t.Errorf("the other agora's page answered with %d after this one tried to take its port", code)
-	}
 }

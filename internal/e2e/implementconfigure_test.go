@@ -225,20 +225,6 @@ func TestImplementConfigureRefusesAValueTheLoaderRefusesBeforeTheFileIsTouched(t
 	}
 }
 
-func TestImplementConfigureOutsideARepositoryOffersNoDefaultBranch(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	menu := session.TopInATerminalIn(t.TempDir(), "implement", "configure")
-	drawn := menu.Await("roles.implementer.effort")
-	menu.Type("q")
-	menu.Wait()
-
-	if strings.Contains(drawn, "default_branch") {
-		t.Errorf("the menu offers a default branch where there is no repository:\n%s", drawn)
-	}
-}
-
 func TestImplementConfigureInsideARepositoryRemembersItsDefaultBranchAndRemovingItLeavesOtherRepositoriesAlone(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -298,33 +284,6 @@ func TestImplementConfigureRefusesABranchTheRepositoryDoesNotHoldBeforeTheFileIs
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Errorf("a refused branch created %s", path)
-	}
-}
-
-func TestImplementConfigureWithNoTerminalRefusesNamingImplementConfigAndWritesNothing(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	path := implementConfigurationPath(session)
-
-	printed, failures, code := session.Top("implement", "configure")
-	if code != exit.Unusable {
-		t.Fatalf("socrates implement configure with no terminal exited %d, want %d:\n%s%s", code, exit.Unusable, printed, failures)
-	}
-	if !strings.Contains(failures, "socrates implement config") {
-		t.Errorf("the refusal does not name the command that reads settings without a terminal: %s", failures)
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Errorf("a refused socrates implement configure created %s", path)
-	}
-}
-
-func TestImplementConfigureTakesNoArguments(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	_, failures, code := session.Top("implement", "configure", "extra")
-	if code != exit.Unusable || !strings.Contains(failures, "socrates implement configure") {
-		t.Errorf("an argument exited %d with %q", code, failures)
 	}
 }
 

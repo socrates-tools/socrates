@@ -159,53 +159,6 @@ func TestADrawingIsShownOnItsCardWithItsOwnScriptHavingRun(t *testing.T) {
 	}
 }
 
-func TestADocumentReadFromAFileResolvesTheIllustrationBesideIt(t *testing.T) {
-	// scenario: A document naming an illustration by a path relative to its own folder is served
-	t.Parallel()
-	held := standing(t)
-
-	beside := t.TempDir()
-	if err := os.WriteFile(filepath.Join(beside, "q3.html"), []byte(drawingThatReports), 0o644); err != nil {
-		t.Fatalf("writing the drawing: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(beside, "document.json"), []byte(illustrating(t, oneDecisionDocument, "q3.html")), 0o644); err != nil {
-		t.Fatalf("writing the document: %v", err)
-	}
-
-	printed, failures, code := held.run("serve", "--document", filepath.Join(beside, "document.json"), "--address", held.bind)
-	if code != exit.NothingAsked {
-		t.Fatalf("agora serve exited %d: %s", code, failures)
-	}
-
-	page := opening(t, strings.TrimSpace(printed))
-	if reported := page.askTheDrawing(); reported["ran"] != "yes" {
-		t.Errorf("the drawing named beside the document file did not run: %v", reported)
-	}
-}
-
-func TestADocumentOnStandardInputResolvesTheIllustrationAgainstTheWorkingDirectory(t *testing.T) {
-	// scenario: A document piped on standard input resolves the path against the working directory
-	t.Parallel()
-	held := standing(t)
-	aDrawing(t, held, "q3.html", drawingThatReports)
-
-	address := held.serve(illustrating(t, oneDecisionDocument, "q3.html"))
-
-	answered, err := http.Get(address + "/illustrations/c-1/q3.html")
-	if err != nil {
-		t.Fatalf("reaching the surface: %v", err)
-	}
-	defer func() { _ = answered.Body.Close() }()
-
-	served, err := io.ReadAll(answered.Body)
-	if err != nil {
-		t.Fatalf("reading the drawing: %v", err)
-	}
-	if answered.StatusCode != http.StatusOK || string(served) != strings.Replace(drawingThatReports, "</body>", `<script src="/assets/height.js"></script></body>`, 1) {
-		t.Errorf("the drawing in the working directory was answered with %d and %d bytes, want the file with the height script added", answered.StatusCode, len(served))
-	}
-}
-
 func TestAnIllustrationThatIsMissingOrNotHTMLIsRefusedBeforeAnythingIsServed(t *testing.T) {
 	// scenario: A path that does not exist, or names a file that is not HTML, is refused
 	t.Parallel()

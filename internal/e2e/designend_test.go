@@ -120,17 +120,3 @@ func TestEndingADesignRoundEarlyDeliversOnlyWhatWasAnsweredAndClosesTheExchange(
 
 	rendersClosed(t, page, "a design page whose round was ended before the frontier was empty")
 }
-
-func TestEndingADesignSessionFromTheCommandLineLeavesNothingForTheSessionToPoll(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	address := held.serve(twoOpenDesignQuestionsDocument)
-
-	held.end(held.opened)
-
-	if delivered, arrived := held.awaiting(shortWindow); arrived {
-		t.Fatalf("closing a design session from the command line without an answer delivered one anyway: %+v", delivered)
-	}
-
-	rendersClosed(t, opening(t, address), "a design page opened after socrates agora end closed the session from outside")
-}

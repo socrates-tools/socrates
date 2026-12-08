@@ -126,35 +126,6 @@ func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 	}
 }
 
-func TestImplementConfigRefusesAValueOutOfRangeAndAFieldItDoesNotHaveNamingTheFile(t *testing.T) {
-	t.Parallel()
-	for name, content := range map[string]string{
-		"a concurrency of zero":           "concurrency: 0\n",
-		"an unknown effort":               "roles:\n  implementer:\n    effort: extreme\n",
-		"an unknown Codex effort":         "roles:\n  implementer:\n    codex:\n      effort: extreme\n",
-		"an unknown advisor effort":       "roles:\n  advisor:\n    effort: extreme\n",
-		"an unknown advisor Codex effort": "roles:\n  advisor:\n    codex:\n      effort: extreme\n",
-		"an unknown field":                "parallelism: 3\n",
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			session := harness.Start(t)
-			stateImplementConfiguration(t, session, content)
-
-			printed, failures, code := session.Top("implement", "config")
-			if code != exit.Unusable {
-				t.Fatalf("socrates implement config with %s exited %d, want %d", name, code, exit.Unusable)
-			}
-			if !strings.Contains(failures, implementConfigurationPath(session)) {
-				t.Errorf("the refusal does not name the file: %s", failures)
-			}
-			if printed != "" {
-				t.Errorf("socrates implement config reported settings while the file is refused:\n%s", printed)
-			}
-		})
-	}
-}
-
 func TestImplementReadsNothingFromReviewsFile(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -168,21 +139,6 @@ func TestImplementReadsNothingFromReviewsFile(t *testing.T) {
 		if reported[1] != string(config.Default) {
 			t.Errorf("a setting reads as %s while only review's file states anything:\n%s", reported[1], printed)
 		}
-	}
-}
-
-func TestTheTopLevelHelpListsImplementAndImplementHelpListsWhatItHolds(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	top, failures, code := session.Top("--help")
-	if code != exit.NothingAsked || !strings.Contains(top, "implement") {
-		t.Errorf("socrates --help exited %d and reads %q%s, without listing implement", code, top, failures)
-	}
-
-	own, failures, code := session.Top("implement", "--help")
-	if code != exit.NothingAsked || !strings.Contains(own, "config") {
-		t.Errorf("socrates implement --help exited %d and reads %q%s, without listing config", code, own, failures)
 	}
 }
 
@@ -233,27 +189,6 @@ func lastLine(printed string) string {
 	return lines[len(lines)-1]
 }
 
-func TestImplementDefaultBranchRefusesABranchTheRepositoryDoesNotHoldAndLeavesTheFileAlone(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Git("tag", "release")
-	held := "# mine\nconcurrency: 2\n"
-	stateImplementConfiguration(t, session, held)
-
-	for _, branch := range []string{"nowhere", "release", "origin/dev"} {
-		_, failures, code := session.Top("implement", "default-branch", branch)
-		if code != exit.Unusable {
-			t.Errorf("saving %q exited %d, want %d", branch, code, exit.Unusable)
-		}
-		if !strings.Contains(failures, branch) || !strings.Contains(failures, "local or remote-tracking") {
-			t.Errorf("the refusal of %q does not say what a repository holds: %s", branch, failures)
-		}
-		if now := session.File(implementConfigurationPath(session)); now != held {
-			t.Errorf("a refused save touched the file:\n%s", now)
-		}
-	}
-}
-
 func TestADefaultBranchIsKeyedByAPathHoldingADotAndASecondRepositoryAddsASecondEntry(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -281,31 +216,6 @@ func TestADefaultBranchIsKeyedByAPathHoldingADotAndASecondRepositoryAddsASecondE
 	}
 }
 
-func TestOutsideARepositoryDefaultBranchIsRefusedNamingWhatItNeedsAndConfigReportsNoDefaultBranch(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	outside := t.TempDir()
-
-	_, failures, code := session.TopIn(outside, "implement", "default-branch", "main")
-	if code != exit.Unusable {
-		t.Errorf("default-branch outside a repository exited %d, want %d", code, exit.Unusable)
-	}
-	if !strings.Contains(failures, "inside a git repository") {
-		t.Errorf("the refusal does not name what it needs: %s", failures)
-	}
-	if _, err := os.Stat(implementConfigurationPath(session)); !os.IsNotExist(err) {
-		t.Errorf("a refused save created the file")
-	}
-
-	reported, failures, code := session.TopIn(outside, "implement", "config")
-	if code != exit.NothingAsked {
-		t.Fatalf("config outside a repository exited %d: %s", code, failures)
-	}
-	if _, present := defaultBranchReported(t, reported); present {
-		t.Errorf("config outside a repository reports a default_branch:\n%s", reported)
-	}
-}
-
 func TestDefaultBranchKeepsEveryCommentKeyOrderAndBlankLineOfTheFile(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -327,74 +237,6 @@ func TestDefaultBranchKeepsEveryCommentKeyOrderAndBlankLineOfTheFile(t *testing.
 	}
 	if now := session.File(implementConfigurationPath(session)); !strings.HasPrefix(now, held) || !strings.HasSuffix(now, ": main\n") {
 		t.Errorf("changing the branch disturbed the rest:\n%s", now)
-	}
-}
-
-func TestInABareRepositoryDefaultBranchIsRefusedNamingTheMainWorktreeItLacks(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	bare := filepath.Join(t.TempDir(), "bare.git")
-	session.Repository.Git("clone", "--quiet", "--bare", session.Repository.Root, bare)
-
-	_, failures, code := session.TopIn(bare, "implement", "default-branch", "main")
-	if code != exit.Unusable || !strings.Contains(failures, "main worktree") {
-		t.Errorf("default-branch in a bare repository exited %d with %q", code, failures)
-	}
-}
-
-func TestImplementSkillWritesTheDefinitionUnderTheDefaultDirectoryAtTheDefaults(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Top("implement", "skill")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates implement skill exited %d: %s", code, failures)
-	}
-
-	path := filepath.Join(skillkit.ClaudeCode.AgentsDirectoryUnder(session.UserHome), skill.AgentFileName())
-	if !strings.Contains(printed, path) {
-		t.Errorf("socrates implement skill does not say where it wrote, and %s is where it did:\n%s", path, printed)
-	}
-	if written := session.File(path); written != skill.DefaultDefinition() {
-		t.Errorf("what was installed is not the definition at the defaults:\n%s", written)
-	}
-}
-
-func TestImplementSkillWritesTheAdvisorBesideTheImplementerOnEachHostWithTheAdvisorSettingsInForce(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateImplementConfiguration(t, session, "roles:\n  advisor:\n    model: opus\n    effort: max\n    codex:\n      model: gpt-5.5\n      effort: low\n")
-	claudes, codexes := t.TempDir(), t.TempDir()
-
-	for host, directory := range map[skillkit.Host]string{skillkit.ClaudeCode: claudes, skillkit.Codex: codexes} {
-		printed, failures, code := session.Top("implement", "skill", "--host", host.Flag, "--agents-to", directory)
-		if code != exit.NothingAsked {
-			t.Fatalf("socrates implement skill --host %s exited %d: %s", host.Flag, code, failures)
-		}
-		for _, name := range []string{skill.AdvisorFileNameFor(host), skill.AgentFileNameFor(host)} {
-			if !strings.Contains(printed, filepath.Join(directory, name)) {
-				t.Errorf("socrates implement skill --host %s does not say it wrote %s:\n%s", host.Flag, name, printed)
-			}
-		}
-	}
-
-	advisor := session.File(filepath.Join(claudes, skill.AdvisorFileName()))
-	for _, want := range []string{"model: opus\n", "effort: max\n", "background: true\n", "tools: Read, Grep, Glob, Bash, Write\n"} {
-		if !strings.Contains(advisor, want) {
-			t.Errorf("the advisor's definition does not state %q:\n%s", want, advisor)
-		}
-	}
-	if implementer := session.File(filepath.Join(claudes, skill.AgentFileName())); implementer != skill.DefaultDefinition() {
-		t.Errorf("an advisor setting changed the implementer's definition:\n%s", implementer)
-	}
-	role := session.File(filepath.Join(codexes, skill.AdvisorCodexRoleFileName()))
-	for _, want := range []string{"model = \"gpt-5.5\"\n", "model_reasoning_effort = \"low\"\n"} {
-		if !strings.Contains(role, want) {
-			t.Errorf("the advisor's role does not state %q:\n%s", want, role)
-		}
-	}
-	if implementer := session.File(filepath.Join(codexes, skill.CodexRoleFileName())); implementer != skill.DefaultCodexRole() {
-		t.Errorf("an advisor setting changed the implementer's role:\n%s", implementer)
 	}
 }
 

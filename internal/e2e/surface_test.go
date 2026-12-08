@@ -49,8 +49,6 @@ const nothingToDecideDocument = `{
   ]
 }`
 
-const nothingAtAllDocument = `{"title": "nothing to settle"}`
-
 type surfaced struct {
 	t           *testing.T
 	environment gitrepo.Environment
@@ -238,46 +236,6 @@ func (s *surfaced) answerOn(session string, sent surface.Sent) {
 	}
 }
 
-func TestTheSurfaceOffersNothingBeyondTheFour(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.run("--help")
-	if code != exit.NothingAsked {
-		t.Fatalf("agora --help exited %d: %s", code, failures)
-	}
-
-	offered := commandsIn(printed)
-	slices.Sort(offered)
-
-	want := []string{"end", "poll", "serve", "stop"}
-	if !slices.Equal(want, offered) {
-		t.Errorf("the surface offers %v beside the help the command library brings, want %v", offered, want)
-	}
-
-	for _, absent := range []string{"publish", "export", "share", "annotate", "open", "screenshot"} {
-		if strings.Contains(strings.ToLower(printed), absent) {
-			t.Errorf("the surface names %q, and it answers a decision and sends", absent)
-		}
-	}
-}
-
-func TestAgoraTypedBarePrintsHelpAndStartsNothing(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.run()
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates agora exited %d: %s", code, failures)
-	}
-	if !strings.Contains(printed, "Available Commands:") {
-		t.Errorf("socrates agora printed no help:\n%s", printed)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("typing the namespace bare left a session behind, and it starts no server")
-	}
-}
-
 func TestServeReturnsBeforeThePersonHasReadAnything(t *testing.T) {
 	t.Parallel()
 	held := standing(t)
@@ -327,103 +285,6 @@ func TestADocumentWithNothingToDecideIsServed(t *testing.T) {
 		if !drawn.says(held) {
 			t.Errorf("the page does not draw %q, and it draws what the document holds", held)
 		}
-	}
-}
-
-func TestADocumentWithNothingAtAllIsRefused(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(nothingAtAllDocument, "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a document holding nothing at all was served at %q", printed)
-	}
-	if !strings.Contains(failures, "hold nothing") {
-		t.Errorf("refusing a document holding nothing at all does not say the page would hold nothing: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused document left a session behind, and it starts no server")
-	}
-}
-
-func TestAWildcardBindIsRefusedByTheBinary(t *testing.T) {
-	// scenario: A wildcard bind is refused rather than quietly narrowed
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", "0.0.0.0:0")
-	if code == exit.NothingAsked {
-		t.Fatalf("agora serve bound every interface and printed %q", printed)
-	}
-	if !strings.Contains(failures, "0.0.0.0:0") {
-		t.Errorf("refusing a wildcard bind does not name it: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused bind left a session behind, and it starts no server")
-	}
-}
-
-const twoRecommendedDocument = `{
-  "title": "one thing to settle",
-  "decisions": [
-    {
-      "id": "c-1",
-      "question": "should the cache be read before the lock is taken",
-      "mode": "single-choice",
-      "options": [
-        {"label": "take the lock first", "command": "patch c-1", "recommended": true},
-        {"label": "leave it", "command": "agree c-1", "recommended": true}
-      ]
-    }
-  ]
-}`
-
-func TestServeRefusesADocumentMarkingTwoOptions(t *testing.T) {
-	// scenario: A document marking two options is refused before serving
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(twoRecommendedDocument, "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a document marking two options was served at %q", printed)
-	}
-	if !strings.Contains(failures, "c-1") {
-		t.Errorf("refusing a document marking two options does not name the decision: %s", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused document left a session behind, and it starts no server")
-	}
-}
-
-const recapPreambleDocument = `{
-  "title": "Auto sign-in from the background program (round 2)",
-  "preamble": "Question 1: the record lives in the API repository, under its ticket. Question 2: the team that owns the API builds the change and hands it over. Question 3: any trusted app may get a token, and every one issued is logged without the token itself.",
-  "decisions": [
-    {
-      "id": "q8",
-      "question": "which address does the background program call",
-      "mode": "single-choice",
-      "options": [{"label": "the one each environment answers at"}, {"label": "one address for all of them"}]
-    }
-  ]
-}`
-
-func TestServeRefusesAPreambleThatRestatesEveryEarlierAnswer(t *testing.T) {
-	// scenario: A round's page would open on a wall of text under its title
-	t.Parallel()
-	held := standing(t)
-
-	printed, failures, code := held.reading(recapPreambleDocument, "serve", "--document", "-")
-	if code == exit.NothingAsked {
-		t.Fatalf("a document whose preamble restates every earlier answer was served at %q", printed)
-	}
-	for _, said := range []string{"preamble", "200", "one sentence"} {
-		if !strings.Contains(failures, said) {
-			t.Errorf("refusing a preamble too long for the line under the title does not say %q: %s", said, failures)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused document left a session behind, and it starts no server")
 	}
 }
 

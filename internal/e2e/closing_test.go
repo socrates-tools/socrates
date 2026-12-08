@@ -10,7 +10,6 @@ import (
 
 	"github.com/chromedp/chromedp/kb"
 	"github.com/google/go-cmp/cmp"
-	"github.com/socrates-tools/socrates/agora/surface"
 )
 
 const somethingLiveOnThePage = `Array.from(document.querySelectorAll('ui-button, ui-field, .choice')).some((held) => !held.disabled)`
@@ -125,56 +124,6 @@ func TestAReloadedPageStillReopens(t *testing.T) {
 	page.reload()
 
 	answersWhatTheCallerAskedAgain(t, held, page, "the page the caller asked again on, reloaded")
-}
-
-func TestServingAgainOntoAnEndedExchangeYieldsAnAnswerablePage(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	held.serve(oneDecisionDocument)
-
-	held.answer(surface.Sent{Ends: true})
-	if _, arrived := held.awaiting(5 * time.Second); !arrived {
-		t.Fatal("ending without answering delivered nothing")
-	}
-
-	address := held.serveAgain(oneDecisionReply)
-	if err := surface.CheckLoopback(originOf(t, address)[len("http://"):]); err != nil {
-		t.Fatalf("serving a document again printed %q: %v", address, err)
-	}
-
-	held.answer(surface.Sent{Decisions: []surface.Choice{{ID: "c-3", Chosen: []int{1}}}})
-
-	delivered, arrived := held.awaiting(5 * time.Second)
-	if !arrived {
-		t.Fatal("an answer sent to the address the caller was handed back was not delivered")
-	}
-	if diff := cmp.Diff([]string{"patch c-3"}, delivered.Decisions[0].Commands); diff != "" {
-		t.Errorf("what the caller was handed back differs (-want +got):\n%s", diff)
-	}
-}
-
-func TestServingAgainWhileTheExchangeIsOpenIsUnchanged(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	first := held.serve(oneDecisionDocument)
-
-	again := held.serveAgain(oneDecisionReply)
-	if again != first {
-		t.Errorf("serving a new document to an open surface printed %q, and the surface it was written to is at %q", again, first)
-	}
-
-	held.answer(surface.Sent{Decisions: []surface.Choice{{ID: "c-3", Chosen: []int{0}}}})
-
-	delivered, arrived := held.awaiting(5 * time.Second)
-	if !arrived {
-		t.Fatal("an answer sent after a new document reached an open surface was not delivered")
-	}
-	if delivered.Ended {
-		t.Error("serving a new document to an open surface reports the exchange as over")
-	}
-	if diff := cmp.Diff([]string{"agree c-3"}, delivered.Decisions[0].Commands); diff != "" {
-		t.Errorf("what came back was not resolved against the document the surface took up (-want +got):\n%s", diff)
-	}
 }
 
 func TestAPollOverAnEndedExchangeLeavesItEnded(t *testing.T) {

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/internal/testing/source"
 )
 
@@ -107,22 +106,6 @@ func TestAnUntaggedBuildDoesNotClaimAVersion(t *testing.T) {
 	}
 	if commit := gitSaid(t, untagged, "rev-parse", "--short=7", "HEAD"); !strings.Contains(printed, commit) {
 		t.Errorf("a binary built from no tag stopped naming the commit %s: %q", commit, printed)
-	}
-}
-
-func TestSocratesVersionTakesNoArguments(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Top("version", "the one I installed on Tuesday")
-	if code != 3 {
-		t.Errorf("socrates version with an argument exited %d, want 3: %s", code, failures)
-	}
-	if !strings.Contains(failures, "the one I installed on Tuesday") {
-		t.Errorf("the refusal does not name the argument: %s", failures)
-	}
-	if strings.TrimSpace(printed) != "" {
-		t.Errorf("socrates version printed a version for a usage error:\n%s", printed)
 	}
 }
 

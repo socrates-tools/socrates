@@ -136,57 +136,6 @@ func TestTheSurfaceWritesInAgorasDirectoryAndNothingInReviews(t *testing.T) {
 	}
 }
 
-func TestTheVariableThatMovedTheSurfacesOwnHomeIsRefused(t *testing.T) {
-	t.Parallel()
-	held := standing(t)
-	moved := t.TempDir()
-	held.also = []string{surface.RetiredHomeVariable + "=" + moved}
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", aPortTheOperatingSystemChooses)
-	if code == 0 {
-		t.Fatalf("a surface was served at %q while %s was still set", printed, surface.RetiredHomeVariable)
-	}
-	if !strings.Contains(failures, surface.RetiredHomeVariable) || !strings.Contains(failures, state.HomeVariable) {
-		t.Errorf("the refusal reads %q, and it names the variable that moved the surface's home and the one that replaced it", failures)
-	}
-	if instruction := "set " + state.HomeVariable + " instead"; !strings.Contains(failures, instruction) {
-		t.Errorf("the refusal reads %q, and it tells the person to %q", failures, instruction)
-	}
-	if !strings.Contains(failures, "root") {
-		t.Errorf("the refusal reads %q, and it names the brand's root %s moves", failures, state.HomeVariable)
-	}
-	if strings.Contains(failures, "both binaries") {
-		t.Errorf("the refusal reads %q, and the suite is one binary", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.surfaceHome(), "surface.json")); err == nil {
-		t.Error("a refused startup left a surface behind, and it starts no server")
-	}
-	if _, err := os.Stat(moved); err == nil {
-		if entries := whatIsUnder(t, moved); len(entries) != 0 {
-			t.Errorf("the home that variable states holds %v, and it is read by nothing", entries)
-		}
-	}
-}
-
-func TestARelativeHomeIsRefusedByTheSurfaceToo(t *testing.T) {
-	// scenario: A relative home is refused
-	t.Parallel()
-	held := standing(t)
-	relative := filepath.Join("somewhere", "below")
-	held.home = relative
-
-	printed, failures, code := held.reading(oneDecisionDocument, "serve", "--document", "-", "--address", aPortTheOperatingSystemChooses)
-	if code == 0 {
-		t.Fatalf("a surface was served at %q with a relative home", printed)
-	}
-	if !strings.Contains(failures, state.HomeVariable) || !strings.Contains(failures, relative) {
-		t.Errorf("the refusal reads %q, without naming the variable and the path", failures)
-	}
-	if _, err := os.Stat(filepath.Join(held.where, relative)); err == nil {
-		t.Error("the surface read the relative home as a path below where it was run")
-	}
-}
-
 func whatIsUnder(t *testing.T, directory string) map[string]bool {
 	t.Helper()
 

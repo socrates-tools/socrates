@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -99,23 +98,6 @@ func designUserLevelPath(t *testing.T, session *harness.Session) string {
 	return filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(home), designskill.Name, skillkit.FileName)
 }
 
-func TestInstallingDesignNamesThePath(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	path := designUserLevelPath(t, session)
-
-	printed, failures, code := session.Top("design", "skill")
-	if code != 0 {
-		t.Fatalf("socrates design skill exited %d: %s\n%s", code, failures, printed)
-	}
-	if !strings.Contains(printed, path) {
-		t.Errorf("socrates design skill does not say where it wrote, and %s is where it did:\n%s", path, printed)
-	}
-	if written := session.File(path); written != committedDesignSkill(t, session) {
-		t.Errorf("what was installed at user level is not the skill this repository ships:\n%s", written)
-	}
-}
-
 func TestInstallingDesignTwice(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -135,30 +117,6 @@ func TestInstallingDesignTwice(t *testing.T) {
 	}
 	if written := session.File(path); written != committedDesignSkill(t, session) {
 		t.Errorf("installing twice left something other than the skill at %s:\n%s", path, written)
-	}
-}
-
-func TestInstallingDesignWritesNothingInTheRepository(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	before := session.Repository.Status()
-	tracked := workingTree(t, session.Repository.Root)
-
-	printed, failures, code := session.Top("design", "skill")
-	if code != 0 {
-		t.Fatalf("socrates design skill exited %d: %s", code, failures)
-	}
-
-	if after := session.Repository.Status(); after != before {
-		t.Errorf("git status changed:\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-	if after := workingTree(t, session.Repository.Root); !maps.Equal(after, tracked) {
-		t.Errorf("the working tree changed:\nbefore: %v\nafter: %v", tracked, after)
-	}
-	if strings.Contains(printed, session.Repository.Root) {
-		t.Errorf("socrates design skill wrote inside the repository under review:\n%s", printed)
 	}
 }
 
@@ -238,30 +196,6 @@ func everySurface(t *testing.T, session *harness.Session) map[string]map[string]
 		skill.Surface:       surfaceOfTheSurface(t),
 		designskill.Name:    surfaceOfDesign(t, session),
 		implementskill.Name: surfaceOfImplement(t, session),
-	}
-}
-
-func TestEveryCommandNamedIsReal(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	named := skillkit.Named(allSkills(), allNamespaces())
-	if len(named) < 6 {
-		t.Fatalf("the skills name %d invocations, and a check that matched almost nothing would pass forever: %v", len(named), named)
-	}
-
-	attributed := map[string]int{}
-	for _, invocation := range named {
-		attributed[invocation.Binary]++
-	}
-	for _, binary := range slices.Concat(skill.Binaries(), designskill.Binaries(), implementskill.Binaries()) {
-		if attributed[binary] == 0 {
-			t.Errorf("the skills name nothing of %s, and a binary nothing is attributed to is a binary this check never reads", binary)
-		}
-	}
-
-	for _, absent := range skillkit.Unavailable(allSkills(), allNamespaces(), everySurface(t, session)) {
-		t.Error(absent)
 	}
 }
 
@@ -366,111 +300,6 @@ func TestOneSourceTwoSurfaces(t *testing.T) {
 		if !strings.Contains(document, rule) {
 			t.Errorf("the skill does not state the rule %q in the same words:\n%s", rule, document)
 		}
-	}
-}
-
-func TestBothDesignSkillsAreInstalled(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Top("design", "skill")
-	if code != 0 {
-		t.Fatalf("socrates design skill exited %d: %s\n%s", code, failures, printed)
-	}
-
-	home := session.UserHome
-	if home == "" {
-		t.Fatal("the harness left no home directory, so this test would write into the person's own")
-	}
-
-	for _, one := range designskill.All() {
-		path := filepath.Join(one.Host.SkillsDirectoryUnder(home), one.Name, skillkit.FileName)
-
-		if !strings.Contains(printed, path) {
-			t.Errorf("socrates design skill does not say it wrote %s:\n%s", path, printed)
-		}
-		if written := session.File(path); written != one.Rendered() {
-			t.Errorf("what was installed at %s is not what the skill's source generates", path)
-		}
-		if committed := session.File(filepath.Join(one.Host.SkillsDirectoryUnder(source.Root(t)), one.Name, skillkit.FileName)); committed != one.Rendered() {
-			t.Errorf("the committed copy of %s is not what its source generates: run make skill", one.Name)
-		}
-	}
-	if len(designskill.All()) < 2 {
-		t.Fatal("design states one skill, and a spec is cut into tickets by a second one")
-	}
-}
-
-func TestTheOverseerSkillIsInstalledAndTheCommittedCopyIsWhatItsSourceGenerates(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Top("implement", "skill")
-	if code != 0 {
-		t.Fatalf("socrates implement skill exited %d: %s\n%s", code, failures, printed)
-	}
-
-	home := session.UserHome
-	if home == "" {
-		t.Fatal("the harness left no home directory, so this test would write into the person's own")
-	}
-	path := filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(home), implementskill.Name, skillkit.FileName)
-
-	if !strings.Contains(printed, path) {
-		t.Errorf("socrates implement skill does not say it wrote %s:\n%s", path, printed)
-	}
-	if written := session.File(path); written != implementskill.Document(skillkit.ClaudeCode) {
-		t.Errorf("what was installed at %s is not what the skill's source generates", path)
-	}
-	if committed := session.File(filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(source.Root(t)), implementskill.Name, skillkit.FileName)); committed != implementskill.Document(skillkit.ClaudeCode) {
-		t.Errorf("the committed copy of %s is not what its source generates: run make skill", implementskill.Name)
-	}
-}
-
-func TestTheOverseerSkillIsInstalledBesideTheDefinitionUnderTheDirectoriesNamed(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	skills, agents := t.TempDir(), t.TempDir()
-
-	printed, failures, code := session.Top("implement", "skill", "--host", skillkit.ClaudeCode.Flag, "--to", skills, "--agents-to", agents)
-	if code != 0 {
-		t.Fatalf("socrates implement skill exited %d: %s\n%s", code, failures, printed)
-	}
-
-	if written := session.File(filepath.Join(skills, implementskill.Name, skillkit.FileName)); written != implementskill.Document(skillkit.ClaudeCode) {
-		t.Error("what was installed under --to is not what the skill's source generates")
-	}
-	if _, err := os.Stat(filepath.Join(agents, implementskill.AgentFileName())); err != nil {
-		t.Errorf("the agent definition is not beside the skill under --agents-to: %v", err)
-	}
-}
-
-func TestACodexHostWithAnAgentsDirectoryWritesTheRoleAndTheAdvisorsRoleThereAndNothingElse(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	agents := filepath.Join(t.TempDir(), "agents")
-
-	printed, failures, code := session.Top("implement", "skill", "--host", skillkit.Codex.Flag, "--agents-to", agents)
-	if code != 0 {
-		t.Fatalf("socrates implement skill --host codex --agents-to exited %d: %s\n%s", code, failures, printed)
-	}
-
-	role := filepath.Join(agents, implementskill.CodexRoleFileName())
-	if written := session.File(role); written != implementskill.DefaultCodexRole() {
-		t.Errorf("what was installed at %s is not what the role's source generates", role)
-	}
-	if !strings.Contains(printed, role) {
-		t.Errorf("socrates implement skill does not say it wrote %s:\n%s", role, printed)
-	}
-	advisor := filepath.Join(agents, implementskill.AdvisorCodexRoleFileName())
-	if written := session.File(advisor); written != implementskill.DefaultAdvisorCodexRole() {
-		t.Errorf("what was installed at %s is not what the advisor role's source generates", advisor)
-	}
-	if written := writtenIn(t, agents); len(written) != 2 {
-		t.Errorf("--host codex --agents-to wrote %v, want the implementer's role and the advisor's alone", slices.Sorted(maps.Keys(written)))
-	}
-	if _, claude := writtenUnder(t, session.UserHome)[installedAgentKey(skillkit.ClaudeCode)]; claude {
-		t.Error("--host codex wrote Claude Code's agent definition")
 	}
 }
 

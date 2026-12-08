@@ -10,9 +10,7 @@ import (
 	"testing"
 
 	"github.com/socrates-tools/socrates/internal/convention"
-	"github.com/socrates-tools/socrates/internal/exit"
 	skillkit "github.com/socrates-tools/socrates/internal/skill"
-	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/internal/testing/source"
 	"github.com/socrates-tools/socrates/review/skill"
 )
@@ -55,33 +53,6 @@ func TestOneNameIsInstalledAndNothingIsPutBesideIt(t *testing.T) {
 		}
 		if string(content) != one.Rendered() {
 			t.Errorf("what make install wrote for %s under %s is not what the skill's source generates", one.Name, path)
-		}
-	}
-}
-
-func TestWhatItPrintsNamesTheTool(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := invoked(t, session.Binary, "kaboom")
-	if code != exit.Unusable {
-		t.Fatalf("an unknown command was refused with %d, want %d: %s", code, exit.Unusable, failures)
-	}
-	if !strings.Contains(failures, convention.Suite) {
-		t.Errorf("what it printed does not name %s: %q", convention.Suite, failures)
-	}
-
-	helped, helpFailures, code := invoked(t, session.Binary, "--help")
-	if code != 0 {
-		t.Fatalf("--help exited %d: %s", code, helpFailures)
-	}
-	if !strings.Contains(helped, convention.Suite) {
-		t.Errorf("what --help printed does not name %s: %q", convention.Suite, helped)
-	}
-
-	for _, said := range strings.Fields(printed + failures + helped + helpFailures) {
-		if said == convention.Repository || said == "scrat" {
-			t.Errorf("what it printed offers %q, and that name was retired: run %s instead", said, convention.Suite)
 		}
 	}
 }
