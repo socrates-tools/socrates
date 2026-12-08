@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"go/build/constraint"
 	"go/version"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -472,9 +474,73 @@ func TestEveryPackageButTheEndToEndOneRunsWithTheRaceDetector(t *testing.T) {
 	}
 }
 
-var taggedRunPattern = regexp.MustCompile(`-tags agoradev .*-run '([^']+)'`)
+const developmentTag = "agoradev"
 
 var declaredTest = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
+
+type taggedLine struct {
+	pattern  string
+	runs     *regexp.Regexp
+	packages map[string]bool
+}
+
+func (line taggedLine) named() string {
+	named := []string{}
+	for _, held := range slices.Sorted(maps.Keys(line.packages)) {
+		named = append(named, "./"+held)
+	}
+	return strings.Join(named, " ")
+}
+
+func theTaggedLine(t *testing.T, planned string) taggedLine {
+	t.Helper()
+
+	for line := range strings.SplitSeq(planned, "\n") {
+		fields := strings.Fields(line)
+		tagged := slices.Contains(fields, "-tags") && slices.Contains(fields, developmentTag)
+		if !strings.Contains(line, "go test") || !tagged {
+			continue
+		}
+		read := taggedLine{packages: map[string]bool{}}
+		for index, field := range fields {
+			if field == "-run" && index+1 < len(fields) {
+				read.pattern = strings.Trim(fields[index+1], "'\"")
+			}
+			if strings.HasPrefix(field, "./") {
+				read.packages[filepath.Clean(field)] = true
+			}
+		}
+		if read.pattern == "" || len(read.packages) == 0 {
+			t.Fatalf("make test runs %q, which names no -run pattern or no package, so this check cannot tell what it runs", line)
+		}
+		read.runs = regexp.MustCompile(read.pattern)
+		return read
+	}
+	t.Fatalf("make test runs no go test with the %s tag, so the tests behind that tag run nowhere:\n%s", developmentTag, planned)
+	return taggedLine{}
+}
+
+func isBehindTheDevelopmentTag(t *testing.T, path string, held []byte) bool {
+	t.Helper()
+
+	for line := range strings.SplitSeq(string(held), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || (strings.HasPrefix(trimmed, "//") && !constraint.IsGoBuild(trimmed)) {
+			continue
+		}
+		if !constraint.IsGoBuild(trimmed) {
+			return false
+		}
+		expression, err := constraint.Parse(trimmed)
+		if err != nil {
+			t.Fatalf("reading the build constraint of %s: %v", path, err)
+		}
+		builtWith := expression.Eval(func(tag string) bool { return true })
+		builtWithout := expression.Eval(func(tag string) bool { return tag != developmentTag })
+		return builtWith && !builtWithout
+	}
+	return false
+}
 
 func TestEveryTestUnderTheDevelopmentTagIsOneTheTaggedLineRuns(t *testing.T) {
 	root := source.Root(t)
@@ -483,11 +549,7 @@ func TestEveryTestUnderTheDevelopmentTagIsOneTheTaggedLineRuns(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("make -n test exited %d: %s", code, planned)
 	}
-	found := taggedRunPattern.FindStringSubmatch(planned)
-	if found == nil {
-		t.Fatalf("make test runs no go test with the agoradev tag and a -run pattern, so the tests behind that tag run nowhere:\n%s", planned)
-	}
-	runs := regexp.MustCompile(found[1])
+	tagged := theTaggedLine(t, planned)
 
 	checked := 0
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walked error) error {
@@ -507,21 +569,28 @@ func TestEveryTestUnderTheDevelopmentTagIsOneTheTaggedLineRuns(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if !strings.HasPrefix(string(held), "//go:build agoradev\n") {
+		if !isBehindTheDevelopmentTag(t, path, held) {
 			return nil
+		}
+		relative, err := filepath.Rel(root, filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+		if !tagged.packages[filepath.Clean(relative)] {
+			t.Errorf("%s sits behind the %s tag in ./%s, and the tagged line of make test runs only %v, so its tests run nowhere", path, developmentTag, relative, tagged.named())
 		}
 		for _, declared := range declaredTest.FindAllStringSubmatch(string(held), -1) {
 			checked++
-			if !runs.MatchString(declared[1]) {
-				t.Errorf("%s holds %s behind the agoradev tag, and the tagged line of make test runs only %q, so it runs nowhere", path, declared[1], found[1])
+			if !tagged.runs.MatchString(declared[1]) {
+				t.Errorf("%s holds %s behind the %s tag, and the tagged line of make test runs only %q, so it runs nowhere", path, declared[1], developmentTag, tagged.pattern)
 			}
 		}
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("reading the tests behind the agoradev tag: %v", err)
+		t.Fatalf("reading the tests behind the %s tag: %v", developmentTag, err)
 	}
 	if checked == 0 {
-		t.Fatal("no test sits behind the agoradev tag, so this check reads nothing")
+		t.Fatalf("no test sits behind the %s tag, so this check reads nothing", developmentTag)
 	}
 }
