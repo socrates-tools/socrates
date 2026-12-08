@@ -25,8 +25,8 @@ Spec: ../spec.md. Decisions: [ADR 106](../../../adr/0106-an-end-to-end-test-is-a
 | [4.1: The page has a test home with one shared browser and no binary](4.1-the-page-test-home.md) | 1 | done |
 | [4.2: What the page does is tested in its home](4.2-page-behaviour-moved.md) | 2, 4.1 | done |
 | [4.3: Every primitive is tested in the page's home](4.3-primitives-moved.md) | 2, 4.1 | done |
-| [5: Prompts, snapshots, records, scripts and repository files are tested where they live](5-the-rest-moved.md) | 2 | in progress |
-| [6: What stays end to end runs cheaply](6-what-remains-runs-cheaply.md) | 3.1, 3.2, 3.3, 4.2, 4.3, 5 | pending |
+| [5: Prompts, snapshots, records, scripts and repository files are tested where they live](5-the-rest-moved.md) | 2 | done |
+| [6: What stays end to end runs cheaply](6-what-remains-runs-cheaply.md) | 3.1, 3.2, 3.3, 4.2, 4.3, 5 | in progress |
 
 ## Baseline
 
