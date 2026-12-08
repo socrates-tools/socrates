@@ -221,8 +221,8 @@ func TestADefaultWrittenOutRatherThanReadFromItsOwnerIsCaught(t *testing.T) {
 }
 
 func TestTheDefaultsAreTheOnesTheSpecStates(t *testing.T) {
-	if config.DefaultConcurrency != 4 || config.DefaultModel != "sonnet" || config.DefaultEffort != "high" {
-		t.Errorf("the defaults are %d, %s and %s, and the spec states 4, sonnet and high", config.DefaultConcurrency, config.DefaultModel, config.DefaultEffort)
+	if config.DefaultConcurrency != 4 || config.DefaultModel != "sonnet" || config.DefaultEffort != "medium" || config.DefaultCodexEffort != "medium" {
+		t.Errorf("the defaults are %d, %s, %s and %s, and ADR 105 states 4, sonnet, medium and medium", config.DefaultConcurrency, config.DefaultModel, config.DefaultEffort, config.DefaultCodexEffort)
 	}
 }
 
@@ -260,8 +260,8 @@ func TestEachHostsEffortOffersValuesAndEachModelAlsoTakesAFullIdentifierTyped(t 
 func TestWithNoCodexSettingsTheCodexImplementerHasNoModelAndTheDefaultEffort(t *testing.T) {
 	role := (config.Config{}).CodexImplementer()
 
-	if role.Model != "" || role.Effort != "high" {
-		t.Errorf("the Codex implementer is %+v, want no model and effort high", role)
+	if role.Model != "" || role.Effort != "medium" {
+		t.Errorf("the Codex implementer is %+v, want no model and effort medium", role)
 	}
 }
 
@@ -271,8 +271,8 @@ func TestTheCodexImplementerCarriesWhatTheFileStatesAndNothingOfClaudeCodes(t *t
 		t.Fatalf("loading: %v", err)
 	}
 
-	if role := loaded.CodexImplementer(); role.Model != "gpt-5.5" || role.Effort != "high" {
-		t.Errorf("the Codex implementer is %+v, want gpt-5.5 at high", role)
+	if role := loaded.CodexImplementer(); role.Model != "gpt-5.5" || role.Effort != "medium" {
+		t.Errorf("the Codex implementer is %+v, want gpt-5.5 at medium", role)
 	}
 	if role := loaded.Implementer(); role.Model != "opus" || role.Effort != "max" {
 		t.Errorf("Claude Code's implementer is %+v, want opus at max", role)

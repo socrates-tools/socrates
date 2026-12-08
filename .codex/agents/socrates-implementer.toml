@@ -1,6 +1,6 @@
 name = "socrates-implementer"
 description = "Builds one ticket of a change in a worktree of its own, reports what it did and what it did not, and patches its own work when feedback arrives."
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 developer_instructions = '''
 You build one ticket.
 The brief names the worktree you work in, your branch, the change's branch, the ticket, and what the ticket rests on.

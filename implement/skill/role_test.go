@@ -51,8 +51,8 @@ func TestTheCodexRoleAtTheDefaultsNamesItselfAndCarriesTheDefaultEffortAndNoMode
 	if read["description"] == "" || read["description"] == nil {
 		t.Error("the role states no description, and Codex requires one")
 	}
-	if read["model_reasoning_effort"] != "high" {
-		t.Errorf("the role states effort %v, want high", read["model_reasoning_effort"])
+	if read["model_reasoning_effort"] != "medium" {
+		t.Errorf("the role states effort %v, want medium", read["model_reasoning_effort"])
 	}
 	if model, stated := read["model"]; stated {
 		t.Errorf("the role states model %v where none was set, and the implementer should run on the session's model", model)
@@ -238,10 +238,11 @@ func TestTheCodexRoleFollowsTheCodexSettingsAndIgnoresClaudeCodes(t *testing.T) 
 		stated        config.Config
 		model, effort string
 	}{
-		"nothing set":                     {config.Config{}, "", "high"},
-		"only Claude Code's set":          {stated("opus", "max"), "", "high"},
+		"nothing set":                     {config.Config{}, "", "medium"},
+		"only Claude Code's set":          {stated("opus", "max"), "", "medium"},
 		"a Codex model and effort set":    {statedForCodex("gpt-5.5", "xhigh"), "gpt-5.5", "xhigh"},
 		"a Codex effort set and no model": {statedForCodex("", "ultra"), "", "ultra"},
+		"a Codex effort set to high":      {statedForCodex("", "high"), "", "high"},
 		"both hosts set apart":            {config.Config{Roles: config.Roles{Implementer: config.Role{Model: "haiku", Effort: "low", Codex: config.CodexRole{Model: "gpt-5.5", Effort: "none"}}}}, "gpt-5.5", "none"},
 	}
 	for name, one := range cases {
