@@ -95,7 +95,7 @@ func TestATabIndentedLineOfGoKeepsItsFourColumnsAndItsTextIsIntact(t *testing.T)
 	}
 	page.Evaluate(`({
   text: document.querySelector('.evidence.code ui-code-block').statedText(),
-  columns: document.querySelector('.evidence.code ui-code-block').drawnLines.map((line) => line.rows.map((columns) => Math.round(columns * 10) / 10)),
+  columns: document.querySelector('.evidence.code ui-code-block').drawnLines.map((line) => line.rows.map((columns) => Number(columns.toFixed(1)))),
 })`, &measured)
 
 	if measured.Text != longGoLines {

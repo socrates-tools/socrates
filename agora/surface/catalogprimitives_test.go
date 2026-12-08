@@ -254,7 +254,7 @@ func TestTheCatalogDrawsAnIconAloneBadgeAsACircleThatStillSaysWhatItMeansToAScre
 		t.Errorf("the icon-alone badge is %s by %s, want a square of %vpx", painted["width"], painted["height"], check)
 	}
 	if got := page.pixelsOf(badge, "border-top-left-radius"); got < check/2 {
-		t.Errorf("the icon-alone badge's corners are %vpx round, want a circle of at least %vpx", got, check/2)
+		t.Errorf("the icon-alone badge's corners are %vpx radius, want a circle of at least %vpx", got, check/2)
 	}
 
 	if got := page.attributeOf(badge, "role"); got != "img" {
@@ -316,7 +316,7 @@ func TestABadgeWhoseLabelIsRemovedBecomesTheCircleOfTheChecksSize(t *testing.T) 
 	check := page.pixelsOfToken("--check-size")
 
 	page.Evaluate(`(() => { const label = document.querySelector(`+jsonOf(t, badge+` [slot="label"]`)+`); window.__label = label; label.remove(); })()`, nil)
-	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width) === ` + fmt.Sprint(check))
+	page.WaitFor(`Number(document.querySelector(` + jsonOf(t, badge) + `).getBoundingClientRect().width.toFixed(0)) === ` + fmt.Sprint(check))
 	if got := page.pixelsOf(badge, "height"); got != check {
 		t.Errorf("a badge without its label is %vpx tall, want the check's %vpx", got, check)
 	}
@@ -462,7 +462,7 @@ func TestTheCatalogPaintsEachStatusDotToneInItsToken(t *testing.T) {
 				t.Errorf("the %s dot is painted %s, want %s", tone.name, painted["background-color"], want)
 			}
 			if painted["width"] != "6px" || painted["height"] != "6px" || page.pixelsOf(dot, "border-top-left-radius") < 3 {
-				t.Errorf("the %s dot is %s by %s with corners %vpx round, want a six pixel circle", tone.name, painted["width"], painted["height"], page.pixelsOf(dot, "border-top-left-radius"))
+				t.Errorf("the %s dot is %s by %s with corners %vpx radius, want a six pixel circle", tone.name, painted["width"], painted["height"], page.pixelsOf(dot, "border-top-left-radius"))
 			}
 			if got := page.attributeOf(dot, "aria-hidden"); got != "true" {
 				t.Errorf("the %s dot is hidden from a screen reader as %q, want true", tone.name, got)
@@ -645,7 +645,7 @@ func TestACardsFooterThePageHidesTakesItsRuleAndGroundAndPaddingWithIt(t *testin
 	withFooter := frame.Bottom - frame.Top
 
 	page.Evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = 'none'`, nil)
-	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) < ` + fmt.Sprint(int(withFooter)))
+	page.WaitFor(`Number(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height.toFixed(0)) < ` + fmt.Sprint(int(withFooter)))
 	hidden := page.boxOf(card)
 	body := page.boxOfWhatItHolds(card + ` [slot="body"]`)
 	if got, want := hidden.Bottom-1-body.Bottom, page.pixelsOfToken("--card-pad"); got != want {
@@ -653,7 +653,7 @@ func TestACardsFooterThePageHidesTakesItsRuleAndGroundAndPaddingWithIt(t *testin
 	}
 
 	page.Evaluate(`document.querySelector(`+jsonOf(t, card+` [slot="footer"]`)+`).style.display = ''`, nil)
-	page.WaitFor(`Math.round(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height) === ` + fmt.Sprint(int(withFooter)))
+	page.WaitFor(`Number(document.querySelector(` + jsonOf(t, card) + `).getBoundingClientRect().height.toFixed(0)) === ` + fmt.Sprint(int(withFooter)))
 }
 
 func TestTheCatalogDrawsABrandAsADecorativeMarkBeforeItsNameInTheDisplayFace(t *testing.T) {

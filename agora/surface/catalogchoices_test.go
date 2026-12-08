@@ -112,8 +112,8 @@ func TestTheCatalogMovesTheChosenChoiceAndTheCursorOnTheArrowKeys(t *testing.T) 
 		at   int
 	}{
 		{kb.ArrowDown, "down from the second", 2},
-		{kb.ArrowDown, "down from the last, round to the first", 0},
-		{kb.ArrowUp, "up from the first, round to the last", 2},
+		{kb.ArrowDown, "down from the last, back to the first", 0},
+		{kb.ArrowUp, "up from the first, back to the last", 2},
 		{kb.ArrowLeft, "left", 1},
 		{kb.ArrowRight, "right", 2},
 	} {

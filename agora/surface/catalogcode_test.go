@@ -59,7 +59,7 @@ func (r *reader) drawnLinesOf(selector string) []drawnLine {
 	r.Evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).drawnLines.map((line) => ({
   number: line.number,
   gutter: line.gutter,
-  rows: line.rows.map((columns) => Math.round(columns * 10) / 10),
+  rows: line.rows.map((columns) => Number(columns.toFixed(1))),
 }))`, &lines)
 	return lines
 }

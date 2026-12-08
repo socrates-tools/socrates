@@ -291,11 +291,6 @@ func (r *reader) clickAt(x, y float64) {
 	r.do(chromedp.MouseClickXY(x, y))
 }
 
-func (r *reader) press(key string) {
-	r.t.Helper()
-	r.do(chromedp.KeyEvent(key))
-}
-
 func (r *reader) focus(selector string) {
 	r.t.Helper()
 	r.evaluate(`document.querySelector(`+jsonOf(r.t, selector)+`).focus(); true`, nil)
@@ -346,16 +341,6 @@ func (r *reader) says(words string) bool {
 	var held bool
 	r.evaluate(`document.querySelector('.surface').textContent.includes(`+jsonOf(r.t, words)+`)`, &held)
 	return held
-}
-
-func (r *reader) screenshot() []byte {
-	r.t.Helper()
-
-	shot, err := chromedp.Run(r.context, chromedp.CaptureScreenshot())
-	if err != nil {
-		r.t.Fatalf("capturing what the page painted: %v", err)
-	}
-	return shot
 }
 
 func (r *reader) violations() []string {

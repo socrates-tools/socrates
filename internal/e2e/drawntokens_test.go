@@ -97,14 +97,6 @@ func (r *reader) askTheDrawingAboutTokens(names []string) asTheDrawingSawIt {
 	return reports[0]
 }
 
-func (r *reader) pageToken(name string) string {
-	r.t.Helper()
-
-	var value string
-	r.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('`+name+`').trim()`, &value)
-	return value
-}
-
 func (r *reader) pageColourOf(token string) string {
 	r.t.Helper()
 

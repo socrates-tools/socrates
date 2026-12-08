@@ -15,20 +15,22 @@ const buildConstraint = "//go:build"
 var networkImports = []string{"net", "crypto/tls", "golang.org/x/net"}
 
 var BuildConstrainedFiles = map[string]string{
-	filepath.Join("review", "agent", "deadline_test.go"):      "a deadline exercised with testing/synctest, which needs the experiment enabled",
-	filepath.Join("review", "fidelity", "criteria_test.go"):   "establishing by recording which reviewer CLIs meet the criteria",
-	filepath.Join("review", "fidelity", "drift_test.go"):      "comparing the simulator against recordings of the real CLI",
-	filepath.Join("review", "fidelity", "forgesmoke_test.go"): "posting what one review forwarded to a real pull request",
-	filepath.Join("review", "fidelity", "livesmoke_test.go"):  "one real review against the real CLI",
-	filepath.Join("review", "fidelity", "record_test.go"):     "recording what the real CLI answers",
-	filepath.Join("agora", "assets", "files.go"):              "the page's assets from the embedded bundle in every build but the development one",
-	filepath.Join("agora", "assets", "files_dev.go"):          "the page's assets from the bundle on disk in the development build",
-	filepath.Join("agora", "surface", "catalog.go"):           "no route to the catalog in every build but the development one",
-	filepath.Join("agora", "surface", "catalog_dev.go"):       "the route that serves the catalog in the development build",
-	filepath.Join("internal", "process", "process_other.go"):  "the process group on a platform that has no process groups",
-	filepath.Join("internal", "process", "process_unix.go"):   "the process group on a platform that has them",
-	filepath.Join("review", "runstore", "lock_other.go"):      "a run's record saved unlocked on a platform with no flock",
-	filepath.Join("review", "runstore", "lock_unix.go"):       "a run's record locked across reading and writing it where flock exists",
+	filepath.Join("review", "agent", "deadline_test.go"):          "a deadline exercised with testing/synctest, which needs the experiment enabled",
+	filepath.Join("review", "fidelity", "criteria_test.go"):       "establishing by recording which reviewer CLIs meet the criteria",
+	filepath.Join("review", "fidelity", "drift_test.go"):          "comparing the simulator against recordings of the real CLI",
+	filepath.Join("review", "fidelity", "forgesmoke_test.go"):     "posting what one review forwarded to a real pull request",
+	filepath.Join("review", "fidelity", "livesmoke_test.go"):      "one real review against the real CLI",
+	filepath.Join("review", "fidelity", "record_test.go"):         "recording what the real CLI answers",
+	filepath.Join("agora", "assets", "files.go"):                  "the page's assets from the embedded bundle in every build but the development one",
+	filepath.Join("agora", "assets", "files_dev.go"):              "the page's assets from the bundle on disk in the development build",
+	filepath.Join("agora", "surface", "catalog.go"):               "no route to the catalog in every build but the development one",
+	filepath.Join("agora", "surface", "catalog_dev.go"):           "the route that serves the catalog in the development build",
+	filepath.Join("agora", "surface", "catalogroute_test.go"):     "the catalog route answering not found in every build but the development one",
+	filepath.Join("agora", "surface", "catalogroute_dev_test.go"): "the catalog route served by the development build",
+	filepath.Join("internal", "process", "process_other.go"):      "the process group on a platform that has no process groups",
+	filepath.Join("internal", "process", "process_unix.go"):       "the process group on a platform that has them",
+	filepath.Join("review", "runstore", "lock_other.go"):          "a run's record saved unlocked on a platform with no flock",
+	filepath.Join("review", "runstore", "lock_unix.go"):           "a run's record locked across reading and writing it where flock exists",
 }
 
 type Scope struct {
