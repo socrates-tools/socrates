@@ -157,7 +157,8 @@ None is a matter of care, and the reasoning for each is in `docs/adr/`, or in th
 - A test may not prove behaviour by reading implementation source; one that legitimately reads a Go file is named in `convention.ContractsTestsRead`.
 - A gate that cannot check what it was asked to check fails rather than reporting a pass.
 - A verification task may require that a live run happened and was recorded, never a particular severity, action or count.
-- The menu half is driven by the real binary in a real pseudo-terminal, typed at and read back from what was drawn; exercising the model in process would pass on a build where `socrates review configure` cannot start.
+- At least one test per menu drives the real binary in a real pseudo-terminal, typed at and read back from what was drawn, proving that `configure` starts, draws, takes a key and writes a file; exercising the model in process alone would pass on a build where `socrates review configure` cannot start.
+  Every other menu test drives the model with key messages through `settingsmenu.Sit`.
 - Nothing in continuous integration reaches the real CLI or a forge.
 - A test belongs in `internal/e2e` only where what it proves is seen nowhere but across a real process boundary, the way a person meets it, and each journey or capability has one test there, or a few where the variants differ in what a person would see, per ADR 106.
   Everything else is tested where it lives:
