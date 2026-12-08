@@ -128,23 +128,3 @@ func TestARunWithNobodyToAskIsSettledByTheSessionThatBeganIt(t *testing.T) {
 		})
 	})
 }
-
-func TestBeginWaitOnARunWithNobodyToAskDoesNotReportItParkedOnAPerson(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(dialogueScenario(questionOnly, nothingFoundAgain))
-	session.Repository.Write("internal/added.go", answeredWrongly)
-
-	printed, failures, code := session.Socrates("begin", "--nobody-to-ask", "--wait", "--intent", nobodyToAskIntent)
-	if code != 4 {
-		t.Fatalf("socrates review begin --nobody-to-ask --wait on a round holding only a question exited %d, want the awaiting-response status 4: %s\n%s", code, failures, printed)
-	}
-	if !strings.Contains(printed, string(runstate.AwaitingResponse)) {
-		t.Errorf("begin --wait does not report the run as awaiting responses:\n%s", printed)
-	}
-	for _, aPerson := range []string{"needing a person rather than a patch", "or for a person the author asks"} {
-		if strings.Contains(printed, aPerson) {
-			t.Errorf("begin --wait reports a run with nobody to ask as parked on a person (%q):\n%s", aPerson, printed)
-		}
-	}
-}

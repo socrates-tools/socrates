@@ -1,13 +1,11 @@
 package e2e_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/socrates-tools/socrates/internal/exit"
-	"github.com/socrates-tools/socrates/internal/testing/gitrepo"
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/prompt"
 	"github.com/socrates-tools/socrates/review/runstate"
@@ -109,75 +107,5 @@ func TestANamedBaseIsPinnedForTheWholeRun(t *testing.T) {
 	delivered := session.Simulator.Invocations()[1].Prompt
 	if !strings.Contains(delivered, "+func Answer(document string) int {") {
 		t.Errorf("the second round was diffed against the commit the author made rather than against the run's base:\n%s", delivered)
-	}
-}
-
-func TestSocratesReachesNoRemoteToResolveABase(t *testing.T) {
-	// scenario: socrates review neither fetches nor rebases
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-
-	forked := aBranchAndATrunkThatMoved(t, session)
-	session.Repository.Write("internal/uncommitted.go", "package internal\n\nfunc Uncommitted() {}\n")
-
-	branch := session.Repository.Git("rev-parse", "--abbrev-ref", "HEAD")
-	before := session.Repository.Git("rev-list", "--all")
-	reflog := session.Repository.Git("reflog", "--all")
-
-	name := session.Begin("--base", "main")
-	session.WaitFor(name, runstate.Clean)
-	session.WaitForTheWorktreeToBeRemoved(name)
-
-	if after := session.Repository.Git("rev-list", "--all"); after != before {
-		t.Errorf("the commits reachable in the repository changed while the base was resolved:\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-	if after := session.Repository.Git("reflog", "--all"); after != reflog {
-		t.Errorf("resolving the base wrote to the reflog:\nbefore:\n%s\nafter:\n%s", reflog, after)
-	}
-	if after := session.Repository.Git("rev-parse", "--abbrev-ref", "HEAD"); after != branch {
-		t.Errorf("resolving the base left the repository on %s rather than on %s", after, branch)
-	}
-	if run := session.Recorded(name); run.Base != forked {
-		t.Errorf("the run is based on %s, want %s", run.Base, forked)
-	}
-}
-
-func TestAReviewFromAWorktreeOfAnotherBranchIsOfThatBranchAlone(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-
-	forked := aBranchAndATrunkThatMoved(t, session)
-	session.Repository.Git("switch", "--quiet", "main")
-	session.Repository.Write("mine/unrelated.go", "package mine\n\nfunc Mine() {}\n")
-
-	elsewhere := filepath.Join(t.TempDir(), "reviewing-their-change")
-	session.Repository.Git("worktree", "add", "--quiet", "--detach", elsewhere, "feature")
-	elsewhere = gitrepo.At(t, elsewhere).Root
-
-	out, failures, code := session.SocratesIn(elsewhere, "begin", "--base", "main", "--not-my-change", "--wait")
-	if code != exit.NothingAsked {
-		t.Fatalf("reviewing from a worktree of another branch exited %d: %s\n%s", code, failures, out)
-	}
-
-	name := firstLine(out)
-	run := session.Run(name)
-	if run.Base != forked {
-		t.Errorf("the run is based on %s, want the fork point %s", run.Base, forked)
-	}
-	if run.Repository != elsewhere {
-		t.Errorf("the run reads %s as the repository it reviewed, want the worktree it was started from, %s", run.Repository, elsewhere)
-	}
-
-	touched, present := prompt.BodyOf(prompt.Sections(session.Simulator.OnlyInvocation().Prompt), prompt.ChangedHeading)
-	if !present {
-		t.Fatal("the reviewer was told nothing about which files the change touches")
-	}
-	if !strings.Contains(touched, "internal/added.go") {
-		t.Errorf("the reviewer was not given the branch's own work:\n%s", touched)
-	}
-	if strings.Contains(touched, "mine/unrelated.go") {
-		t.Errorf("the reviewer was given the edits sitting in the other working tree, which are nobody's business here:\n%s", touched)
 	}
 }

@@ -44,6 +44,9 @@ type scriptedAgent struct {
 
 func (a scriptedAgent) Run(_ context.Context, request agent.Request) (agent.Response, error) {
 	a.scene.delivered = append(a.scene.delivered, delivered{prompt: request.Prompt})
+	if request.Transcript != nil {
+		_, _ = request.Transcript.Write([]byte("{\"type\":\"result\"}\n"))
+	}
 	if len(a.scene.answers) == 0 {
 		return agent.Response{}, errors.New("the scripted reviewer was asked for an answer it was not given")
 	}
@@ -68,6 +71,7 @@ type scene struct {
 	notMyChange    bool
 	nobodyToAsk    bool
 	base           string
+	directory      string
 	beginnings     int
 }
 
@@ -121,7 +125,7 @@ func (s *scene) begin() *runstore.Run {
 
 	s.beginnings++
 	run, err := reviewer.Begin(s.t.Context(), reviewer.Beginning{
-		Directory:       s.place.Repository.Root,
+		Directory:       s.directoryOrTheRepository(),
 		Base:            s.base,
 		Intent:          s.intent,
 		NotMyChange:     s.notMyChange,
@@ -217,4 +221,11 @@ func fixed(finding, note string) dialogue.Response {
 
 func rejected(finding, reason string) dialogue.Response {
 	return dialogue.Response{Finding: finding, Resolution: dialogue.Rejected, Reason: reason}
+}
+
+func (s *scene) directoryOrTheRepository() string {
+	if s.directory != "" {
+		return s.directory
+	}
+	return s.place.Repository.Root
 }

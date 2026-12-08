@@ -3,7 +3,6 @@ package e2e_test
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/runstate"
@@ -24,45 +23,6 @@ func TestFollowingAReviewToACleanVerdict(t *testing.T) {
 		if !strings.Contains(printed, needed) {
 			t.Errorf("socrates review watch does not report %q:\n%s", needed, printed)
 		}
-	}
-}
-
-func TestAFollowerDoesNotOutliveTheRun(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(slowScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	following := session.Starting("watch", name)
-
-	run := session.WaitForTerminal(name)
-	ended := time.Now()
-
-	printed, failures, code := following.Wait()
-	if run.State != runstate.Clean || code != 0 {
-		t.Fatalf("a run that ended %s was followed to exit %d: %s\n%s", run.State, code, failures, printed)
-	}
-	if outlived := time.Since(ended); outlived > 10*time.Second {
-		t.Errorf("the follower kept waiting for %s after the run reached %s", outlived, run.State)
-	}
-}
-
-func TestWatchingImmediatelyAfterStartingARun(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(slowScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	following := session.Starting("watch", name)
-
-	printed, failures, code := following.Wait()
-	if run := session.Run(name); run.State != runstate.Clean || code != 0 {
-		t.Fatalf("a run that ended %s was followed from its start to exit %d: %s\n%s", run.State, code, failures, printed)
-	}
-	if !strings.Contains(printed, "the run started") {
-		t.Errorf("a follower attached at the start missed the events that followed:\n%s", printed)
 	}
 }
 

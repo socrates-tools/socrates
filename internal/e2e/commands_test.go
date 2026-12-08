@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,43 +38,6 @@ func TestTheDefaultDoesNotBlock(t *testing.T) {
 	}
 }
 
-func TestWaitingReturnsTheVerdict(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	printed, failures, code := session.Socrates("begin", "--wait")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review begin --wait exited %d: %s\n%s", code, failures, printed)
-	}
-	if !strings.Contains(printed, string(runstate.Clean)) {
-		t.Errorf("socrates review begin --wait does not report the verdict:\n%s", printed)
-	}
-
-	run := session.Run(firstLine(printed))
-	if run.State != runstate.Clean {
-		t.Errorf("the run is %s after socrates review begin --wait returned zero", run.State)
-	}
-}
-
-func TestStartingIsNotAVerdict(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(escalatingScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	printed, failures, code := session.Socrates("begin")
-	if code != exit.NothingAsked {
-		t.Fatalf("socrates review begin exited %d for a run that later escalates: %s", code, failures)
-	}
-
-	run := session.WaitForTerminal(firstLine(printed))
-	if run.State != runstate.Escalated {
-		t.Fatalf("the run ended as %s, want escalated: %s", run.State, reason(run))
-	}
-}
-
 func TestCancellingStopsEverything(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -102,78 +64,6 @@ func TestCancellingStopsEverything(t *testing.T) {
 		t.Errorf("the worktree at %s survived the cancellation", started.Worktree)
 	}
 	waitForDeath(t, name, started.Reviewer, started.Agent)
-}
-
-func TestNoConfigurationFileIsCreated(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Clean {
-		t.Fatalf("the run ended as %s with no configuration file present: %s", run.State, reason(run))
-	}
-
-	path := configurationPath(t, session)
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Errorf("socrates created %s", path)
-	}
-}
-
-func TestTheReviewerModelIsWhatTheConfigurationSays(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	path := configurationPath(t, session)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatalf("creating the configuration directory: %v", err)
-	}
-	if err := os.WriteFile(path, []byte("roles:\n  reviewer:\n    model: sonnet\n    effort: low\n"), 0o644); err != nil {
-		t.Fatalf("writing %s: %v", path, err)
-	}
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	invocation := session.Simulator.OnlyInvocation()
-	if invocation.Model != "sonnet" {
-		t.Errorf("the reviewer was invoked with the model %q, want the configured one", invocation.Model)
-	}
-	if invocation.Effort != "low" {
-		t.Errorf("the reviewer was invoked with the effort %q, want the configured one", invocation.Effort)
-	}
-}
-
-func TestTheRepositoryIsNeverWrittenTo(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(escalatingScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	before := session.Repository.Status()
-	tracked := workingTree(t, session.Repository.Root)
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Escalated {
-		t.Fatalf("the run ended as %s: %s", run.State, reason(run))
-	}
-
-	if after := session.Repository.Status(); after != before {
-		t.Errorf("git status changed:\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-	if after := workingTree(t, session.Repository.Root); !maps.Equal(after, tracked) {
-		t.Errorf("the working tree changed:\nbefore: %v\nafter: %v", tracked, after)
-	}
-	for path := range workingTree(t, session.Repository.Root) {
-		if strings.Contains(strings.ToLower(path), "socrates") || strings.Contains(path, "socrates") {
-			t.Errorf("socrates left %s inside the repository", path)
-		}
-	}
 }
 
 func workingTree(t *testing.T, root string) map[string]string {

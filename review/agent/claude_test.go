@@ -591,3 +591,42 @@ func TestNoSessionIsCarried(t *testing.T) {
 		}
 	}
 }
+
+func TestTheReviewersEnvironmentIsMarked(t *testing.T) {
+	const marker = "SOCRATES_RUN"
+	t.Setenv(marker, "20261208T000000Z-abcdef12")
+	simulated := simulator.Install(t)
+	claude := build(t, agent.Options{})
+
+	if _, err := claude.Run(context.Background(), request()); err != nil {
+		t.Fatalf("running the reviewer: %v", err)
+	}
+
+	if got := simulated.OnlyInvocation().Environment[marker]; got != "20261208T000000Z-abcdef12" {
+		t.Errorf("the reviewer's environment carries %s=%q, want what the process that started it held", marker, got)
+	}
+}
+
+func TestNothingBranchesOnWhatTheAgentSaidWentWrong(t *testing.T) {
+	accounts := []string{"API Error: 529 Overloaded", "Prompt is too long for the context window"}
+
+	reported := make([]string, 0, len(accounts))
+	for _, account := range accounts {
+		simulated := simulator.Install(t)
+		simulated.Scenario("default:\n  behaviour: error-result\n  text: \"" + account + "\"\n")
+		claude := build(t, agent.Options{})
+
+		_, err := claude.Run(context.Background(), request())
+		if err == nil {
+			t.Fatalf("the account %q ended the run without a failure, and a failure is a failure whatever the agent said", account)
+		}
+		if !strings.Contains(err.Error(), account) {
+			t.Errorf("the failure is %q, without the account the agent gave", err)
+		}
+		reported = append(reported, strings.Replace(err.Error(), account, "the account", 1))
+	}
+
+	if reported[0] != reported[1] {
+		t.Errorf("two failures differing only in what the agent said read as %q and %q, so something branched on the account", reported[0], reported[1])
+	}
+}

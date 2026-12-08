@@ -1,10 +1,13 @@
 package reviewer_test
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/socrates-tools/socrates/review/basefile"
 	"github.com/socrates-tools/socrates/review/guidance"
@@ -310,5 +313,27 @@ func TestTheCeilingIsThePersonsToStateNotTheRepositorys(t *testing.T) {
 	s.ceiling = int64(len(guide))
 	if raised := s.begin(); raised.ReviewGuide != basefile.Carried {
 		t.Errorf("the person raised the ceiling over the guide and the run records %q", raised.ReviewGuide)
+	}
+}
+
+func TestTheReviewersEnvironmentIsMarked(t *testing.T) {
+	s := newScene(t).changed("package internal\n")
+	marked := filepath.Join(t.TempDir(), "marker")
+	script := "#!/bin/sh\nprintf '%s' \"$" + reviewer.RunMarker + "\" > '" + marked + "'\n"
+	if err := os.WriteFile(s.binary, []byte(script), 0o755); err != nil {
+		t.Fatalf("writing the supervisor that records what it is started with: %v", err)
+	}
+
+	run := s.begin()
+
+	var held []byte
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		held, _ = os.ReadFile(marked)
+		if len(held) > 0 {
+			break
+		}
+	}
+	if string(held) != run.Name {
+		t.Errorf("the reviewer's environment carries %s=%q, want the run %q", reviewer.RunMarker, held, run.Name)
 	}
 }

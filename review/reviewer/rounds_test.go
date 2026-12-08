@@ -1,13 +1,20 @@
 package reviewer_test
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/socrates-tools/socrates/review/basefile"
+	"github.com/socrates-tools/socrates/review/config"
 	"github.com/socrates-tools/socrates/review/guidance"
 	"github.com/socrates-tools/socrates/review/prompt"
+	"github.com/socrates-tools/socrates/review/reviewer"
+	"github.com/socrates-tools/socrates/review/runlog"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/vision"
 )
@@ -313,6 +320,248 @@ func TestALargeChangeIsRead(t *testing.T) {
 	for _, named := range []string{"internal/generated/generated.go", run.Base, run.Snapshot} {
 		if !strings.Contains(delivered, named) {
 			t.Errorf("the delivered prompt does not name %s:\n%s", named, delivered)
+		}
+	}
+}
+
+func TestTheRepositoryIsNeverWrittenTo(t *testing.T) {
+	s := newScene(t).answering(escalatingFindings).changed("package internal\n")
+	before := s.place.Repository.Status()
+	tracked := workingFiles(t, s.place.Repository.Root)
+
+	run := s.supervise(s.begin().Name)
+
+	if run.State != runstate.Escalated {
+		t.Fatalf("the run ended as %s: %s", run.State, reasonOf(run))
+	}
+	if after := s.place.Repository.Status(); after != before {
+		t.Errorf("git status changed:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+	after := workingFiles(t, s.place.Repository.Root)
+	for path, content := range tracked {
+		if after[path] != content {
+			t.Errorf("%s changed in the repository", path)
+		}
+	}
+	for path := range after {
+		if _, held := tracked[path]; !held {
+			t.Errorf("the review left %s inside the repository", path)
+		}
+		if strings.Contains(strings.ToLower(path), "socrates") {
+			t.Errorf("socrates left %s inside the repository", path)
+		}
+	}
+}
+
+func TestNoConfigurationFileIsCreated(t *testing.T) {
+	s := newScene(t).answering(nothingFound).changed("package internal\n")
+
+	run := s.supervise(s.begin().Name)
+
+	if run.State != runstate.Clean {
+		t.Fatalf("the run ended as %s with no configuration file present: %s", run.State, reasonOf(run))
+	}
+	path, err := config.Path()
+	if err != nil {
+		t.Fatalf("locating the configuration file: %v", err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("socrates created %s", path)
+	}
+}
+
+func TestTheRunDirectoryHoldsTheRound(t *testing.T) {
+	s := newScene(t).answering(nothingFound).changed("package internal\n")
+	s.intent = "add a thing"
+
+	name := s.begin().Name
+	s.supervise(name)
+
+	round := s.store.Round(name, 1)
+	if asked, err := os.ReadFile(round.PromptPath()); err != nil || !strings.Contains(string(asked), "add a thing") {
+		t.Errorf("the prompt on disk does not carry the intent: %v\n%s", err, asked)
+	}
+	if reported, err := os.ReadFile(round.FindingsPath()); err != nil || !strings.Contains(string(reported), "risk_level") {
+		t.Errorf("the findings on disk are not a findings document: %v\n%s", err, reported)
+	}
+	if len(s.events(name)) == 0 {
+		t.Error("the run recorded no events")
+	}
+	if _, err := os.Stat(filepath.Join(s.store.Path(name), "run.json")); err != nil {
+		t.Errorf("the run directory holds no record of the run: %v", err)
+	}
+}
+
+func aBranchAndATrunkThatMoved(t *testing.T, s *scene) string {
+	t.Helper()
+
+	repository := s.place.Repository
+	repository.Write("shared/trunk.go", "package shared\n\nconst What = \"the trunk when the branch left it\"\n")
+	forked := repository.Commit("what the trunk had when the branch left it")
+
+	repository.Git("switch", "--quiet", "--create", "feature")
+	repository.Write("internal/added.go", "package internal\n\nfunc Added(document string) int {\n\treturn len(document)\n}\n")
+	repository.Commit("the branch's own committed work")
+
+	repository.Git("switch", "--quiet", "main")
+	repository.Write("shared/trunk.go", "package shared\n\nconst What = \"what the trunk did afterwards\"\n")
+	repository.Write("shared/moved.go", "package shared\n\nfunc Moved() {}\n")
+	repository.Commit("the trunk moved on")
+
+	repository.Git("switch", "--quiet", "feature")
+	return forked
+}
+
+func TestAReviewFromAWorktreeOfAnotherBranchIsOfThatBranchAlone(t *testing.T) {
+	s := newScene(t).answering(nothingFound)
+	forked := aBranchAndATrunkThatMoved(t, s)
+	s.place.Repository.Git("switch", "--quiet", "main")
+	s.place.Repository.Write("mine/unrelated.go", "package mine\n\nfunc Mine() {}\n")
+
+	elsewhere := filepath.Join(t.TempDir(), "reviewing-their-change")
+	s.place.Repository.Git("worktree", "add", "--quiet", "--detach", elsewhere, "feature")
+	resolved, err := filepath.EvalSymlinks(elsewhere)
+	if err != nil {
+		t.Fatalf("resolving the worktree: %v", err)
+	}
+	s.directory, s.base, s.notMyChange = resolved, "main", true
+
+	run := s.supervise(s.begin().Name)
+
+	if run.Base != forked {
+		t.Errorf("the run is based on %s, want the fork point %s", run.Base, forked)
+	}
+	if run.Repository != resolved {
+		t.Errorf("the run reads %s as the repository it reviewed, want the worktree it was started from, %s", run.Repository, resolved)
+	}
+	touched, present := s.sectionOfRound(1, prompt.ChangedHeading)
+	if !present {
+		t.Fatal("the reviewer was told nothing about which files the change touches")
+	}
+	if !strings.Contains(touched, "internal/added.go") {
+		t.Errorf("the reviewer was not given the branch's own work:\n%s", touched)
+	}
+	if strings.Contains(touched, "mine/unrelated.go") {
+		t.Errorf("the reviewer was given the edits sitting in the other working tree, which are nobody's business here:\n%s", touched)
+	}
+}
+
+func TestSocratesReachesNoRemoteToResolveABase(t *testing.T) {
+	// scenario: socrates review neither fetches nor rebases
+	s := newScene(t).answering(nothingFound)
+	forked := aBranchAndATrunkThatMoved(t, s)
+	s.place.Repository.Write("internal/uncommitted.go", "package internal\n\nfunc Uncommitted() {}\n")
+	repository := s.place.Repository
+	branch := repository.Git("rev-parse", "--abbrev-ref", "HEAD")
+	before := repository.Git("rev-list", "--all")
+	reflog := repository.Git("reflog", "--all")
+	s.base = "main"
+
+	run := s.supervise(s.begin().Name)
+
+	if after := repository.Git("rev-list", "--all"); after != before {
+		t.Errorf("the commits reachable in the repository changed while the base was resolved:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+	if after := repository.Git("reflog", "--all"); after != reflog {
+		t.Errorf("resolving the base wrote to the reflog:\nbefore:\n%s\nafter:\n%s", reflog, after)
+	}
+	if after := repository.Git("rev-parse", "--abbrev-ref", "HEAD"); after != branch {
+		t.Errorf("resolving the base left the repository on %s rather than on %s", after, branch)
+	}
+	if run.Base != forked {
+		t.Errorf("the run is based on %s, want %s", run.Base, forked)
+	}
+}
+
+func TestAStartedRunIsOnDiskImmediately(t *testing.T) {
+	s := newScene(t).changed("package internal\n")
+
+	run := s.begin()
+
+	stored := s.load(run.Name)
+	if stored.Repository != s.place.Repository.Root {
+		t.Errorf("run.json names the repository %s, want %s", stored.Repository, s.place.Repository.Root)
+	}
+	if stored.Snapshot == "" {
+		t.Error("run.json names no snapshot commit")
+	}
+	if stored.Base == "" {
+		t.Error("run.json names no base commit")
+	}
+	for _, expected := range []string{"run.json", runlog.FileName, "r1"} {
+		if _, err := os.Stat(filepath.Join(s.store.Path(run.Name), expected)); err != nil {
+			t.Errorf("%s is not in the run directory when begin returned: %v", expected, err)
+		}
+	}
+}
+
+func TestEventsAreOneJSONObjectPerLineThroughARun(t *testing.T) {
+	s := newScene(t).answering(escalatingFindings).changed(answeredWrongly)
+	name := s.begin().Name
+
+	if run := s.supervise(name); run.State != runstate.Escalated {
+		t.Fatalf("the run ended as %s: %s", run.State, reasonOf(run))
+	}
+
+	content, err := os.ReadFile(filepath.Join(s.store.Path(name), runlog.FileName))
+	if err != nil {
+		t.Fatalf("reading the event log: %v", err)
+	}
+	for line := range strings.SplitSeq(strings.TrimSpace(string(content)), "\n") {
+		var read map[string]any
+		if err := json.Unmarshal([]byte(line), &read); err != nil {
+			t.Fatalf("a line of the event log is not one JSON object: %v:\n%s", err, line)
+		}
+		for _, field := range []string{"at", "kind", "subject"} {
+			if read[field] == nil || read[field] == "" {
+				t.Errorf("the event %s carries no %s", line, field)
+			}
+		}
+	}
+	kinds := s.kinds(name)
+	for _, needed := range []string{reviewer.EventRunStarted, reviewer.EventRunEnded} {
+		if !slices.Contains(kinds, needed) {
+			t.Errorf("the event log holds no %s event: %v", needed, kinds)
+		}
+	}
+}
+
+func TestRoundOutputIsUnderTheRound(t *testing.T) {
+	s := newScene(t).answering(escalatingFindings).changed(answeredWrongly)
+	s.intent = "add a thing"
+	name := s.begin().Name
+	s.supervise(name)
+
+	round := s.store.Round(name, 1)
+	for _, path := range []string{round.PromptPath(), round.StreamPath(), round.FindingsPath()} {
+		written, err := os.Stat(path)
+		if err != nil {
+			t.Errorf("%s is not under the round: %v", path, err)
+			continue
+		}
+		if written.Size() == 0 {
+			t.Errorf("%s is empty", path)
+		}
+		if filepath.Dir(path) != round.Directory {
+			t.Errorf("%s is not under %s", path, round.Directory)
+		}
+	}
+}
+
+func TestBeginWaitOnARunWithNobodyToAskDoesNotReportItParkedOnAPerson(t *testing.T) {
+	s := newScene(t)
+	s.nobodyToAsk = true
+	name := s.parked(questionOnly, nothingFound)
+
+	status := s.statusOf(name)
+
+	if status.Code() != 4 || status.State != runstate.AwaitingResponse {
+		t.Fatalf("a round holding only a question with nobody to ask is %s with code %d, want the awaiting-response status 4", status.State, status.Code())
+	}
+	printed := strings.Join(status.Lines(), "\n")
+	for _, aPerson := range []string{"needing a person rather than a patch", "or for a person the author asks"} {
+		if strings.Contains(printed, aPerson) {
+			t.Errorf("a run with nobody to ask is reported as parked on a person (%q):\n%s", aPerson, printed)
 		}
 	}
 }

@@ -56,28 +56,3 @@ func TestTheCommandReturnsWhileTheReviewRuns(t *testing.T) {
 
 	session.WaitForTerminal(name)
 }
-
-func TestTheRunDirectoryHoldsTheRound(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin("--intent", "add a thing")
-	session.WaitForTerminal(name)
-
-	round := session.Round(name, 1)
-	if asked := session.File(round.PromptPath()); !strings.Contains(asked, "add a thing") {
-		t.Errorf("the prompt on disk does not carry the intent:\n%s", asked)
-	}
-	if stream := session.File(round.StreamPath()); !strings.Contains(stream, `"type":"result"`) {
-		t.Errorf("the stream on disk holds no result event:\n%s", stream)
-	}
-	if reported := session.File(round.FindingsPath()); !strings.Contains(reported, "risk_level") {
-		t.Errorf("the findings on disk are not a findings document:\n%s", reported)
-	}
-
-	events := session.Events(name)
-	if len(events) == 0 {
-		t.Error("the run recorded no events")
-	}
-}
