@@ -70,18 +70,22 @@ func watching(t *testing.T, tab context.Context) *Page {
 	return page
 }
 
-func Sending[P, R any](command cdp.Command[P, R], params P) chromedp.Action[chromedp.Void] {
-	return chromedp.Func(func(ctx context.Context, target *chromedp.Target) error {
+type Step = func(ctx context.Context, target *chromedp.Target) (chromedp.Void, error)
+
+func Sending[P, R any](command cdp.Command[P, R], params P) Step {
+	return func(ctx context.Context, target *chromedp.Target) (chromedp.Void, error) {
 		_, err := cdp.Call(ctx, target, command, params)
-		return err
-	})
+		return chromedp.Void{}, err
+	}
 }
 
-func (p *Page) Do(actions ...chromedp.Action[chromedp.Void]) {
+func (p *Page) Do(steps ...Step) {
 	p.t.Helper()
 
-	if err := chromedp.Do(p.Context, actions...); err != nil {
-		p.t.Fatalf("driving the page: %v", err)
+	for _, step := range steps {
+		if err := chromedp.Do(p.Context, step); err != nil {
+			p.t.Fatalf("driving the page: %v", err)
+		}
 	}
 }
 
