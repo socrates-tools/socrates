@@ -301,6 +301,23 @@ func TestTheGuideOnDiskIsUnchangedByAReview(t *testing.T) {
 	}
 }
 
+func TestASmallChangeCarriesItsDiff(t *testing.T) {
+	s := newScene(t).answering(nothingFound)
+	s.place.Repository.Write("internal/added.go", "package internal\n\nfunc Added() int {\n\treturn 1\n}\n")
+
+	run := s.supervise(s.begin().Name)
+
+	if run.Diff != prompt.Inlined {
+		t.Errorf("the run records the diff as %q, want %q", run.Diff, prompt.Inlined)
+	}
+	delivered := s.delivered[0].prompt
+	for _, carried := range []string{"diff --git a/internal/added.go b/internal/added.go", "+func Added() int {", "+\treturn 1"} {
+		if !strings.Contains(delivered, carried) {
+			t.Errorf("the delivered prompt does not carry %q:\n%s", carried, delivered)
+		}
+	}
+}
+
 func TestALargeChangeIsRead(t *testing.T) {
 	var generated strings.Builder
 	for line := range 6000 {

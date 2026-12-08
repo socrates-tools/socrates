@@ -522,3 +522,64 @@ func TestAResponseThatCannotBeWrittenLeavesNoCopyBehind(t *testing.T) {
 		t.Errorf("the failed response left %v behind", copies)
 	}
 }
+
+func TestRespondRefusesWhatItCannotRecord(t *testing.T) {
+	place := inprocess.Here(t)
+	name := parked(t, place, patchableFindings)
+
+	storedNothing := func(t *testing.T, what string) {
+		t.Helper()
+		if _, err := os.Stat(store(t).Round(name, 1).ResponsesPath()); !os.IsNotExist(err) {
+			t.Errorf("%s stored something", what)
+		}
+	}
+
+	t.Run("A rejection with no reason", func(t *testing.T) {
+		for _, blank := range []string{"", "   "} {
+			failures := refuse(t, "respond", name, "--finding", "f1", "--rejected", "--reason", blank)
+			if !strings.Contains(failures, "claim") {
+				t.Errorf("the refusal does not say a rejection is a claim: %s", failures)
+			}
+			storedNothing(t, "a rejection with no reason")
+		}
+	})
+
+	t.Run("A flag that does not apply to the answer", func(t *testing.T) {
+		for _, attempt := range []struct {
+			named     string
+			arguments []string
+			names     string
+		}{
+			{named: "a fix reasoned", arguments: []string{"--fixed", "--reason", "I moved the guard above the loop"}, names: "--note"},
+			{named: "a rejection noted", arguments: []string{"--rejected", "--note", "the loop is bounded by the caller's deadline"}, names: "--reason"},
+			{named: "a decision noted", arguments: []string{"--decided", "--note", "Vic said to leave the endpoint alone"}, names: "--reason"},
+			{named: "a fix and a decision at once", arguments: []string{"--fixed", "--decided", "--reason", "Vic said to leave it"}, names: "--decided"},
+			{named: "no answer at all", arguments: []string{"--reason", "Vic said to leave it"}, names: "--decided"},
+		} {
+			failures := refuse(t, append([]string{"respond", name, "--finding", "f1"}, attempt.arguments...)...)
+			if !strings.Contains(failures, attempt.names) {
+				t.Errorf("the refusal of %s does not name %s: %s", attempt.named, attempt.names, failures)
+			}
+			storedNothing(t, attempt.named)
+		}
+	})
+
+	t.Run("A rejection with no reason and a pipe on standard input", func(t *testing.T) {
+		refused := reviewReading(t, "bytes nobody meant as a reason", "respond", name, "--finding", "f1", "--rejected")
+		if refused.Code != exit.Unusable {
+			t.Fatalf("exited %d, want 3: %s", refused.Code, refused.Failures)
+		}
+		if !strings.Contains(refused.Failures, "claim") {
+			t.Errorf("the refusal does not say a rejection is a claim: %s", refused.Failures)
+		}
+		storedNothing(t, "what was on standard input")
+	})
+
+	t.Run("A response to a finding that does not exist", func(t *testing.T) {
+		failures := refuse(t, "respond", name, "--finding", "f9", "--fixed")
+		if !strings.Contains(failures, "f9") {
+			t.Errorf("the refusal does not name the identifier: %s", failures)
+		}
+		storedNothing(t, "a response to a finding that does not exist")
+	})
+}

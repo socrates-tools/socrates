@@ -544,3 +544,33 @@ func TestAVisionCannotOpenASection(t *testing.T) {
 		t.Errorf("the vision's own text did not stay inside its section:\n%s", stated)
 	}
 }
+
+func TestEveryRuleReachesTheReviewer(t *testing.T) {
+	// scenario: Assertions are made on the delivered prompt
+	request := smallChange()
+	request.Intent = "add a function"
+	delivered := Build(request).Text
+
+	rules := []struct {
+		rule   string
+		needle string
+	}{
+		{rule: "counterexample tracing", needle: "construct at least one concrete input or state and trace it through the code"},
+		{rule: "a full pass", needle: "do not stop at the first valid finding"},
+		{rule: "the anti-astronaut clamp", needle: "Do not infer a systemic flaw from code shape, duplication or architectural preference alone"},
+		{rule: "a concrete path for a design finding", needle: "concrete reachable path"},
+		{rule: "no test running", needle: "Do not run tests"},
+		{rule: "no deterministic-tool findings", needle: "Do not report styling, formatting, linting, compilation or type-checking issues"},
+		{rule: "anchoring", needle: "one-indexed line"},
+		{rule: "emptiness", needle: "return an empty findings array"},
+		{rule: "the action definitions", needle: "When in doubt the action is"},
+		{rule: "the test-quality rule", needle: strings.TrimSpace(testquality.Rule)},
+		{rule: "whether the bug is still reachable", needle: "Ask whether the bug is still reachable"},
+	}
+
+	for _, required := range rules {
+		if !strings.Contains(delivered, required.needle) {
+			t.Errorf("the delivered prompt does not carry %s", required.rule)
+		}
+	}
+}
