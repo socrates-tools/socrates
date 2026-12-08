@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -433,6 +434,42 @@ func moduleFileAt(t *testing.T, path string) moduleFile {
 		t.Fatalf("%s states no go directive, so there is no toolchain to compare", path)
 	}
 	return read
+}
+
+const endToEndPackage = "./internal/e2e"
+
+func TestEveryPackageButTheEndToEndOneRunsWithTheRaceDetector(t *testing.T) {
+	planned, code := runMake(t, source.Root(t), "-n", "test")
+	if code != 0 {
+		t.Fatalf("make -n test exited %d: %s", code, planned)
+	}
+
+	endToEndRuns := 0
+	for line := range strings.SplitSeq(planned, "\n") {
+		if !strings.Contains(line, "go test") {
+			continue
+		}
+		fields := strings.Fields(line)
+		racing := slices.Contains(fields, "-race")
+		if fields[len(fields)-1] == endToEndPackage {
+			endToEndRuns++
+			if racing {
+				t.Errorf("make test runs %q with the race detector, and the code it guards runs in the spawned binaries, which are not built with it", line)
+			}
+			continue
+		}
+		if !racing {
+			t.Errorf("make test runs %q without -race, and only %s may go without it", line, endToEndPackage)
+		}
+		if strings.Contains(line, "./...") || strings.Contains(line, "go list") {
+			if !strings.Contains(line, "grep -v") || !strings.Contains(line, "internal/e2e") {
+				t.Errorf("make test runs %q, which reaches %s under -race instead of leaving it to its own line", line, endToEndPackage)
+			}
+		}
+	}
+	if endToEndRuns != 1 {
+		t.Errorf("make test runs %s %d times, want exactly one run without -race", endToEndPackage, endToEndRuns)
+	}
 }
 
 var taggedRunPattern = regexp.MustCompile(`-tags agoradev .*-run '([^']+)'`)

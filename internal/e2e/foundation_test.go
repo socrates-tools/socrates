@@ -17,7 +17,7 @@ func TestThePageAdoptsTheSharedStylesheetInEveryBadgeWithoutAPolicyViolation(t *
 	page.waitFor(everyBadgeAdoptsTheSharedStylesheet)
 	page.evaluate(afterTwoFrames, nil, awaitingThePromise)
 
-	if violations := page.violations(); len(violations) != 0 {
+	if violations := page.Violations(); len(violations) != 0 {
 		t.Errorf("the page's policy blocked %v while the badges adopted the shared stylesheet", violations)
 	}
 }

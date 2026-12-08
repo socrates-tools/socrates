@@ -133,7 +133,7 @@ func TestADesignRoundArrivesChosenAndWhatThePersonAnsweredReachesTheSession(t *t
 		t.Fatalf("what agora poll printed does not name q2 at all:\n%s", printed)
 	}
 
-	nothingLeftTheMachine(t, address, page.requests.all())
+	nothingLeftTheMachine(t, address, page.Requests())
 }
 
 func TestASecondDesignRoundOpensWithWhatWasSettledAheadOfWhatIsStillOpen(t *testing.T) {
@@ -204,5 +204,5 @@ func TestASecondDesignRoundOpensWithWhatWasSettledAheadOfWhatIsStillOpen(t *test
 		t.Error("the open question in round two offers no options at all")
 	}
 
-	nothingLeftTheMachine(t, address, page.requests.all())
+	nothingLeftTheMachine(t, address, page.Requests())
 }

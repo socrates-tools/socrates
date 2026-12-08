@@ -35,7 +35,8 @@ verify:
 	$(MAKE) fixtures-diff
 
 test:
-	go test -race -timeout 30m ./...
+	go test -race -timeout 30m $$(go list ./... | grep -v '/internal/e2e$$')
+	go test -timeout 30m ./internal/e2e
 	go test -race -timeout 30m -tags agoradev -run '^TestTheDevelopmentBuild' ./agora/assets ./agora/surface
 
 lint:

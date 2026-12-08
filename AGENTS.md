@@ -56,6 +56,7 @@ Continuous integration runs that same command on every supported platform, so pa
 
 `make lint` fails on anything `gofmt` would rewrite, then vets, then runs the analysers `.golangci.yaml` names at the version the `Makefile` pins, so the cheapest gate is the first to fail.
 `make test` drives the surface page with a real browser, so a Chrome or Chromium must be on `PATH` or named by `AGORA_BROWSER`.
+`make test` runs every package with `-race` except `internal/e2e`, because the code the race detector guards runs in the spawned binaries, which are not built with it, and a check fails where any other package loses it.
 `make test` also runs the tests behind the `agoradev` tag with a second `go test -race` line, and a check fails while one of them is a test that line does not run.
 `make skill`, `make assets` and `make platforms` regenerate committed files from their sources, and `make test` fails while a generated file and its source disagree.
 agora's page is drawn by its client in the browser, so a change to the client, to the landing page or to a Go struct that crosses to the page needs Node and `pnpm` for `make assets`, and `make verify` needs neither.

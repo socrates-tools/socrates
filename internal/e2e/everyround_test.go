@@ -88,7 +88,7 @@ func TestARoundThatCompletedAReviewIsHandedOverAsAPage(t *testing.T) {
 				}
 			}
 
-			nothingLeftTheMachine(t, address, page.requests.all())
+			nothingLeftTheMachine(t, address, page.Requests())
 			journey.wroteNothingItself()
 			journey.namedNothingTheSkillDoesNot()
 		})

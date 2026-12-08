@@ -276,7 +276,7 @@ func TestTheHandoverLoopIsDrivenThroughThePage(t *testing.T) {
 		t.Errorf("%d reviewers were invoked, and nothing here was patched for a second one to read", len(invocations))
 	}
 
-	nothingLeftTheMachine(t, address, page.requests.all())
+	nothingLeftTheMachine(t, address, page.Requests())
 	driven.wroteNothingItself()
 	driven.namedNothingTheSkillDoesNot()
 }

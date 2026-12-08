@@ -363,5 +363,5 @@ func TestAPersonAnswersThroughSomethingStandingInFrontOfTheSurface(t *testing.T)
 		t.Errorf("what agora poll printed does not carry what the person wrote:\n%s", answered)
 	}
 
-	nothingLeftTheMachine(t, printed, page.requests.all())
+	nothingLeftTheMachine(t, printed, page.Requests())
 }

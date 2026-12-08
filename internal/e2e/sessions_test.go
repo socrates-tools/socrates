@@ -148,6 +148,6 @@ func TestTwoSessionsAreServedAtOnceAndNeitherDisturbsTheOther(t *testing.T) {
 		t.Error("finishing on one page reported the other as over")
 	}
 
-	nothingLeftTheMachine(t, firstAddress, firstPage.requests.all())
-	nothingLeftTheMachine(t, secondAddress, secondPage.requests.all())
+	nothingLeftTheMachine(t, firstAddress, firstPage.Requests())
+	nothingLeftTheMachine(t, secondAddress, secondPage.Requests())
 }

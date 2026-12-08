@@ -1,8 +1,13 @@
 package e2e_test
 
 import (
+	"context"
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/fetch"
+	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"strings"
 	"testing"
 )
@@ -62,7 +67,11 @@ func TestRenderingNeedsNoNetwork(t *testing.T) {
 	held := standing(t)
 	address := held.serve(twoDecisionDocument)
 
-	page := opening(t, address, chromedp.Flag("host-resolver-rules", "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"))
+	page := readerOver(t, browser.Open(t), ".send", ".decision")
+	page.Intercepting("*", resolvingOnlyTheSurface(originOf(t, address)))
+	page.do(chromedp.Navigate(address), chromedp.WaitReady(chromedp.CSS("body")))
+	page.drawn()
+	page.settled()
 
 	page.waitFor(`document.fonts.status === 'loaded'`)
 	page.waitFor(aCodeBlockIsHighlighted)
@@ -92,7 +101,18 @@ func TestRenderingNeedsNoNetwork(t *testing.T) {
 		t.Error("with no name resolution the highlighting did not render")
 	}
 
-	nothingLeftTheMachine(t, address, page.requests.all())
+	nothingLeftTheMachine(t, address, page.Requests())
 }
 
 const aCodeBlockIsHighlighted = `Array.from(document.querySelectorAll('ui-code-block')).some((block) => block.highlighted)`
+
+func resolvingOnlyTheSurface(origin string) browser.Reply {
+	return func(ctx context.Context, target *chromedp.Target, paused *fetch.EventRequestPaused) error {
+		if strings.HasPrefix(paused.Request.URL, origin+"/") {
+			_, err := cdp.Call(ctx, target, fetch.ContinueRequest, fetch.ContinueRequestParams{RequestID: paused.RequestID})
+			return err
+		}
+		_, err := cdp.Call(ctx, target, fetch.FailRequest, fetch.FailRequestParams{RequestID: paused.RequestID, ErrorReason: network.ErrorReasonNameNotResolved})
+		return err
+	}
+}

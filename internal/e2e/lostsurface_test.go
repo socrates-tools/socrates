@@ -86,7 +86,7 @@ func TestAfterStopAnOpenPageSaysItLostTheSurfaceAndIsTryingAgain(t *testing.T) {
 	// scenario: After socrates agora stop, an open page says it lost the surface and is trying again
 	t.Parallel()
 	held, page := read(t, twoDecisionDocument)
-	page.waitForTheStream()
+	page.WaitForTheStream()
 
 	held.run("stop")
 	page.waitFor(`document.querySelector('.state').textContent.includes('` + lostSaying + `')`)
@@ -113,15 +113,15 @@ func TestAPageWhoseSurfaceComesBackWithItsSessionStillHeldReconnectsAndShowsWhat
 	t.Parallel()
 	held, page := read(t, twoDecisionDocument)
 	page.keepingItsStreams()
-	reconnected := len(page.streams.all()) + 1
+	reconnected := len(page.Streams()) + 1
 
 	page.loseTheConnection()
 	page.waitFor(`document.querySelector('.state').textContent.includes('` + lostSaying + `')`)
 
-	reachedBefore := len(page.opened.all())
+	reachedBefore := len(page.StreamHandshakes())
 	held.serveAgain(oneDecisionReply)
 	time.Sleep(2500 * time.Millisecond)
-	if reached := len(page.opened.all()); reached != reachedBefore {
+	if reached := len(page.StreamHandshakes()); reached != reachedBefore {
 		t.Fatalf("the page reached the surface %d times while the connection was cut, so the cut did not hold", reached-reachedBefore)
 	}
 	var shown bool
@@ -132,7 +132,7 @@ func TestAPageWhoseSurfaceComesBackWithItsSessionStillHeldReconnectsAndShowsWhat
 	page.regainTheConnection()
 
 	deadline := time.Now().Add(reconnectLimit)
-	for len(page.streams.all()) < reconnected && time.Now().Before(deadline) {
+	for len(page.Streams()) < reconnected && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	page.waitFor(reachedThePage("c-3"))
@@ -151,7 +151,7 @@ func TestAPageWhoseSessionTheSurfaceNoLongerHoldsSaysSoOffersNothingAndStopsTryi
 	held := standing(t)
 	held.bindsAPortNothingElseWillTake()
 	page := opening(t, held.serve(twoDecisionDocument))
-	page.waitForTheStream()
+	page.WaitForTheStream()
 
 	held.run("stop")
 	page.waitFor(`document.querySelector('.state').textContent.includes('` + lostSaying + `')`)
@@ -175,9 +175,9 @@ func TestAPageWhoseSessionTheSurfaceNoLongerHoldsSaysSoOffersNothingAndStopsTryi
 		t.Errorf("the page still offers %d controls to answer a session the surface does not hold", offered)
 	}
 
-	asked := len(page.streams.all())
+	asked := len(page.Streams())
 	time.Sleep(2 * time.Second)
-	if streams := len(page.streams.all()); streams != asked {
+	if streams := len(page.Streams()); streams != asked {
 		t.Errorf("the page opened %d more streams after it said the session is gone", streams-asked)
 	}
 }

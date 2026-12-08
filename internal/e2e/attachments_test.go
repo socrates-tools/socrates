@@ -141,7 +141,7 @@ func TestAFileAttachedByTheButtonToADecisionAndOneToTheMessageComeBackFromPollWi
 		}
 	}
 
-	if got := browser.violations(); len(got) != 0 {
+	if got := browser.Violations(); len(got) != 0 {
 		t.Errorf("attaching and sending drew against the page's policy: %v", got)
 	}
 

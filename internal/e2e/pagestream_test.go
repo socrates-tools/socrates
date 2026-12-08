@@ -19,7 +19,7 @@ func TestASendFromTheLastOfSevenPagesOpenOnOneSurfaceIsCollected(t *testing.T) {
 		pages = append(pages, openingAlongside(t, first, held.serve(twoDecisionDocument)))
 	}
 	for _, page := range pages {
-		page.waitForTheStream()
+		page.WaitForTheStream()
 	}
 
 	last := pages[len(pages)-1]
@@ -37,16 +37,16 @@ func TestAPageHoldsItsStreamAsAWebSocketWithoutBreakingItsPolicy(t *testing.T) {
 	// scenario: A page holds its stream on the surface's own address
 	t.Parallel()
 	held, page := read(t, twoDecisionDocument)
-	page.waitForTheStream()
+	page.WaitForTheStream()
 
 	held.serveAgain(oneDecisionReply)
 	page.waitFor(reachedThePage("c-3"))
 
-	streams := page.streams.all()
+	streams := page.Streams()
 	if len(streams) != 1 || !strings.HasPrefix(streams[0], "ws://"+held.record().Address+"/sessions/"+held.opened+"/live") {
 		t.Errorf("the page held the streams %v, want one WebSocket on its session's live route", streams)
 	}
-	if violations := page.violations(); len(violations) != 0 {
+	if violations := page.Violations(); len(violations) != 0 {
 		t.Errorf("the page's policy blocked %v while the page held its stream", violations)
 	}
 }

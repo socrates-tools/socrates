@@ -5,254 +5,55 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/chromedp/cdproto/cdp"
-	"github.com/chromedp/cdproto/log"
-	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
-	"net/http"
+	"github.com/socrates-tools/socrates/internal/testing/browser"
 	"net/url"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"slices"
-	"strconv"
 	"strings"
-	"sync"
 	"testing"
-	"time"
 )
-
-const (
-	browserVariable    = "AGORA_BROWSER"
-	browserDeadline    = 90 * time.Second
-	blockedByThePolicy = "has been blocked"
-)
-
-var browserCandidates = []string{
-	"google-chrome",
-	"google-chrome-stable",
-	"chromium",
-	"chromium-browser",
-}
-
-var installedBrowsers = []string{
-	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-	"/Applications/Chromium.app/Contents/MacOS/Chromium",
-}
-
-var foundBrowser = locateBrowser()
-
-func locateBrowser() string {
-	if stated := os.Getenv(browserVariable); stated != "" {
-		return stated
-	}
-	for _, named := range browserCandidates {
-		if found, err := exec.LookPath(named); err == nil {
-			return found
-		}
-	}
-	for _, path := range installedBrowsers {
-		if executable(path) {
-			return path
-		}
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	for _, pattern := range []string{
-		filepath.Join(home, ".cache", "ms-playwright", "chromium-*", "chrome-linux64", "chrome"),
-		filepath.Join(home, ".cache", "ms-playwright", "chromium-*", "chrome-linux", "chrome"),
-		filepath.Join(home, "Library", "Caches", "ms-playwright", "chromium-*", "chrome-mac*", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
-		filepath.Join(home, "Library", "Caches", "ms-playwright", "chromium-*", "chrome-mac*", "Chromium.app", "Contents", "MacOS", "Chromium"),
-		filepath.Join(home, "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
-		filepath.Join(home, "Applications", "Chromium.app", "Contents", "MacOS", "Chromium"),
-	} {
-		matched, _ := filepath.Glob(pattern)
-		for _, path := range slices.Backward(matched) {
-			if executable(path) {
-				return path
-			}
-		}
-	}
-	return ""
-}
-
-func executable(path string) bool {
-	stated, err := os.Stat(path)
-	return err == nil && !stated.IsDir() && stated.Mode().Perm()&0o111 != 0
-}
-
-func browserPath(t *testing.T) string {
-	t.Helper()
-
-	if foundBrowser == "" {
-		t.Fatalf("no browser was found, and the page is driven by a real one: install Chrome or set %s to one", browserVariable)
-	}
-	return foundBrowser
-}
 
 type reader struct {
-	t        *testing.T
-	context  context.Context
-	requests *recorded
-	refused  *recorded
-	streams  *recorded
-	opened   *recorded
-	ready    string
-	painted  string
+	*browser.Page
+	t       *testing.T
+	context context.Context
+	ready   string
+	painted string
 }
 
-type recorded struct {
-	mu       sync.Mutex
-	reaching []string
-}
-
-func (r *recorded) note(url string) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.reaching = append(r.reaching, url)
-}
-
-func (r *recorded) all() []string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return append([]string(nil), r.reaching...)
-}
-
-func opening(t *testing.T, address string, options ...chromedp.ExecAllocatorOption) *reader {
+func opening(t *testing.T, address string) *reader {
 	t.Helper()
-	return openingFor(t, address, ".send", ".decision", options...)
+	return openingFor(t, address, ".send", ".decision")
 }
 
-func openingNothingToAnswer(t *testing.T, address string, options ...chromedp.ExecAllocatorOption) *reader {
+func openingNothingToAnswer(t *testing.T, address string) *reader {
 	t.Helper()
-	return openingFor(t, address, ".nothing-said", ".nothing-said", options...)
+	return openingFor(t, address, ".nothing-said", ".nothing-said")
 }
 
-func openingFor(t *testing.T, address, ready, painted string, options ...chromedp.ExecAllocatorOption) *reader {
+func openingFor(t *testing.T, address, ready, painted string) *reader {
 	t.Helper()
 
-	held := browsing(t, ready, painted, options...)
+	held := readerOver(t, browser.Open(t), ready, painted)
 	held.do(chromedp.Navigate(address), chromedp.WaitReady(chromedp.CSS("body")))
 	held.drawn()
 	held.settled()
 	return held
 }
 
-func browsing(t *testing.T, ready, painted string, options ...chromedp.ExecAllocatorOption) *reader {
+func readerOver(t *testing.T, page *browser.Page, ready, painted string) *reader {
 	t.Helper()
-
-	profile, err := os.MkdirTemp("/tmp", "ag")
-	if err != nil {
-		t.Fatalf("making somewhere short for the browser to keep its profile: %v", err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(profile) })
-
-	allocated := slices.Concat(chromedp.DefaultExecAllocatorOptions[:], []chromedp.ExecAllocatorOption{
-		chromedp.ExecPath(browserPath(t)),
-		chromedp.UserDataDir(profile),
-		chromedp.Env("TMPDIR=" + filepath.Dir(profile)),
-		chromedp.NoSandbox,
-		chromedp.DisableGPU,
-		chromedp.Flag("hide-scrollbars", false),
-		chromedp.Flag("disable-lcd-text", true),
-		chromedp.Flag("disable-component-extensions-with-background-pages", true),
-		chromedp.Flag("disable-component-update", true),
-	}, options)
-
-	allocator, releaseAllocator := chromedp.NewExecAllocator(context.Background(), allocated...)
-	t.Cleanup(releaseAllocator)
-
-	driving, releaseBrowser := chromedp.NewContext(allocator)
-	t.Cleanup(releaseBrowser)
-
-	bounded, cancel := context.WithTimeout(driving, browserDeadline)
-	t.Cleanup(cancel)
-
-	held := watching(t, bounded, ready, painted)
-	held.do(
-		sending(network.Enable, network.EnableParams{}),
-		sending(log.Enable, cdp.Empty{}),
-	)
-	return held
+	return &reader{Page: page, t: t, context: page.Context, ready: ready, painted: painted}
 }
 
 func openingAlongside(t *testing.T, first *reader, address string) *reader {
 	t.Helper()
 
-	tab, releaseTab := chromedp.NewContext(first.context)
-	t.Cleanup(releaseTab)
-
-	held := watching(t, tab, first.ready, first.painted)
-	held.do(
-		sending(network.Enable, network.EnableParams{}),
-		sending(log.Enable, cdp.Empty{}),
-		chromedp.Navigate(address),
-		chromedp.WaitReady(chromedp.CSS("body")),
-	)
+	held := readerOver(t, first.OpenAlongside(t), first.ready, first.painted)
+	held.do(chromedp.Navigate(address), chromedp.WaitReady(chromedp.CSS("body")))
 	held.drawn()
 	held.settled()
 	return held
-}
-
-func watching(t *testing.T, tab context.Context, ready, painted string) *reader {
-	t.Helper()
-
-	requests, refused, streams, opened := &recorded{}, &recorded{}, &recorded{}, &recorded{}
-	requested := chromedp.Events(tab, network.RequestWillBeSent)
-	logged := chromedp.Events(tab, log.EntryAdded)
-	streamed := chromedp.Events(tab, network.WebSocketCreated)
-	upgraded := chromedp.Events(tab, network.WebSocketHandshakeResponseReceived)
-	go func() {
-		for held, err := range requested {
-			if err != nil {
-				return
-			}
-			requests.note(held.Request.URL)
-		}
-	}()
-	go func() {
-		for held, err := range logged {
-			if err != nil {
-				return
-			}
-			if held.Entry.Source == log.EntrySourceSecurity {
-				refused.note(held.Entry.Text)
-			}
-		}
-	}()
-	go func() {
-		for held, err := range streamed {
-			if err != nil {
-				return
-			}
-			streams.note(held.URL)
-		}
-	}()
-	go func() {
-		for held, err := range upgraded {
-			if err != nil {
-				return
-			}
-			opened.note(strconv.Itoa(int(held.Response.Status)))
-		}
-	}()
-
-	return &reader{t: t, context: tab, requests: requests, refused: refused, streams: streams, opened: opened, ready: ready, painted: painted}
-}
-
-func (r *reader) waitForTheStream() {
-	r.t.Helper()
-
-	for !slices.Contains(r.opened.all(), strconv.Itoa(http.StatusSwitchingProtocols)) {
-		select {
-		case <-r.context.Done():
-			r.t.Fatalf("the page never opened its stream: it asked for %v", r.streams.all())
-		case <-time.After(20 * time.Millisecond):
-		}
-	}
 }
 
 func sending[P, R any](command cdp.Command[P, R], params P) chromedp.Action[chromedp.Void] {
@@ -340,18 +141,6 @@ func (r *reader) says(words string) bool {
 
 	var held bool
 	r.evaluate(`document.querySelector('.surface').textContent.includes(`+jsonOf(r.t, words)+`)`, &held)
-	return held
-}
-
-func (r *reader) violations() []string {
-	r.t.Helper()
-
-	var held []string
-	for _, said := range r.refused.all() {
-		if strings.Contains(said, blockedByThePolicy) {
-			held = append(held, said)
-		}
-	}
 	return held
 }
 

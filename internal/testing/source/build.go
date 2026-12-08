@@ -196,7 +196,11 @@ func sharedBuildDirectory() (string, error) {
 }
 
 func RunSharingBuilds(m *testing.M) int {
-	code := m.Run()
+	return RunSharingBuildsAround(m.Run)
+}
+
+func RunSharingBuildsAround(run func() int) int {
+	code := run()
 
 	sharedMutex.Lock()
 	defer sharedMutex.Unlock()

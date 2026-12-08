@@ -110,7 +110,7 @@ func TestTheWholeRoundIsHandedOverAsCardsInSeverityOrder(t *testing.T) {
 		t.Errorf("the settled card came back with %v chosen and the commands %v", annotated.Chosen, annotated.Commands)
 	}
 
-	nothingLeftTheMachine(t, address, page.requests.all())
+	nothingLeftTheMachine(t, address, page.Requests())
 	driven.wroteNothingItself()
 	driven.namedNothingTheSkillDoesNot()
 }

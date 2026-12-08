@@ -287,6 +287,10 @@ func (p *Page) Streams() []string {
 	return p.streams.all()
 }
 
+func (p *Page) StreamHandshakes() []string {
+	return p.opened.all()
+}
+
 func (p *Page) Requests() []string {
 	return p.requests.all()
 }

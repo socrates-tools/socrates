@@ -32,9 +32,11 @@ var (
 	sharedFailure error
 	sharedOnce    sync.Once
 	sharedLaunch  atomic.Int32
+	allLaunches   atomic.Int32
 )
 
 func Launch(options ...chromedp.ExecAllocatorOption) (*Browser, error) {
+	allLaunches.Add(1)
 	path := locate()
 	if path == "" {
 		return nil, fmt.Errorf("no browser was found, and the page is driven by a real one: install Chrome or set %s to one", pathVariable)
@@ -90,6 +92,10 @@ func Shared(t testing.TB) *Browser {
 		t.Fatalf("%v", sharedFailure)
 	}
 	return shared
+}
+
+func Launches() int {
+	return int(allLaunches.Load())
 }
 
 func SharedLaunches() int {
