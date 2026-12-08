@@ -73,6 +73,8 @@ func oneOtherDecision() document.Document {
 const aPortTheOperatingSystemChooses = "127.0.0.1:0"
 
 type standing struct {
+	t       *testing.T
+	where   string
 	server  *surface.Server
 	home    string
 	session string
@@ -110,7 +112,7 @@ func servingInTheHomeAlreadySet(t *testing.T, read document.Document, idle time.
 	if err != nil {
 		t.Fatalf("opening a session on the surface: %v", err)
 	}
-	return &standing{server: server, home: home, session: opened.Session, token: opened.Token}
+	return &standing{t: t, server: server, home: home, session: opened.Session, token: opened.Token}
 }
 
 func written(t *testing.T, read document.Document) []byte {
