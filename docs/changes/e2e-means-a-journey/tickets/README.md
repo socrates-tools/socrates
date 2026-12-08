@@ -17,7 +17,7 @@ Spec: ../spec.md. Decisions: [ADR 106](../../../adr/0106-an-end-to-end-test-is-a
 
 | Ticket | Blocked by | Status |
 |---|---|---|
-| [1: The rule is stated and the end-to-end count is held](1-the-rule-and-the-ceiling.md) | none | pending |
+| [1: The rule is stated and the end-to-end count is held](1-the-rule-and-the-ceiling.md) | none | in progress |
 | [2: Tests a package already proves, or that prove nothing, are deleted](2-duplicates-deleted.md) | 1 | pending |
 | [3.1: review's commands are tested in process](3.1-review-commands-in-process.md) | 2 | pending |
 | [3.2: agora's, design's, implement's and the dispatcher's commands are tested in process](3.2-other-commands-in-process.md) | 2 | pending |
