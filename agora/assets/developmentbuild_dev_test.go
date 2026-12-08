@@ -42,3 +42,19 @@ func TestTheDevelopmentBuildServesAnEditedStylesheetAfterAReloadWithNoRebuild(t 
 		t.Fatalf("after the bundle on disk changed the development build served %q rather than the edit (%v)", served, err)
 	}
 }
+
+func TestTheDevelopmentBuildServesTheBundleBesideItsSourceWhereNoBundleIsStated(t *testing.T) {
+	t.Setenv(assets.BundleVariable, "")
+	onDisk, err := os.ReadFile(filepath.Join("bundle", "surface.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	served, err := fs.ReadFile(assets.Files(), "surface.css")
+	if err != nil {
+		t.Fatalf("with no bundle stated the development build served no stylesheet: %v", err)
+	}
+	if string(served) != string(onDisk) {
+		t.Fatal("with no bundle stated the development build served a stylesheet that is not the bundle beside its source")
+	}
+}
