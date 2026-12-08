@@ -235,22 +235,24 @@ func TestTheSuiteStatesATimeoutLongerThanGoTestsDefault(t *testing.T) {
 		t.Fatalf("make -n test exited %d: %s", code, planned)
 	}
 
-	invocation := ""
+	invocations := 0
 	for line := range strings.SplitSeq(planned, "\n") {
-		if strings.Contains(line, "go test") {
-			invocation = line
+		if !strings.Contains(line, "go test") {
+			continue
+		}
+		invocations++
+
+		stated, found := timeoutStatedBy(strings.Fields(line))
+		if !found {
+			t.Errorf("make test runs %q, which states no -timeout, so the end-to-end package fails as a panic in whichever test is under way at Go's default of %s", line, goTestsDefaultTimeout)
+			continue
+		}
+		if stated <= goTestsDefaultTimeout {
+			t.Errorf("make test states a timeout of %s, which is no longer than Go's default of %s that the end-to-end package outgrew", stated, goTestsDefaultTimeout)
 		}
 	}
-	if invocation == "" {
+	if invocations == 0 {
 		t.Fatalf("make test runs no go test, so there is no timeout to read:\n%s", planned)
-	}
-
-	stated, found := timeoutStatedBy(strings.Fields(invocation))
-	if !found {
-		t.Fatalf("make test runs %q, which states no -timeout, so the end-to-end package fails as a panic in whichever test is under way at Go's default of %s", invocation, goTestsDefaultTimeout)
-	}
-	if stated <= goTestsDefaultTimeout {
-		t.Errorf("make test states a timeout of %s, which is no longer than Go's default of %s that the end-to-end package outgrew", stated, goTestsDefaultTimeout)
 	}
 }
 
@@ -431,4 +433,58 @@ func moduleFileAt(t *testing.T, path string) moduleFile {
 		t.Fatalf("%s states no go directive, so there is no toolchain to compare", path)
 	}
 	return read
+}
+
+var taggedRunPattern = regexp.MustCompile(`-tags agoradev .*-run '([^']+)'`)
+
+var declaredTest = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
+
+func TestEveryTestUnderTheDevelopmentTagIsOneTheTaggedLineRuns(t *testing.T) {
+	root := source.Root(t)
+
+	planned, code := runMake(t, root, "-n", "test")
+	if code != 0 {
+		t.Fatalf("make -n test exited %d: %s", code, planned)
+	}
+	found := taggedRunPattern.FindStringSubmatch(planned)
+	if found == nil {
+		t.Fatalf("make test runs no go test with the agoradev tag and a -run pattern, so the tests behind that tag run nowhere:\n%s", planned)
+	}
+	runs := regexp.MustCompile(found[1])
+
+	checked := 0
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walked error) error {
+		if walked != nil {
+			return walked
+		}
+		if entry.IsDir() {
+			if name := entry.Name(); name == ".git" || name == "node_modules" || name == "bin" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		held, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if !strings.HasPrefix(string(held), "//go:build agoradev\n") {
+			return nil
+		}
+		for _, declared := range declaredTest.FindAllStringSubmatch(string(held), -1) {
+			checked++
+			if !runs.MatchString(declared[1]) {
+				t.Errorf("%s holds %s behind the agoradev tag, and the tagged line of make test runs only %q, so it runs nowhere", path, declared[1], found[1])
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("reading the tests behind the agoradev tag: %v", err)
+	}
+	if checked == 0 {
+		t.Fatal("no test sits behind the agoradev tag, so this check reads nothing")
+	}
 }

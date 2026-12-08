@@ -36,6 +36,7 @@ verify:
 
 test:
 	go test -race -timeout 30m ./...
+	go test -race -timeout 30m -tags agoradev -run '^TestTheDevelopmentBuild' ./agora/assets ./agora/surface
 
 lint:
 	@unformatted=$$(gofmt -l .); \

@@ -13,7 +13,7 @@ This file is agora's layout and invariants.
 - `agora/config` - the one optional configuration file agora reads, which holds the `surface` block and nothing of review's.
 - `agora/document` - what a caller writes for the surface to render, what it copies rather than accepts, and the languages the page can highlight.
 - `agora/assets` - the built client bundle and fonts, embedded, and the stamp of their source.
-  A file under the `agoradev` build tag serves the bundle from disk instead, for `make dev`.
+  A file under the `agoradev` build tag serves the bundle from disk instead, for `make dev`, from the directory `AGORA_BUNDLE` names where it is set.
 - `agora/surface` - the loopback server and its guards, the two shells it serves, one for the page and one for the catalog under `agoradev`, each a few lines of HTML holding the policy, the bundle and nothing a document says, the one address bound where nothing states one, the sessions it holds, what it writes about itself and about each page, the copy of each illustration and the route that serves it, the document route that answers the document as the caller wrote it beside what only the server knows, the generator of the client's types from the structs that cross, the exchange, the reading of an answer's form, the staging of each attached file and its laying out in a folder of the answer, every collected answer kept under `answers/<n>/` of its session, and the bounds on waiting.
 - `agora/web/` - the client source, the design system and the fonts, built by `make assets`.
   It is a pnpm workspace of two packages.

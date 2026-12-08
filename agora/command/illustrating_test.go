@@ -75,7 +75,7 @@ func TestADocumentCarryingAFragmentOrAStylesheetIsRefusedBeforeAnythingIsServed(
 		"stylesheet": func(written map[string]any) { written["stylesheet"] = ".panel{color:#222}" },
 	} {
 		t.Run(field, func(t *testing.T) {
-			place := here(t)
+			held := here(t).stands()
 
 			var written map[string]any
 			if err := json.Unmarshal([]byte(oneDecisionDocument), &written); err != nil {
@@ -87,7 +87,7 @@ func TestADocumentCarryingAFragmentOrAStylesheetIsRefusedBeforeAnythingIsServed(
 				t.Fatalf("writing the document: %v", err)
 			}
 
-			result := place.serving(string(raw))
+			result := held.serving(string(raw), "--address", held.server.Address())
 
 			if result.Code == exit.NothingAsked {
 				t.Fatalf("a document carrying %s was served at %q", field, strings.TrimSpace(result.Out))
@@ -95,7 +95,9 @@ func TestADocumentCarryingAFragmentOrAStylesheetIsRefusedBeforeAnythingIsServed(
 			if !strings.Contains(result.Failures, field) {
 				t.Errorf("refusing a document carrying %s does not name the field: %s", field, result.Failures)
 			}
-			place.startedNoSurface(field)
+			if opened := held.server.Holds(); len(opened) != 0 {
+				t.Errorf("a refused document opened the sessions %v on a surface that was standing", opened)
+			}
 		})
 	}
 }

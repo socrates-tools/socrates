@@ -599,7 +599,8 @@ func TestStatusStaysSmallWhenTheReviewerIsLoud(t *testing.T) {
 		t.Fatalf("closing the log: %v", err)
 	}
 
-	if got, want := len(loud.statusOf(loudName).Lines()), len(quiet.statusOf(quietName).Lines()); got != want {
+	printedLines := func(status report.Status) int { return len(strings.Split(strings.Join(status.Lines(), "\n"), "\n")) }
+	if got, want := printedLines(loud.statusOf(loudName)), printedLines(quiet.statusOf(quietName)); got != want {
 		t.Errorf("the status printed %d lines for a loud reviewer and %d for a quiet one", got, want)
 	}
 }
