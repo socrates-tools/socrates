@@ -286,3 +286,91 @@ func TestInstallingTheAdvisorWritesItBesideTheImplementerWithTheSettingsInForce(
 		})
 	}
 }
+
+func installedBoth(t *testing.T, host skillkit.Host) string {
+	t.Helper()
+
+	directory := filepath.Join(t.TempDir(), "agents")
+	if _, err := skill.Install(host, directory, config.Config{}); err != nil {
+		t.Fatalf("installing the implementer: %v", err)
+	}
+	if _, err := skill.InstallAdvisor(host, directory, config.Config{}); err != nil {
+		t.Fatalf("installing the advisor: %v", err)
+	}
+	return directory
+}
+
+func TestReinstallingTheAdvisorWritesItAgainWhereItWasInstalledAndLeavesTheImplementerByteForByte(t *testing.T) {
+	for host, check := range map[skillkit.Host]func(string){
+		skillkit.ClaudeCode: func(written string) {
+			if fields := frontMatterOf(t, written); fields["model"] != "haiku" || fields["effort"] != "max" {
+				t.Errorf("the advisor's definition states model %q and effort %q, want haiku and max", fields["model"], fields["effort"])
+			}
+		},
+		skillkit.Codex: func(written string) {
+			if read := roleRead(t, written); read["model"] != "gpt-5.5" || read["model_reasoning_effort"] != "max" {
+				t.Errorf("the advisor's role states %v and %v, want gpt-5.5 and max", read["model"], read["model_reasoning_effort"])
+			}
+		},
+	} {
+		t.Run(host.Name, func(t *testing.T) {
+			t.Setenv(state.HomeVariable, t.TempDir())
+			directory := installedBoth(t, host)
+			implementerPath := filepath.Join(directory, skill.AgentFileNameFor(host))
+			implementerAtInstall, _ := os.ReadFile(implementerPath)
+			stated := config.Config{Roles: config.Roles{Advisor: config.Role{Model: "haiku", Effort: "max", Codex: config.CodexRole{Model: "gpt-5.5", Effort: "max"}}}}
+
+			path, rewrote, err := skill.ReinstallAdvisor(host, stated)
+			if err != nil || !rewrote {
+				t.Fatalf("reinstalling the advisor wrote %v with error %v", rewrote, err)
+			}
+
+			if want := filepath.Join(directory, skill.AdvisorFileNameFor(host)); path != want {
+				t.Errorf("reinstalling wrote %s, want %s", path, want)
+			}
+			written, _ := os.ReadFile(path)
+			check(string(written))
+			if implementerNow, _ := os.ReadFile(implementerPath); string(implementerNow) != string(implementerAtInstall) {
+				t.Error("reinstalling the advisor changed the implementer's file")
+			}
+		})
+	}
+}
+
+func TestReinstallingTheAdvisorWritesNothingWhereNothingWasInstalled(t *testing.T) {
+	t.Setenv(state.HomeVariable, t.TempDir())
+
+	if _, rewrote, err := skill.ReinstallAdvisor(skillkit.ClaudeCode, config.Config{}); err != nil || rewrote {
+		t.Errorf("reinstalling the advisor wrote something (%v, error %v) where nothing was installed", rewrote, err)
+	}
+}
+
+func TestReinstallingTheAdvisorWritesNothingWhereOnlyTheImplementerWasInstalled(t *testing.T) {
+	t.Setenv(state.HomeVariable, t.TempDir())
+	directory := filepath.Join(t.TempDir(), "agents")
+	if _, err := skill.Install(skillkit.ClaudeCode, directory, config.Config{}); err != nil {
+		t.Fatalf("installing the implementer: %v", err)
+	}
+
+	path, rewrote, err := skill.ReinstallAdvisor(skillkit.ClaudeCode, config.Config{})
+	if err != nil || rewrote {
+		t.Errorf("reinstalling the advisor wrote %v (error %v) where its file was never written", rewrote, err)
+	}
+	if _, err := os.Stat(filepath.Join(directory, skill.AdvisorFileName())); !os.IsNotExist(err) || path != "" {
+		t.Errorf("an advisor appeared at %q beside an old install: %v", path, err)
+	}
+}
+
+func TestReinstallingTheImplementerLeavesTheAdvisorByteForByte(t *testing.T) {
+	t.Setenv(state.HomeVariable, t.TempDir())
+	directory := installedBoth(t, skillkit.ClaudeCode)
+	advisorAtInstall, _ := os.ReadFile(filepath.Join(directory, skill.AdvisorFileName()))
+
+	if _, rewrote, err := skill.Reinstall(skillkit.ClaudeCode, stated("haiku", "max")); err != nil || !rewrote {
+		t.Fatalf("reinstalling the implementer wrote %v with error %v", rewrote, err)
+	}
+
+	if advisorNow, _ := os.ReadFile(filepath.Join(directory, skill.AdvisorFileName())); string(advisorNow) != string(advisorAtInstall) {
+		t.Error("reinstalling the implementer changed the advisor's file")
+	}
+}

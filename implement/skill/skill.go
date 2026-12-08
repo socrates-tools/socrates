@@ -1,7 +1,9 @@
 package skill
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -297,5 +299,19 @@ func Reinstall(host skillkit.Host, stated config.Config) (string, bool, error) {
 		return "", false, err
 	}
 	path, err := writeAgent(host, directory, stated)
+	return path, err == nil, err
+}
+
+func ReinstallAdvisor(host skillkit.Host, stated config.Config) (string, bool, error) {
+	directory, installed, err := Recorded(host)
+	if err != nil || !installed {
+		return "", false, err
+	}
+	if _, err := os.Stat(filepath.Join(directory, AdvisorFileNameFor(host))); errors.Is(err, fs.ErrNotExist) {
+		return "", false, nil
+	} else if err != nil {
+		return "", false, refusal.Wrapping(err, theDefinitionCannotBeWritten, directory, err)
+	}
+	path, err := writeAdvisor(host, directory, stated)
 	return path, err == nil, err
 }

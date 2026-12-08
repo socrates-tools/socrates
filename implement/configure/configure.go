@@ -16,6 +16,9 @@ const (
 	defaultBranchKey = "default_branch"
 	rolesPrefix      = "roles"
 	codexRolePrefix  = "roles.implementer.codex"
+
+	advisorCodexPrefix = "roles.advisor.codex"
+	advisorPrefix      = "roles.advisor"
 )
 
 func Run(ctx context.Context, in io.Reader, out io.Writer, repository string) error {
@@ -83,7 +86,12 @@ func followedBy(path string) func(setting settingsmenu.Setting) (string, error) 
 		if err != nil {
 			return "", err
 		}
-		if shapesTheCodexRole(setting.Key) {
+		switch {
+		case shapesTheAdvisorsCodexRole(setting.Key):
+			return rewritingTheAdvisorsCodexRole(loaded)
+		case shapesTheAdvisorsDefinition(setting.Key):
+			return rewritingTheAdvisorsDefinition(loaded)
+		case shapesTheCodexRole(setting.Key):
 			return rewritingTheCodexRole(loaded)
 		}
 		return rewritingTheDefinition(loaded)
@@ -117,10 +125,46 @@ func rewritingTheCodexRole(loaded config.Config) (string, error) {
 	return fmt.Sprintf(codexRoleRewritten, installed, role.Model, role.Effort), nil
 }
 
+func rewritingTheAdvisorsDefinition(loaded config.Config) (string, error) {
+	installed, wasInstalled, err := skill.ReinstallAdvisor(skillkit.ClaudeCode, loaded)
+	if err != nil {
+		return "", err
+	}
+	if !wasInstalled {
+		return advisorDefinitionNotInstalled, nil
+	}
+	role := loaded.Advisor()
+	return fmt.Sprintf(advisorDefinitionRewritten, installed, role.Model, role.Effort), nil
+}
+
+func rewritingTheAdvisorsCodexRole(loaded config.Config) (string, error) {
+	installed, wasInstalled, err := skill.ReinstallAdvisor(skillkit.Codex, loaded)
+	if err != nil {
+		return "", err
+	}
+	if !wasInstalled {
+		return advisorCodexRoleNotInstalled, nil
+	}
+	role := loaded.CodexAdvisor()
+	return fmt.Sprintf(advisorCodexRoleRewritten, installed, role.Model, role.Effort), nil
+}
+
 func shapesTheDefinition(key string) bool {
-	return key == rolesPrefix || strings.HasPrefix(key, rolesPrefix+".")
+	return within(key, rolesPrefix)
 }
 
 func shapesTheCodexRole(key string) bool {
-	return strings.HasPrefix(key, codexRolePrefix)
+	return within(key, codexRolePrefix)
+}
+
+func shapesTheAdvisorsDefinition(key string) bool {
+	return within(key, advisorPrefix)
+}
+
+func shapesTheAdvisorsCodexRole(key string) bool {
+	return within(key, advisorCodexPrefix)
+}
+
+func within(key, prefix string) bool {
+	return key == prefix || strings.HasPrefix(key, prefix+".")
 }
