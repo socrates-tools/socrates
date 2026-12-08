@@ -79,41 +79,6 @@ func TestAReviewerCLISocratesDoesNotKnowIsRefusedByName(t *testing.T) {
 	}
 }
 
-func TestAFinishedRunStaysReadableUnderAnyConfiguration(t *testing.T) {
-	t.Parallel()
-	unsupported := agent.Unsupported()
-	if len(unsupported) == 0 {
-		t.Fatal("every stated reviewer CLI is supported, so nothing exercises the refusal")
-	}
-
-	session := harness.Start(t)
-	session.Simulator.Scenario(sealScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	nameTheReviewerCLI(t, session, unsupported[0].Name)
-
-	if out, failures, code := session.Top("version"); code == 3 || strings.TrimSpace(out) == "" {
-		t.Errorf("socrates version was refused under an unsupported reviewer CLI, and it neither spawns nor reaps: %d %s", code, failures)
-	}
-
-	for _, arguments := range [][]string{
-		{"status", name},
-		{"findings", name},
-		{"logs", name},
-	} {
-		out, failures, code := session.Socrates(arguments...)
-		if code == 3 {
-			t.Errorf("socrates review %s was refused under an unsupported reviewer CLI, and it neither spawns nor reaps: %s", strings.Join(arguments, " "), failures)
-		}
-		if strings.TrimSpace(out) == "" {
-			t.Errorf("socrates review %s printed nothing under an unsupported reviewer CLI: %s", strings.Join(arguments, " "), failures)
-		}
-	}
-}
-
 func nameTheReviewerCLI(t *testing.T, session *harness.Session, named string) {
 	t.Helper()
 

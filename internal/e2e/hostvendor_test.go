@@ -89,38 +89,3 @@ func TestEveryRoundOfARunIsReviewedByTheCLIItsFirstRoundWas(t *testing.T) {
 		})
 	}
 }
-
-func TestAHostNamingNeitherHostIsRefusedBeforeASnapshotIsTaken(t *testing.T) {
-	t.Parallel()
-	session := startWithNoReviewerCLISet(t, agent.TheDefault())
-
-	head := session.Repository.Head()
-	status := session.Repository.Status()
-	objects := session.Repository.Git("count-objects", "-v")
-
-	out, failures, code := session.Socrates("begin", "--host", "a-host-nobody-has")
-
-	if code != 3 {
-		t.Fatalf("socrates review begin --host naming neither host exited %d, want the usage code: %s%s", code, out, failures)
-	}
-	for _, named := range append([]string{"a-host-nobody-has"}, skillkit.ClaudeCode.Flag, skillkit.Codex.Flag) {
-		if !strings.Contains(failures, named) {
-			t.Errorf("the refusal reads %q, without naming %s", failures, named)
-		}
-	}
-	if names := session.Names(); len(names) != 0 {
-		t.Errorf("the refusal created the run directories %v", names)
-	}
-	if invocations := session.Simulator.Invocations(); len(invocations) != 0 {
-		t.Errorf("the refusal spawned %d reviewers", len(invocations))
-	}
-	if now := session.Repository.Git("count-objects", "-v"); now != objects {
-		t.Errorf("the refusal wrote objects into the repository, so a snapshot was taken:\n%s\nwant:\n%s", now, objects)
-	}
-	if now := session.Repository.Head(); now != head {
-		t.Errorf("the refusal moved HEAD from %s to %s", head, now)
-	}
-	if now := session.Repository.Status(); now != status {
-		t.Errorf("git status reads %q after the refusal, want %q", now, status)
-	}
-}

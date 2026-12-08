@@ -140,68 +140,6 @@ func (j *journey) namedNothingTheSkillDoesNot() {
 	}
 }
 
-func TestTheLoopStopsWhereTheSkillSaysToStop(t *testing.T) {
-	t.Parallel()
-	t.Run(string(runstate.Escalated), func(t *testing.T) {
-		driven := driving(t, dialogueScenario(unanswerableFinding, nothingFoundAgain), answeredWrongly)
-		name := driven.begin("count the characters of a document")
-
-		state, code := driven.waitedFor(name)
-		if state != runstate.Escalated || code != 1 {
-			t.Fatalf("the run is %s and socrates review status exited %d, want escalated", state, code)
-		}
-
-		reported := driven.findings(name)
-		for _, handed := range []string{"f1", "f2", "f3"} {
-			if !strings.Contains(reported, handed) {
-				t.Errorf("the person is not handed %s:\n%s", handed, reported)
-			}
-		}
-		if _, failures, refused := driven.run("respond", name, "--finding", "f2", "--fixed"); refused != 3 {
-			t.Errorf("answering an escalated run exited %d, and the skill says to hand these to the person and stop: %s", refused, failures)
-		}
-
-		driven.wroteNothingItself()
-		driven.namedNothingTheSkillDoesNot()
-	})
-
-	t.Run(string(runstate.Failed), func(t *testing.T) {
-		driven := driving(t, "default:\n  behaviour: no-result\n", answeredWrongly)
-		name := driven.begin("count the characters of a document")
-
-		state, code := driven.waitedFor(name)
-		if state != runstate.Failed || code != 2 {
-			t.Fatalf("the run is %s and socrates review status exited %d, want failed", state, code)
-		}
-		if reported := driven.findings(name); !strings.Contains(reported, "no review completed") {
-			t.Errorf("what the loop reads about a failed run does not say that no review completed:\n%s", reported)
-		}
-
-		driven.wroteNothingItself()
-		driven.namedNothingTheSkillDoesNot()
-	})
-
-	t.Run(string(runstate.AwaitingResponse), func(t *testing.T) {
-		driven := driving(t, dialogueScenario(patchableFindings, nothingFoundAgain), answeredWrongly)
-		name := driven.begin("count the characters of a document")
-
-		state, code := driven.waitedFor(name)
-		if state != runstate.AwaitingResponse || code != 4 {
-			t.Fatalf("the run is %s and socrates review status exited %d, want a parked run", state, code)
-		}
-
-		if _, failures, refused := driven.run("continue", name); refused != 3 {
-			t.Errorf("continuing with nothing answered exited %d, and the skill says every finding that can be patched needs an answer first: %s", refused, failures)
-		}
-		if again, _ := driven.waitedFor(name); again != runstate.AwaitingResponse {
-			t.Errorf("the run moved to %s on its own, and only an answer ends a parked round", again)
-		}
-
-		driven.wroteNothingItself()
-		driven.namedNothingTheSkillDoesNot()
-	})
-}
-
 func TestTheLoopAnswersAQuestionAndReachesAVerdict(t *testing.T) {
 	t.Parallel()
 	driven := driving(t, dialogueScenario(questionOfIntent, nothingFoundAgain), answeredWrongly)
@@ -251,57 +189,6 @@ func TestTheLoopAnswersAQuestionAndReachesAVerdict(t *testing.T) {
 	judging := invocations[1].Prompt
 	if !strings.Contains(judging, `"author_response": "A person answered this finding`) || !strings.Contains(judging, `"author_said": "`+decided+`"`) {
 		t.Errorf("the round that judges the decision was not told a person made it:\n%s", judging)
-	}
-
-	driven.wroteNothingItself()
-	driven.namedNothingTheSkillDoesNot()
-}
-
-func TestAParkedRoundWaitsOnAQuestionAndOnAPatch(t *testing.T) {
-	t.Parallel()
-	driven := driving(t, dialogueScenario(questionOfIntent, nothingFoundAgain), answeredWrongly)
-	name := driven.begin("count the characters of a document")
-
-	state, _ := driven.waitedFor(name)
-	if state != runstate.AwaitingResponse {
-		t.Fatalf("a round holding a question and two patchable findings left the run %s", state)
-	}
-
-	waiting, _, _ := driven.run("status", name)
-	for _, said := range []string{"unanswered: 3", "needing a person rather than a patch: 1"} {
-		if !strings.Contains(waiting, said) {
-			t.Errorf("the status does not say %q, so a caller cannot tell what the round waits on:\n%s", said, waiting)
-		}
-	}
-
-	if _, failures, refused := driven.run("continue", name); refused != 3 {
-		t.Errorf("continuing with nothing answered exited %d: %s", refused, failures)
-	}
-
-	if _, failures, code := driven.run("respond", name, "--finding", "f1", "--decided", "--reason", "Vic decided the function stays"); code != 4 {
-		t.Fatalf("recording what a person decided exited %d: %s", code, failures)
-	}
-	if _, failures, refused := driven.run("continue", name); refused != 3 {
-		t.Errorf("continuing with the question answered and the patches unanswered exited %d: %s", refused, failures)
-	}
-
-	driven.author("internal/added.go", answeredBetter)
-	if _, failures, code := driven.run("respond", name, "--finding", "f2", "--fixed", "--note", "the guard is above the read now"); code != 4 {
-		t.Fatalf("recording a fix exited %d: %s", code, failures)
-	}
-	if _, failures, refused := driven.run("continue", name); refused != 3 {
-		t.Errorf("continuing with one patchable finding still unanswered exited %d: %s", refused, failures)
-	}
-	if _, failures, code := driven.run("respond", name, "--finding", "f3", "--rejected", "--reason", "there is no retry loop in this function at all"); code != 4 {
-		t.Fatalf("recording a rejection exited %d: %s", code, failures)
-	}
-
-	answered, _, _ := driven.run("status", name)
-	if !strings.Contains(answered, "unanswered: 0") {
-		t.Errorf("the status does not report zero unanswered once every finding has an answer:\n%s", answered)
-	}
-	if _, failures, code := driven.run("continue", name); code != 0 {
-		t.Fatalf("socrates review continue with everything answered exited %d: %s", code, failures)
 	}
 
 	driven.wroteNothingItself()

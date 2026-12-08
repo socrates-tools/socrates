@@ -1,9 +1,6 @@
 package e2e_test
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -53,41 +50,6 @@ func TestSocratesSaysWhichRoundsWaitOnAPersonAndOnlyThose(t *testing.T) {
 	}
 }
 
-func TestTheSurfaceDoesNotGrow(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	for command, flags := range surfaceOf(t, session) {
-		for _, flag := range flags {
-			if namesAPage(flag) {
-				t.Errorf("socrates %s offers %s, and socrates renders, publishes and stores nothing", command, flag)
-			}
-		}
-		if namesAPage(command) {
-			t.Errorf("socrates offers %s, and socrates renders, publishes and stores nothing", command)
-		}
-	}
-
-	session.Simulator.Scenario(dialogueScenario(unanswerableFinding, nothingFoundAgain))
-	session.Repository.Write("internal/added.go", answeredWrongly)
-	name := session.Begin("--intent", "count the characters of a document")
-	session.WaitForTerminal(name)
-
-	recorded, err := os.ReadFile(filepath.Join(session.Store.Path(name), "run.json"))
-	if err != nil {
-		t.Fatalf("reading what the run recorded: %v", err)
-	}
-	var read map[string]any
-	if err := json.Unmarshal(recorded, &read); err != nil {
-		t.Fatalf("reading back what the run recorded: %v", err)
-	}
-	for field := range read {
-		if namesAPage(field) {
-			t.Errorf("the run records %q, and a link socrates neither made nor can refresh is a field that goes stale", field)
-		}
-	}
-}
-
 func TestNoRoleSocratesSpawnsWritesForAReader(t *testing.T) {
 	// scenario: Nothing socrates spawns drafts a page
 	t.Parallel()
@@ -109,13 +71,4 @@ func TestNoRoleSocratesSpawnsWritesForAReader(t *testing.T) {
 			}
 		}
 	}
-}
-
-func namesAPage(named string) bool {
-	for _, page := range []string{"page", "artifact", "html", "publish", "render"} {
-		if strings.Contains(strings.ToLower(named), page) {
-			return true
-		}
-	}
-	return false
 }

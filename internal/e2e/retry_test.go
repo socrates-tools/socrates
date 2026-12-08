@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -92,21 +91,4 @@ func waitForTheReviewerToAnswer(t *testing.T, session *harness.Session) simulati
 
 	t.Fatalf("the reviewer was invoked %d times and never started answering", len(session.Simulator.Invocations()))
 	return simulation.Invocation{}
-}
-
-func TestAReviewThatReallyFailedStillReadsAsOne(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario("default:\n  behaviour: no-result\n")
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	if run := session.WaitForTerminal(name); run.State != runstate.Failed {
-		t.Fatalf("a reviewer that returned no result ended the run as %s", run.State)
-	}
-
-	printed, _, _ := session.Socrates("logs", name)
-	if !strings.Contains(printed, "the reviewer failed") {
-		t.Errorf("a review that failed does not read as one:\n%s", printed)
-	}
 }

@@ -45,11 +45,15 @@ func NewRootCommand(code *int) *cobra.Command {
 }
 
 func ReportFailure(err error) int {
-	fmt.Fprintln(os.Stderr, failurePrefix+err.Error())
-	return exitFor(err)
+	fmt.Fprintln(os.Stderr, FailureLine(err))
+	return ExitFor(err)
 }
 
-func exitFor(err error) int {
+func FailureLine(err error) string {
+	return failurePrefix + err.Error()
+}
+
+func ExitFor(err error) int {
 	if refusal.Is(err) {
 		return exit.Unusable
 	}

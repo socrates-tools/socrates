@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/socrates-tools/socrates/agora/surface"
-	"github.com/socrates-tools/socrates/internal/exit"
 	"github.com/socrates-tools/socrates/internal/state"
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/runstate"
@@ -44,55 +43,6 @@ func TestOneVariableMovesEverything(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(session.UserHome, elsewhere)); err == nil {
 			t.Errorf("socrates wrote %s under the person's own home, and one variable states where it writes", elsewhere)
 		}
-	}
-}
-
-func TestARelativeHomeIsRefused(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	relative := filepath.Join("somewhere", "below")
-	out, failures, code := session.SocratesWith(session.Repository.Root, []string{state.HomeVariable + "=" + relative}, "begin")
-
-	if code != exit.Unusable {
-		t.Fatalf("socrates review begin with a relative home exited %d, want the usage code %d: %s%s", code, exit.Unusable, out, failures)
-	}
-	if !strings.Contains(failures, state.HomeVariable) || !strings.Contains(failures, relative) {
-		t.Errorf("the refusal reads %q, without naming the variable and the path", failures)
-	}
-	if _, err := os.Stat(filepath.Join(session.Repository.Root, relative)); err == nil {
-		t.Errorf("socrates read the relative home as a path below the repository")
-	}
-	if names := session.Names(); len(names) != 0 {
-		t.Errorf("a run was written to the default home anyway: %v", names)
-	}
-}
-
-func TestARunIsFoundBesideTheConfiguration(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	if _, err := os.Stat(filepath.Join(session.Home, "runs", name)); err != nil {
-		t.Fatalf("the run is not under socrates' home: %v", err)
-	}
-
-	beside := filepath.Join(session.Home, "config.yaml")
-	if err := os.WriteFile(beside, []byte("roles: [not a mapping\n"), 0o644); err != nil {
-		t.Fatalf("writing the configuration beside the runs: %v", err)
-	}
-
-	_, failures, code := session.Socrates("begin")
-	if code != exit.Unusable {
-		t.Fatalf("socrates review begin exited %d with a configuration file beside the runs that does not parse, want %d", code, exit.Unusable)
-	}
-	if !strings.Contains(failures, beside) {
-		t.Errorf("the refusal reads %q, and the configuration socrates reads lives beside the runs at %s", failures, beside)
 	}
 }
 

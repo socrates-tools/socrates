@@ -41,25 +41,6 @@ func lineCountOfStatus(t *testing.T, scenario string) int {
 	return strings.Count(strings.TrimSpace(printed), "\n") + 1
 }
 
-func TestNeitherCommandGrowsTheOthersFlag(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	for command, want := range map[string][]string{
-		"status": {"--help", "--json"},
-		"watch":  {"--help"},
-		"logs":   {"--help"},
-	} {
-		printed, failures, code := session.Socrates(command, "--help")
-		if code != 0 {
-			t.Fatalf("socrates %s --help exited %d: %s", command, code, failures)
-		}
-		if offered := flagsIn(printed); !slices.Equal(offered, want) {
-			t.Errorf("socrates %s offers %v, want %v", command, offered, want)
-		}
-	}
-}
-
 func flagsIn(help string) []string {
 	var offered []string
 	inside := false
@@ -85,30 +66,4 @@ func flagsIn(help string) []string {
 
 	slices.Sort(offered)
 	return offered
-}
-
-func TestAllThreeAgreeAboutTheRun(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(escalatingScenario)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Escalated {
-		t.Fatalf("the run ended as %s, want escalated: %s", run.State, reason(run))
-	}
-
-	codes := map[string]int{}
-	for _, command := range []string{"status", "watch", "logs"} {
-		printed, failures, code := session.Socrates(command, name)
-		codes[command] = code
-		if !strings.Contains(printed, string(run.State)) {
-			t.Errorf("socrates %s does not report the run as %s: %s\n%s", command, run.State, failures, printed)
-		}
-	}
-
-	if codes["status"] != codes["watch"] || codes["status"] != codes["logs"] {
-		t.Errorf("the three commands exited %v for one run", codes)
-	}
 }

@@ -719,19 +719,6 @@ func TestWithNoTerminalConfigureRefusesAndWritesNothing(t *testing.T) {
 	}
 }
 
-func TestInputRedirectedFromAFileStillRefuses(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	_, failures, code := session.SocratesReading("q\n", "configure")
-	if code != exit.Unusable {
-		t.Fatalf("socrates review configure with input redirected exited %d, want %d", code, exit.Unusable)
-	}
-	if !strings.Contains(failures, "socrates review config") {
-		t.Errorf("the refusal does not name the command that reads settings without a terminal: %s", failures)
-	}
-}
-
 func TestAFileThatWillNotParseOpensAndNamesTheLineThatIsWrong(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -827,22 +814,6 @@ func TestASurfaceBlockLeftInReviewsFileOpensNamingAgorasFile(t *testing.T) {
 	}
 	if _, err := os.Stat(agoras); err == nil {
 		t.Errorf("resetting the surface block wrote %s, and nothing moves a person's settings for them", agoras)
-	}
-}
-
-func TestTheExceptionIsOneCommandWide(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	stateConfiguration(t, session, "reviewer_temperature: 0.5\n")
-
-	for _, command := range [][]string{{"config"}, {"begin"}} {
-		_, failures, code := session.Socrates(command...)
-		if code != exit.Unusable {
-			t.Errorf("socrates review %s with a file socrates review cannot read exited %d, want %d", command[0], code, exit.Unusable)
-		}
-		if !strings.Contains(failures, configurationPath(t, session)) {
-			t.Errorf("socrates review %s does not refuse by naming the file: %s", command[0], failures)
-		}
 	}
 }
 

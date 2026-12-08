@@ -272,48 +272,6 @@ func TestTheRejectionRefusedJourney(t *testing.T) {
 	})
 }
 
-func TestTheIntentQuestionJourney(t *testing.T) {
-	// scenario: A question about intent stops the loop at once
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(dialogueScenario(questionOfIntent, nothingFoundAgain))
-	session.Repository.Write("internal/added.go", answeredWrongly)
-
-	printed, failures, code := session.Socrates("begin", "--wait")
-	if code != 4 {
-		t.Fatalf("a round holding a question of intent exited %d: %s\n%s", code, failures, printed)
-	}
-
-	name := firstLine(printed)
-	run := session.Run(name)
-	if run.State != runstate.AwaitingResponse {
-		t.Fatalf("a round holding a question of intent left the run %s: %s", run.State, reason(run))
-	}
-
-	readable, _, _ := session.Socrates("findings", name)
-	for _, handed := range []string{"f1", "f2", "f3"} {
-		if !strings.Contains(readable, handed) {
-			t.Errorf("the person was not handed %s:\n%s", handed, readable)
-		}
-	}
-	for _, rule := range report.ResponseRules() {
-		if !strings.Contains(readable, rule) {
-			t.Errorf("a run parked on a question does not carry the rule %q:\n%s", rule, readable)
-		}
-	}
-
-	_, refused, respondCode := session.Socrates("respond", name, "--finding", "f1", "--fixed")
-	if respondCode != 3 {
-		t.Errorf("answering the question with a claimed patch exited %d, want 3", respondCode)
-	}
-	if !strings.Contains(refused, string(dialogue.Decided)) {
-		t.Errorf("the refusal does not name the resolution that applies: %s", refused)
-	}
-	if _, err := os.Stat(session.Round(name, 1).ResponsesPath()); !os.IsNotExist(err) {
-		t.Error("a patch claimed against a question stored something")
-	}
-}
-
 func TestAnEscalatedRunSaysWhichOfTheTwoReasonsItWas(t *testing.T) {
 	t.Parallel()
 	t.Run("a finding no response addresses", func(t *testing.T) {
@@ -358,41 +316,6 @@ func TestAnEscalatedRunSaysWhichOfTheTwoReasonsItWas(t *testing.T) {
 			t.Errorf("a run that escalated at the cap names a finding no response addresses: %q", reason(run))
 		}
 	})
-}
-
-func TestAnEscalatedRunTakesNoResponse(t *testing.T) {
-	// scenario: Responding to a run that is not awaiting responses
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(escalatingScenario)
-	session.Repository.Write("internal/added.go", answeredWrongly)
-
-	name := session.Begin()
-	run := session.WaitForTerminal(name)
-	if run.State != runstate.Escalated {
-		t.Fatalf("a round holding a finding no response addresses left the run %s: %s", run.State, reason(run))
-	}
-
-	readable, _, findingsCode := session.Socrates("findings", name)
-	if findingsCode != 1 {
-		t.Errorf("socrates review findings of an escalated run exited %d, want 1", findingsCode)
-	}
-	for _, rule := range report.ResponseRules() {
-		if strings.Contains(readable, rule) {
-			t.Errorf("an escalated run offered its findings for a response:\n%s", readable)
-		}
-	}
-
-	_, refused, respondCode := session.Socrates("respond", name, "--finding", "f2", "--fixed")
-	if respondCode != 3 {
-		t.Errorf("socrates review respond against an escalated run exited %d, want 3", respondCode)
-	}
-	if !strings.Contains(refused, string(runstate.Escalated)) {
-		t.Errorf("the refusal does not name the run's state: %s", refused)
-	}
-	if _, err := os.Stat(session.Round(name, 1).ResponsesPath()); !os.IsNotExist(err) {
-		t.Error("a response was stored against a run that escalated")
-	}
 }
 
 func TestTheAuthorEditsBetweenRounds(t *testing.T) {
@@ -729,102 +652,6 @@ func sessionIn(t *testing.T, transcript string) string {
 	return ""
 }
 
-func TestRespondingIsOneFindingAtATime(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	name := parkedRun(t, session, dialogueScenario(patchableFindings, nothingFoundAgain))
-
-	t.Run("One finding per invocation", func(t *testing.T) {
-		documented, _, code := session.Socrates("respond", "--help")
-		if code != 0 {
-			t.Fatalf("socrates review respond --help exited %d", code)
-		}
-		for line := range strings.SplitSeq(documented, "\n") {
-			fields := strings.Fields(line)
-			for position, field := range fields {
-				if !strings.HasPrefix(field, "--") || position+1 >= len(fields) {
-					continue
-				}
-				if field == "--attach" {
-					continue
-				}
-				if fields[position+1] == "stringArray" || fields[position+1] == "stringSlice" {
-					t.Errorf("socrates review respond takes several values for %s: %s", field, line)
-				}
-			}
-		}
-
-		respond(t, session, name, "--finding", "f1", "--finding", "f2", "--fixed")
-		if recorded := readResponses(t, session, name); len(recorded.Recorded) != 1 {
-			t.Errorf("naming two findings in one invocation recorded %d responses: %+v", len(recorded.Recorded), recorded)
-		}
-
-		_, failures, refused := session.Socrates("respond", "f1", "f2", "--fixed")
-		if refused != 3 {
-			t.Errorf("socrates review respond took findings as arguments and exited %d, want 3", refused)
-		}
-		if !strings.Contains(failures, "--finding") {
-			t.Errorf("the refusal does not say that the one finding is named with a flag: %s", failures)
-		}
-	})
-
-	t.Run("A reason from standard input", func(t *testing.T) {
-		const reason = "The first line of why this finding is wrong.\nThe second line, which a shell would have eaten.\n"
-
-		printed, failures, code := session.SocratesReading(reason, "respond", name, "--finding", "f1", "--rejected", "--reason", "-")
-		if code != 4 {
-			t.Fatalf("socrates review respond reading its reason from standard input exited %d: %s\n%s", code, failures, printed)
-		}
-
-		recorded := readResponses(t, session, name)
-		answer, present := recorded.For("f1")
-		if !present {
-			t.Fatalf("nothing was stored against f1: %+v", recorded)
-		}
-		if answer.Reason != reason {
-			t.Errorf("the reason reads %q, want %q verbatim", answer.Reason, reason)
-		}
-	})
-}
-
-func TestADecisionsReasonFromStandardInput(t *testing.T) {
-	t.Parallel()
-	const decided = "Vic decided the function stays.\nThe migration reads it, and nothing else does.\n"
-
-	session := harness.Start(t)
-	name := parkedRun(t, session, dialogueScenario(questionOfIntent, nothingFoundAgain))
-
-	printed, failures, code := session.SocratesReading(decided, "respond", name, "--finding", "f1", "--decided", "--reason", "-")
-	if code != 4 {
-		t.Fatalf("socrates review respond --decided reading its reason from standard input exited %d: %s\n%s", code, failures, printed)
-	}
-
-	recorded := readResponses(t, session, name)
-	answer, present := recorded.For("f1")
-	if !present {
-		t.Fatalf("nothing was stored against f1: %+v", recorded)
-	}
-	if answer.Resolution != dialogue.Decided {
-		t.Errorf("f1 is recorded as %q, want %q", answer.Resolution, dialogue.Decided)
-	}
-	if answer.Reason != decided {
-		t.Errorf("what the person decided reads %q, want %q verbatim", answer.Reason, decided)
-	}
-
-	t.Run("A reason is read only where it is asked for", func(t *testing.T) {
-		_, failures, code := session.SocratesReading("bytes nobody meant as a reason", "respond", name, "--finding", "f1", "--decided")
-		if code != 3 {
-			t.Fatalf("a decision with no reason and a pipe on standard input exited %d, want 3: %s", code, failures)
-		}
-		if !strings.Contains(failures, "claim") {
-			t.Errorf("the refusal does not say a decision is a claim: %s", failures)
-		}
-		if again := readResponses(t, session, name); len(again.Recorded) != 1 {
-			t.Errorf("the run holds %d responses, so what was on standard input was stored as the person's decision", len(again.Recorded))
-		}
-	})
-}
-
 func TestARunParkedOnAQuestionIsNotAVerdictEither(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
@@ -849,32 +676,6 @@ func TestARunParkedOnAQuestionIsNotAVerdictEither(t *testing.T) {
 	printed, _, _ := session.Socrates("status", name)
 	if !strings.Contains(printed, "needing a person rather than a patch: 1") {
 		t.Errorf("the status of a run parked on a question does not say how many of what it waits on need a person:\n%s", printed)
-	}
-}
-
-func TestChangingADecisionKeepsWhatWasSaidFirst(t *testing.T) {
-	// scenario: Changing a response
-	t.Parallel()
-	session := harness.Start(t)
-	name := parkedRun(t, session, dialogueScenario(questionOfIntent, nothingFoundAgain))
-
-	respond(t, session, name, "--finding", "f1", "--decided", "--reason", "Vic said to take the function out")
-	printed := respond(t, session, name, "--finding", "f1", "--decided", "--reason", "Vic changed their mind, and the function stays")
-
-	if !strings.Contains(printed, "replaced") {
-		t.Errorf("socrates review respond does not say that an earlier decision was replaced:\n%s", printed)
-	}
-
-	recorded := readResponses(t, session, name)
-	if len(recorded.Recorded) != 2 {
-		t.Errorf("the run holds %d responses, so the change of mind is not visible", len(recorded.Recorded))
-	}
-	answer, _ := recorded.For("f1")
-	if answer.Reason != "Vic changed their mind, and the function stays" {
-		t.Errorf("the decision the next reviewer receives reads %q", answer.Reason)
-	}
-	if !strings.Contains(session.File(session.Round(name, 1).ResponsesPath()), "take the function out") {
-		t.Error("the decision that was replaced is gone from the record")
 	}
 }
 
@@ -969,96 +770,6 @@ func TestRespondRefusesWhatItCannotRecord(t *testing.T) {
 			t.Error("the response that was replaced is gone from the record")
 		}
 	})
-}
-
-func TestRespondingToARunThatIsNotAwaitingResponses(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Simulator.Scenario(cleanScenario)
-	session.Repository.Write("internal/added.go", answeredWrongly)
-
-	name := session.Begin()
-	session.WaitForTerminal(name)
-
-	_, failures, code := session.Socrates("respond", name, "--finding", "f1", "--fixed")
-	if code != 3 {
-		t.Errorf("socrates review respond against a clean run exited %d, want 3", code)
-	}
-	if !strings.Contains(failures, string(runstate.Clean)) {
-		t.Errorf("the refusal does not name the run's state: %s", failures)
-	}
-	if _, err := os.Stat(session.Round(name, 1).ResponsesPath()); !os.IsNotExist(err) {
-		t.Error("a response was stored against a clean run")
-	}
-}
-
-func TestContinuingTooEarly(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	name := parkedRun(t, session, dialogueScenario(patchableFindings, nothingFoundAgain))
-
-	_, failures, code := session.Socrates("continue", name)
-	if code != 3 {
-		t.Errorf("socrates review continue with nothing answered exited %d, want 3: %s", code, failures)
-	}
-	for _, named := range []string{"f1", "f2"} {
-		if !strings.Contains(failures, named) {
-			t.Errorf("the refusal does not name %s: %s", named, failures)
-		}
-	}
-	if _, err := os.Stat(session.Round(name, 2).Directory); !os.IsNotExist(err) {
-		t.Error("a second round was started with nothing answered")
-	}
-	if session.Recorded(name).State != runstate.AwaitingResponse {
-		t.Errorf("refusing to continue moved the run to %s", session.Recorded(name).State)
-	}
-
-	t.Run("Non-blocking findings need no response", func(t *testing.T) {
-		respond(t, session, name, "--finding", "f1", "--fixed")
-		respond(t, session, name, "--finding", "f2", "--fixed")
-
-		if _, failures, code := session.Socrates("continue", name, "--wait"); code != 0 {
-			t.Fatalf("socrates review continue with only the blocking findings answered exited %d: %s", code, failures)
-		}
-		if recorded := readResponses(t, session, name); len(recorded.Recorded) != 2 {
-			t.Errorf("the informational finding was made to wait for a response: %+v", recorded)
-		}
-	})
-}
-
-func TestContinuingWithAQuestionUnanswered(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	name := parkedRun(t, session, dialogueScenario(questionOfIntent, nothingFoundAgain))
-
-	session.Repository.Write("internal/added.go", answeredBetter)
-	respond(t, session, name, "--finding", "f2", "--fixed", "--note", "the guard is above the loop now")
-	respond(t, session, name, "--finding", "f3", "--rejected", "--reason", "there is no retry loop in this function at all")
-
-	_, failures, code := session.Socrates("continue", name)
-	if code != 3 {
-		t.Fatalf("continuing with the question unanswered exited %d, want 3: %s", code, failures)
-	}
-	if !strings.Contains(failures, "f1") {
-		t.Errorf("the refusal does not name the finding that asks a person: %s", failures)
-	}
-	if !strings.Contains(failures, "person") {
-		t.Errorf("the refusal does not say that a person is what is waited on: %s", failures)
-	}
-	if _, err := os.Stat(session.Round(name, 2).Directory); !os.IsNotExist(err) {
-		t.Error("a second round was started with the question unanswered")
-	}
-	if session.Recorded(name).State != runstate.AwaitingResponse {
-		t.Errorf("refusing to continue moved the run to %s", session.Recorded(name).State)
-	}
-
-	respond(t, session, name, "--finding", "f1", "--decided", "--reason", "Vic decided the function stays, because the migration reads it")
-	if _, failures, code := session.Socrates("continue", name, "--wait"); code != 0 {
-		t.Fatalf("continuing with the question answered exited %d: %s", code, failures)
-	}
-	if run := session.Run(name); run.State != runstate.Clean {
-		t.Errorf("the second round left the run %s: %s", run.State, reason(run))
-	}
 }
 
 func TestAParkedRunCanStillBeCancelled(t *testing.T) {

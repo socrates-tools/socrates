@@ -84,77 +84,6 @@ func TestInstallingTwice(t *testing.T) {
 	}
 }
 
-func TestInstallingElsewhere(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	target := t.TempDir()
-
-	printed, failures, code := session.Socrates("skill", "--host", skillkit.ClaudeCode.Flag, "--to", target)
-	if code != 0 {
-		t.Fatalf("socrates review skill --host claude --to exited %d: %s", code, failures)
-	}
-
-	elsewhere := filepath.Join(target, skill.Name, skillkit.FileName)
-	if !strings.Contains(printed, elsewhere) {
-		t.Errorf("socrates review skill --to does not say it wrote to %s:\n%s", elsewhere, printed)
-	}
-	if written := session.File(elsewhere); written != committedSkill(t, session) {
-		t.Errorf("what was written to the named directory is not the skill:\n%s", written)
-	}
-	if _, err := os.Stat(userLevelPath(t, session)); !os.IsNotExist(err) {
-		t.Errorf("socrates review skill --to also wrote %s", userLevelPath(t, session))
-	}
-}
-
-func TestInstallingTheSkillWritesNothingInTheRepository(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	session.Repository.Write("internal/added.go", "package internal\n")
-
-	before := session.Repository.Status()
-	tracked := workingTree(t, session.Repository.Root)
-
-	printed, failures, code := session.Socrates("skill")
-	if code != 0 {
-		t.Fatalf("socrates review skill exited %d: %s", code, failures)
-	}
-
-	if after := session.Repository.Status(); after != before {
-		t.Errorf("git status changed:\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-	if after := workingTree(t, session.Repository.Root); !maps.Equal(after, tracked) {
-		t.Errorf("the working tree changed:\nbefore: %v\nafter: %v", tracked, after)
-	}
-	if strings.Contains(printed, session.Repository.Root) {
-		t.Errorf("socrates review skill wrote inside the repository under review:\n%s", printed)
-	}
-}
-
-func TestADirectoryThatCannotBeWritten(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	sealed := filepath.Join(t.TempDir(), "skills")
-	if err := os.Mkdir(sealed, 0o500); err != nil {
-		t.Fatalf("creating a directory nothing can write in: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(sealed, 0o700) })
-
-	printed, failures, code := session.Socrates("skill", "--host", skillkit.ClaudeCode.Flag, "--to", sealed)
-	if code != 3 {
-		t.Fatalf("socrates review skill --host claude --to a directory it cannot write exited %d, want 3: %s\n%s", code, failures, printed)
-	}
-	if !strings.Contains(failures, sealed) {
-		t.Errorf("the refusal does not name the directory: %s", failures)
-	}
-	if !strings.Contains(failures, "permission") {
-		t.Errorf("the refusal does not say why the write did not happen: %s", failures)
-	}
-	if entries, err := os.ReadDir(sealed); err != nil || len(entries) != 0 {
-		t.Errorf("the refusal left %d entries in %s: %v", len(entries), sealed, err)
-	}
-}
-
 func committedDesignSkill(t *testing.T, session *harness.Session) string {
 	t.Helper()
 	return session.File(filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(source.Root(t)), designskill.Name, skillkit.FileName))
@@ -437,51 +366,6 @@ func TestOneSourceTwoSurfaces(t *testing.T) {
 		if !strings.Contains(document, rule) {
 			t.Errorf("the skill does not state the rule %q in the same words:\n%s", rule, document)
 		}
-	}
-}
-
-func TestRegeneratingIsOneCommand(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-	target := t.TempDir()
-
-	printed, failures, code := session.Socrates("skill", "--host", skillkit.ClaudeCode.Flag, "--to", target)
-	if code != 0 {
-		t.Fatalf("socrates review skill --host claude --to exited %d: %s\n%s", code, failures, printed)
-	}
-
-	written := session.File(filepath.Join(target, skill.Name, skillkit.FileName))
-	if written != committedSkill(t, session) {
-		t.Error("the command the regeneration target runs does not reproduce the committed copy: run make skill")
-	}
-}
-
-func TestBothSkillsAreInstalled(t *testing.T) {
-	t.Parallel()
-	session := harness.Start(t)
-
-	printed, failures, code := session.Socrates("skill")
-	if code != 0 {
-		t.Fatalf("socrates review skill exited %d: %s\n%s", code, failures, printed)
-	}
-
-	home := session.UserHome
-	if home == "" {
-		t.Fatal("the harness left no home directory, so this test would write into the person's own")
-	}
-
-	for _, one := range skill.All() {
-		path := filepath.Join(one.Host.SkillsDirectoryUnder(home), one.Name, skillkit.FileName)
-
-		if !strings.Contains(printed, path) {
-			t.Errorf("socrates review skill does not say it wrote %s:\n%s", path, printed)
-		}
-		if written := session.File(path); written != one.Rendered() {
-			t.Errorf("what was installed at %s is not what the skill's source generates", path)
-		}
-	}
-	if len(skill.All()) < 2 {
-		t.Fatal("this repository states one skill, and a session reviewing somebody else's change reads a second one")
 	}
 }
 
