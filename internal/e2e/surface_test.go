@@ -11,12 +11,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/socrates-tools/socrates/agora/surface"
 	"github.com/socrates-tools/socrates/internal/exit"
+	"github.com/socrates-tools/socrates/internal/process"
 	"github.com/socrates-tools/socrates/internal/state"
 	"github.com/socrates-tools/socrates/internal/testing/gitrepo"
 	"github.com/socrates-tools/socrates/internal/testing/source"
@@ -57,6 +59,7 @@ type surfaced struct {
 	bind        string
 	opened      string
 	also        []string
+	surfaces    []int
 }
 
 func standing(t *testing.T) *surfaced {
@@ -77,9 +80,40 @@ func servingSurfaceBuiltWith(t *testing.T, tags ...string) *surfaced {
 
 	home := t.TempDir()
 	held := &surfaced{t: t, environment: gitrepo.NewEnvironment(t), binary: binary, home: home, where: t.TempDir(), bind: aPortTheOperatingSystemChooses}
-	t.Cleanup(func() { held.run("stop") })
+	t.Cleanup(held.stopEverySurface)
 	return held
 }
+
+func (s *surfaced) stopEverySurface() {
+	s.run("stop")
+
+	deadline := time.Now().Add(surfaceStopWait)
+	for _, pid := range s.surfaces {
+		for process.Alive(pid) && time.Now().Before(deadline) {
+			time.Sleep(noSignalSaysASurfaceIsGone)
+		}
+		if process.Alive(pid) {
+			_ = process.Kill(pid)
+			s.t.Errorf("the surface %d this test started was still running %s after stop, so it was killed", pid, surfaceStopWait)
+		}
+	}
+}
+
+func (s *surfaced) rememberTheSurface() {
+	held, err := os.ReadFile(filepath.Join(s.surfaceHome(), "surface.json"))
+	if err != nil {
+		return
+	}
+	var open surface.Record
+	if json.Unmarshal(held, &open) == nil && open.Process > 0 && !slices.Contains(s.surfaces, open.Process) {
+		s.surfaces = append(s.surfaces, open.Process)
+	}
+}
+
+const (
+	surfaceStopWait            = 10 * time.Second
+	noSignalSaysASurfaceIsGone = 10 * time.Millisecond
+)
 
 const aPortTheOperatingSystemChooses = "127.0.0.1:0"
 
@@ -89,7 +123,6 @@ func (s *surfaced) surfaceHome() string {
 
 func (s *surfaced) bindsWhatIsConfigured() {
 	lockingTheDefaultPort(s.t)
-	s.t.Cleanup(func() { s.run("stop") })
 	s.bind = ""
 }
 
@@ -119,6 +152,9 @@ func (s *surfaced) reading(input string, arguments ...string) (string, string, i
 			s.t.Fatalf("running agora %v: %v", arguments, err)
 		}
 		code = exited.ExitCode()
+	}
+	if slices.Contains(arguments, "serve") {
+		s.rememberTheSurface()
 	}
 	return printed.String(), failures.String(), code
 }
