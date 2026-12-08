@@ -2,6 +2,8 @@ package inprocess
 
 import (
 	"bytes"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -69,4 +71,14 @@ func Reading(t *testing.T, tool Tool, input string, arguments ...string) Result 
 		code = dispatcher.ExitFor(err)
 	}
 	return Result{Out: out.String(), Failures: failures.String(), Code: code}
+}
+
+const spawnedAsATool = 3
+
+func Main(m *testing.M) {
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
+		fmt.Fprintf(os.Stderr, "this test binary was started as %q: a command under test spawned its own executable instead of refusing\n", strings.Join(os.Args[1:], " "))
+		os.Exit(spawnedAsATool)
+	}
+	os.Exit(m.Run())
 }
