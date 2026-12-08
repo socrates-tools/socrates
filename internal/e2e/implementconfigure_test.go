@@ -225,6 +225,20 @@ func TestImplementConfigureRefusesAValueTheLoaderRefusesBeforeTheFileIsTouched(t
 	}
 }
 
+func TestImplementConfigureOutsideARepositoryOffersNoDefaultBranch(t *testing.T) {
+	t.Parallel()
+	session := harness.Start(t)
+
+	menu := session.TopInATerminalIn(t.TempDir(), "implement", "configure")
+	drawn := menu.Await("roles.implementer.effort")
+	menu.Type("q")
+	menu.Wait()
+
+	if strings.Contains(drawn, "default_branch") {
+		t.Errorf("the menu offers a default branch where there is no repository:\n%s", drawn)
+	}
+}
+
 func TestImplementConfigureInsideARepositoryRemembersItsDefaultBranchAndRemovingItLeavesOtherRepositoriesAlone(t *testing.T) {
 	t.Parallel()
 	session := harness.Start(t)
