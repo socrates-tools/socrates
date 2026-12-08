@@ -21,15 +21,15 @@ import (
 )
 
 const (
-	File                = "install.sh"
-	ReleasedVersion     = "9.9.9"
-	ReleasedTag         = "v" + ReleasedVersion
-	PinnedVersion       = "8.8.8"
-	PinnedTag           = "v" + PinnedVersion
-	ChecksumsFile       = "checksums.txt"
-	ChecksumsBundle     = "checksums.txt.sigstore.json"
-	EarlierBundle       = "checksums.txt.bundle"
-	DecoyExitCode       = 97
+	File                 = "install.sh"
+	ReleasedVersion      = "9.9.9"
+	ReleasedTag          = "v" + ReleasedVersion
+	PinnedVersion        = "8.8.8"
+	PinnedTag            = "v" + PinnedVersion
+	ChecksumsFile        = "checksums.txt"
+	ChecksumsBundle      = "checksums.txt.sigstore.json"
+	EarlierBundle        = "checksums.txt.bundle"
+	DecoyExitCode        = 97
 	DefaultInstallSuffix = ".local/bin"
 )
 

@@ -4,7 +4,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -12,28 +11,6 @@ import (
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/runstate"
 )
-
-func commandsIn(help string) []string {
-	var listed []string
-	inside := false
-
-	for line := range strings.SplitSeq(help, "\n") {
-		if strings.HasPrefix(line, "Available Commands:") {
-			inside = true
-			continue
-		}
-		if !inside {
-			continue
-		}
-		if strings.TrimSpace(line) == "" {
-			break
-		}
-		listed = append(listed, strings.Fields(line)[0])
-	}
-
-	slices.Sort(listed)
-	return listed
-}
 
 func TestTheDefaultDoesNotBlock(t *testing.T) {
 	t.Parallel()

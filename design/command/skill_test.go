@@ -208,3 +208,29 @@ func TestAHostWithADirectoryWritesThatHostsRenderingThereAndNothingElse(t *testi
 		t.Errorf("--host codex --to wrote %v under the home", entries)
 	}
 }
+
+func TestInstallingDesignTwice(t *testing.T) {
+	committed := contentsOf(t, filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(source.Root(t)), skill.Name, skillkit.FileName))
+	inprocess.Here(t)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatalf("locating the home: %v", err)
+	}
+	path := filepath.Join(skillkit.ClaudeCode.SkillsDirectoryUnder(home), skill.Name, skillkit.FileName)
+
+	first := design(t, "skill")
+	if first.Code != exit.NothingAsked {
+		t.Fatalf("socrates design skill exited %d: %s", first.Code, first.Failures)
+	}
+
+	second := design(t, "skill")
+	if second.Code != exit.NothingAsked {
+		t.Fatalf("socrates design skill run a second time exited %d: %s", second.Code, second.Failures)
+	}
+	if second.Out != first.Out {
+		t.Errorf("the second installation says something else:\nfirst:\n%s\nsecond:\n%s", first.Out, second.Out)
+	}
+	if written := contentsOf(t, path); written != committed {
+		t.Errorf("installing twice left something other than the skill at %s:\n%s", path, written)
+	}
+}

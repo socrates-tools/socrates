@@ -3,11 +3,16 @@ package convention_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
+	designskill "github.com/socrates-tools/socrates/design/skill"
+	implementskill "github.com/socrates-tools/socrates/implement/skill"
 	"github.com/socrates-tools/socrates/internal/convention"
 	"github.com/socrates-tools/socrates/internal/skill"
 	"github.com/socrates-tools/socrates/internal/testing/source"
+	reviewskill "github.com/socrates-tools/socrates/review/skill"
 )
 
 func TestEverySocratesSkillAnyNamespaceShipsIsInvokedByAPersonOnly(t *testing.T) {
@@ -110,5 +115,108 @@ func TestAHostWhoseSkillsCannotBeReadFailsTheCheckRatherThanPassingIt(t *testing
 
 	if _, err := convention.SkillsAModelCouldInvoke(root); err == nil {
 		t.Fatal("a root with no skills directory for Codex was read as holding nothing a model could invoke")
+	}
+}
+
+func shippedSkills() []skill.Skill {
+	return slices.Concat(reviewskill.All(), designskill.All(), implementskill.All())
+}
+
+func shippedSkillsThatServeAPage() []skill.Skill {
+	var serving []skill.Skill
+	for _, one := range shippedSkills() {
+		if strings.Contains(one.Rendered(), "socrates agora serve") {
+			serving = append(serving, one)
+		}
+	}
+	return serving
+}
+
+func TestEveryHostsFrontMatterCarriesItsOwnKeysAndNoOthers(t *testing.T) {
+	for _, one := range shippedSkills() {
+		front, _, found := strings.Cut(strings.TrimPrefix(one.Rendered(), "---\n"), "\n---\n")
+		if !found {
+			t.Fatalf("%s for %s has no front matter", one.Name, one.Host.Name)
+		}
+
+		var keys []string
+		for _, line := range strings.Split(front, "\n") {
+			key, _, _ := strings.Cut(line, ":")
+			keys = append(keys, key)
+		}
+
+		want := []string{"name", "description"}
+		if one.Host.PersonOnlyField != "" {
+			key, _, _ := strings.Cut(one.Host.PersonOnlyField, ":")
+			want = append(want, key)
+		}
+		if !slices.Equal(keys, want) {
+			t.Errorf("%s for %s has front matter keys %v, want %v", one.Name, one.Host.Name, keys, want)
+		}
+	}
+}
+
+func TestEveryCodexRenderingThatServesAPageEscalatesServePollAndEnd(t *testing.T) {
+	var checked int
+	for _, one := range shippedSkillsThatServeAPage() {
+		if one.Host != skill.Codex {
+			continue
+		}
+		checked++
+		for _, want := range []string{"sandbox_permissions", "require_escalated", "socrates agora serve", "socrates agora poll", "socrates agora end", "justification"} {
+			if !strings.Contains(one.Rendered(), want) {
+				t.Errorf("%s for Codex serves a page and does not say %q", one.Name, want)
+			}
+		}
+	}
+	if checked != 5 {
+		t.Errorf("%d Codex renderings serve a page, want the five design, tickets, vision, review and review handover", checked)
+	}
+}
+
+func TestEveryCodexRenderingThatDelegatesStartsAgentsWithSpawnAgentAndCollectsThemWithWaitAgent(t *testing.T) {
+	delegating := 0
+	for _, one := range shippedSkillsThatServeAPage() {
+		if one.Host != skill.Codex || !strings.Contains(one.Rendered(), "subagent") {
+			continue
+		}
+		delegating++
+		for _, want := range []string{"spawn_agent", "wait_agent", "answer the person between"} {
+			if !strings.Contains(one.Rendered(), want) {
+				t.Errorf("%s for Codex sends work to a subagent and does not say %q", one.Name, want)
+			}
+		}
+	}
+	if delegating == 0 {
+		t.Error("no Codex rendering sends work to a subagent, so this check would pass forever")
+	}
+}
+
+func TestNoClaudeCodeRenderingNamesCodexsEscalationOrAgentCalls(t *testing.T) {
+	for _, one := range shippedSkills() {
+		if one.Host != skill.ClaudeCode {
+			continue
+		}
+		for _, unsaid := range []string{"require_escalated", "spawn_agent", "wait_agent"} {
+			if strings.Contains(one.Rendered(), unsaid) {
+				t.Errorf("%s for Claude Code names %q, which is Codex's", one.Name, unsaid)
+			}
+		}
+	}
+}
+
+func TestNoCodexRenderingThatServesAPageDescribesBackgroundWork(t *testing.T) {
+	for _, one := range shippedSkillsThatServeAPage() {
+		if one.Host == skill.Codex && strings.Contains(strings.ToLower(one.Rendered()), "background") {
+			t.Errorf("%s for Codex describes work in the background, which is Claude Code's", one.Name)
+		}
+	}
+}
+
+func TestEveryCodexRenderingThatServesAPageTellsTheSessionToInvokeNoSkill(t *testing.T) {
+	for _, one := range shippedSkillsThatServeAPage() {
+		if one.Host == skill.Codex && !strings.Contains(one.Rendered(), "Invoke no skill") {
+			t.Errorf("%s for Codex does not tell the session to invoke no skill", one.Name)
+		}
 	}
 }

@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -39,31 +38,4 @@ func lineCountOfStatus(t *testing.T, scenario string) int {
 		t.Fatalf("socrates review status exited %d: %s", code, failures)
 	}
 	return strings.Count(strings.TrimSpace(printed), "\n") + 1
-}
-
-func flagsIn(help string) []string {
-	var offered []string
-	inside := false
-
-	for line := range strings.SplitSeq(help, "\n") {
-		if strings.HasPrefix(line, "Flags:") {
-			inside = true
-			continue
-		}
-		if !inside {
-			continue
-		}
-		if strings.TrimSpace(line) == "" {
-			break
-		}
-		for _, word := range strings.Fields(line) {
-			if strings.HasPrefix(word, "--") {
-				offered = append(offered, strings.TrimSuffix(word, ","))
-				break
-			}
-		}
-	}
-
-	slices.Sort(offered)
-	return offered
 }

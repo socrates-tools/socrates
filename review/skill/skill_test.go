@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/socrates-tools/socrates/review/dialogue"
+	"github.com/socrates-tools/socrates/review/report"
 	"github.com/socrates-tools/socrates/review/runstate"
 	"github.com/socrates-tools/socrates/review/skill"
 )
@@ -305,6 +306,20 @@ func TestTheDraftingSubagentStartsFreshRatherThanAsAForkInBothSkills(t *testing.
 	} {
 		if !strings.Contains(document, "a fresh subagent, not a fork of this session") {
 			t.Errorf("the %s skill does not start the drafting subagent fresh, so a fork would carry the finding prose the delegation exists to keep out", name)
+		}
+	}
+}
+
+func TestOneSourceTwoSurfaces(t *testing.T) {
+	document := skill.Document(skillkit.ClaudeCode)
+
+	rules := report.ResponseRules()
+	if len(rules) == 0 {
+		t.Fatal("the findings print no response rule, so this check has nothing to compare and would pass forever")
+	}
+	for _, rule := range rules {
+		if !strings.Contains(document, rule) {
+			t.Errorf("the skill does not state the rule %q in the same words that socrates review findings prints it:\n%s", rule, document)
 		}
 	}
 }

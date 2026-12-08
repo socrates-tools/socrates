@@ -199,3 +199,24 @@ func TestInputRedirectedFromAFileStillRefuses(t *testing.T) {
 		t.Errorf("the refusal does not name the command that reads settings without a terminal: %s", result.Failures)
 	}
 }
+
+func TestInstallingTwice(t *testing.T) {
+	committed := committedSkill(t)
+	inprocess.Here(t)
+
+	first := review(t, "skill")
+	if first.Code != exit.NothingAsked {
+		t.Fatalf("socrates review skill exited %d: %s", first.Code, first.Failures)
+	}
+
+	second := review(t, "skill")
+	if second.Code != exit.NothingAsked {
+		t.Fatalf("socrates review skill run a second time exited %d: %s", second.Code, second.Failures)
+	}
+	if second.Out != first.Out {
+		t.Errorf("the second installation says something else:\nfirst:\n%s\nsecond:\n%s", first.Out, second.Out)
+	}
+	if written := contentsOf(t, userLevelPath(t)); written != committed {
+		t.Errorf("installing twice left something other than the skill at %s:\n%s", userLevelPath(t), written)
+	}
+}

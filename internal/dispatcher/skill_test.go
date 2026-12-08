@@ -5,10 +5,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/socrates-tools/socrates/agora/document"
 	designskill "github.com/socrates-tools/socrates/design/skill"
 	implementskill "github.com/socrates-tools/socrates/implement/skill"
 	"github.com/socrates-tools/socrates/internal/convention"
@@ -272,5 +274,185 @@ func TestEveryCommandNamedIsReal(t *testing.T) {
 
 	for _, absent := range skillkit.Unavailable(allSkills(), allNamespaces(), everySurface(t)) {
 		t.Error(absent)
+	}
+}
+
+func withoutTheFlag(offered map[string]map[string][]string, named skillkit.Invocation) map[string]map[string][]string {
+	without := maps.Clone(offered)
+	commands := maps.Clone(offered[named.Binary])
+	commands[named.Command] = slices.DeleteFunc(slices.Clone(offered[named.Binary][named.Command]), func(flag string) bool { return flag == named.Flag })
+	without[named.Binary] = commands
+	return without
+}
+
+func TestARemovedFlagFailsTheSuite(t *testing.T) {
+	offered := everySurface(t)
+
+	flagged := 0
+	for _, named := range skillkit.Named(allSkills(), allNamespaces()) {
+		if named.Flag == "" {
+			continue
+		}
+		flagged++
+
+		t.Run(named.Binary+" "+named.Command+" "+named.Flag, func(t *testing.T) {
+			absent := skillkit.Unavailable(allSkills(), allNamespaces(), withoutTheFlag(offered, named))
+			if len(absent) == 0 {
+				t.Fatalf("the check passes with %s removed from %s %s", named.Flag, named.Binary, named.Command)
+			}
+			for _, reported := range absent {
+				if !strings.Contains(reported, named.Flag) || !strings.Contains(reported, "skill") {
+					t.Errorf("the check reports %q, which names neither the flag nor the skill", reported)
+				}
+			}
+		})
+	}
+
+	if flagged == 0 {
+		t.Fatal("the skills name no flag at all, so this check has nothing to remove")
+	}
+}
+
+func TestAFlagOfASecondBinaryIsCheckedToo(t *testing.T) {
+	offered := everySurface(t)
+
+	for _, binary := range []string{skill.Surface, designskill.Name, implementskill.Name} {
+		t.Run(binary, func(t *testing.T) {
+			surfaced := 0
+			for _, named := range skillkit.Named(allSkills(), allNamespaces()) {
+				if named.Binary != binary || named.Flag == "" {
+					continue
+				}
+				surfaced++
+
+				without := withoutTheFlag(offered, named)
+				absent := skillkit.Unavailable(allSkills(), allNamespaces(), without)
+				if len(absent) == 0 {
+					t.Errorf("the check passes with %s removed from %s %s", named.Flag, named.Binary, named.Command)
+				}
+				for _, reported := range absent {
+					if !strings.Contains(reported, named.Flag) || !strings.Contains(reported, "skill") {
+						t.Errorf("the check reports %q for a flag of %s, which names neither the flag nor the skill", reported, named.Binary)
+					}
+				}
+			}
+
+			if surfaced == 0 {
+				t.Fatalf("the skills name no flag of %s, so this check reads nothing of that binary", binary)
+			}
+
+			unrecognised := maps.Clone(offered)
+			delete(unrecognised, binary)
+			absent := skillkit.Unavailable(allSkills(), allNamespaces(), unrecognised)
+			if len(absent) == 0 {
+				t.Fatalf("the check passes with %s attributed to no binary at all, so an invocation it does not recognise is skipped rather than failed", binary)
+			}
+			for _, reported := range absent {
+				if !strings.Contains(reported, binary) {
+					t.Errorf("the check reports %q without naming the binary nothing is known about", reported)
+				}
+			}
+		})
+	}
+}
+
+func TestImplementAttributesReviewsCommandsToReviewsOwnBinary(t *testing.T) {
+	if got := implementskill.Namespaces["review"]; got != skill.Name {
+		t.Errorf("implement attributes socrates review commands to %q, and review's own binary is %q, which the merged namespaces would overwrite", got, skill.Name)
+	}
+}
+
+func TestEveryInstallSaysAPersonStartsTheSkillAndNoSessionDoes(t *testing.T) {
+	inprocess.Outside(t)
+
+	announced := 0
+	for _, tool := range convention.Tools {
+		if !installsATarget(t, tool.Namespace) {
+			continue
+		}
+
+		for _, host := range skillkit.Hosts() {
+			directory := t.TempDir()
+			result := socrates(t, tool.Namespace, "skill", "--host", host.Flag, "--to", directory)
+			if result.Code != 0 {
+				t.Fatalf("socrates %s skill --host %s exited %d: %s\n%s", tool.Namespace, host.Flag, result.Code, result.Failures, result.Out)
+			}
+
+			installed, err := filepath.Glob(filepath.Join(directory, "*", skillkit.FileName))
+			if err != nil {
+				t.Fatalf("reading what socrates %s skill installed: %v", tool.Namespace, err)
+			}
+			for _, path := range installed {
+				name := filepath.Base(filepath.Dir(path))
+				want := "the " + name + " skill is at " + path + ", and only a person starts it, by typing " + host.Starts(name)
+				if !strings.Contains(result.Out, want+"\n") {
+					t.Errorf("socrates %s skill --host %s printed:\n%s\nand a person reading it is not told that only they start %s, with:\n%s", tool.Namespace, host.Flag, result.Out, name, want)
+				}
+				announced++
+			}
+			if strings.Contains(result.Out, "a session") {
+				t.Errorf("socrates %s skill printed:\n%s\nwhich says a session starts a skill that only a person can start", tool.Namespace, result.Out)
+			}
+		}
+	}
+
+	if announced == 0 {
+		t.Fatal("no namespace installed a skill, so this check would pass forever")
+	}
+}
+
+func TestADirectoryFlagWithoutAHostIsRefusedNamingHostBeforeAnythingIsWritten(t *testing.T) {
+	inprocess.Outside(t)
+
+	for _, tool := range convention.Tools {
+		if !installsATarget(t, tool.Namespace) {
+			continue
+		}
+
+		flags := []string{skillkit.ToFlag}
+		if tool.Namespace == "implement" {
+			flags = append(flags, skillkit.AgentsToFlag)
+		}
+		for _, flag := range flags {
+			directory := t.TempDir()
+			result := socrates(t, tool.Namespace, "skill", "--"+flag, directory)
+			if result.Code == 0 {
+				t.Fatalf("socrates %s skill --%s exited 0 without --host:\n%s", tool.Namespace, flag, result.Out)
+			}
+			if !strings.Contains(result.Failures, "--host") || !strings.Contains(result.Failures, "--"+flag) {
+				t.Errorf("socrates %s skill --%s without --host did not name both flags:\n%s", tool.Namespace, flag, result.Failures)
+			}
+			if entries, _ := filepath.Glob(filepath.Join(directory, "*")); len(entries) != 0 {
+				t.Errorf("socrates %s skill --%s without --host wrote %v", tool.Namespace, flag, entries)
+			}
+			if written := writtenUnder(t, userHome(t)); len(written) != 0 {
+				t.Errorf("socrates %s skill --%s without --host wrote %v under the home", tool.Namespace, flag, sortedKeys(written))
+			}
+		}
+	}
+}
+
+var illustrationTheSkillShows = regexp.MustCompile(`"illustration": (\{"path": "[^"]+"\})`)
+
+func TestTheIllustrationEachSkillShowsIsServedWithoutRefusal(t *testing.T) {
+	for name, text := range map[string]string{
+		"design": designskill.Document(skillkit.ClaudeCode),
+		"review": skill.Document(skillkit.ClaudeCode),
+	} {
+		t.Run(name, func(t *testing.T) {
+			shown := illustrationTheSkillShows.FindStringSubmatch(text)
+			if shown == nil {
+				t.Fatalf("the %s skill shows no illustration field", name)
+			}
+
+			raw := `{"title": "one thing to settle", "decisions": [{"id": "c-1", "question": "which one", "mode": "single-choice", "illustration": ` + shown[1] + `, "options": [{"label": "this one"}, {"label": "that one"}]}]}`
+			read, err := document.Read([]byte(raw))
+			if err != nil {
+				t.Fatalf("the surface refuses the document the %s skill's illustration example makes: %v", name, err)
+			}
+			if got := read.Decisions[0].Illustration.Path; got == "" || !strings.HasSuffix(got, ".html") {
+				t.Errorf("the illustration the %s skill shows reads as %q, which names no HTML file", name, got)
+			}
+		})
 	}
 }
