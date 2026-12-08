@@ -77,6 +77,20 @@ A ticket may keep a test the list misses, or fold two of them into one, where it
 `TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns` keeps one host.
 `TestAReleaseArchiveGivesWhatInstallingFromSourceGives` may move to the release job if that is where it can run, and then leaves the suite.
 
+**Kept beyond the audit's list**
+
+These 11 tests are on neither the 86 above nor any package's list, and a ticket kept each for the reason beside it.
+
+- `TestAHeldDefaultPortIsRefusedRatherThanWalkedPast` and `TestAStatedReachedAtAddressPinsThePortToo`: in process they would bind the real default port, which a person's live surface may hold, so the refusal is shown against a port the test holds itself, through the built binary.
+- `TestAnUnsupportedPlatformRefusesTheReviewBeforeAnythingStarts` and `TestReadingARunIsNotRefusedOnAnUnsupportedPlatform`: they prove what a binary built with the `noprocessgroups` tag does, and only a build with that tag can show it.
+- `TestASealThatDoesNotHoldIsARefusal`: `review/snapshot` holds a test of the same name against a simulated seal, and this one adds a real filesystem that ignores permission bits, named by `SOCRATES_TEST_UNENFORCING_DIRECTORY`, so it skips where none is named.
+- `TestTheBinaryWeighsWhatSomebodyHasSeen`: the weight of the linked binary with the page's bundle and fonts embedded exists only after a real build, and no in-process test sees it.
+- `TestEveryRoundOfARunIsReviewedByTheCLIItsFirstRoundWas`: one run begun under one reviewer CLI is continued by a second supervisor process told another host, and the second round must still invoke the first CLI; `TestAHostWithNoReviewerCLISetDecidesWhichReviewerRuns` shows one begin only.
+- `TestTheLoopCarriesTheSessionFromServeToPollAndReachesAVerdict`: unlike `TestTheLoopAnswersAQuestionAndReachesAVerdict`, which records the person's decision by `respond` with no page, this one takes the question through `agora serve`, an answer sent to the surface and `agora poll` on the session `serve` printed, then shows the polled words reach the next round's reviewer; `TestTheHandoverLoopIsDrivenThroughThePage` ends before a second round, and `TestTheWholeRoundIsHandedOverAsCardsInSeverityOrder` has no second round at all.
+- `TestALaterRoundIsWrittenToThePageThePersonAlreadyHas`: no listed test serves a second round, so it alone shows that a later round of one review is written to the same address and session as the first.
+- `TestAPageNobodyWaitsOnDoesNotStopTheLoop`: no listed test leaves a handed-over page unanswered, so it alone shows that `respond` and `continue` reach a clean verdict while that page stands open.
+- `TestARoundThatCompletedAReviewIsHandedOverAsAPage`: `TestTheWholeRoundIsHandedOverAsCardsInSeverityOrder` shows one parked round, and this one hands over each of the four ends a round can reach (clean, parked with nothing to ask, parked with a question, escalated), checking the loopback address, the page heading and that its entries are what `findings` reported.
+
 **Deleting what is proved elsewhere**
 
 - A test is deleted as a duplicate only after the covering test is read and found to prove the same behaviour, not after a match by name.
