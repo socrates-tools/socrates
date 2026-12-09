@@ -43,7 +43,7 @@ func TestAnOptionTheVisionResistsSaysSoInItsMeaningQuotingTheLine(t *testing.T) 
 	for _, host := range skillkit.Hosts() {
 		section := sectionOf(t, skill.Document(host), readVisionHeading)
 
-		if !strings.Contains(section, "A card whose option the vision resists says so in that option's `meaning`, quoting the line.") {
+		if !strings.Contains(section, "An option the vision resists says so in its `meaning`, quoting the line.") {
 			t.Errorf("the vision section on %v does not mark a resisted option in its meaning, quoting the line:\n%s", host, section)
 		}
 	}
@@ -54,10 +54,10 @@ func TestACollisionWithTheVisionIsACardOfItsOwnOfferingReshapeOrAmendAndIsNeverA
 		section := sectionOf(t, skill.Document(host), readVisionHeading)
 
 		for _, said := range []string{
-			"A change that collides with the vision gets a card of its own",
+			"A change that collides with the vision gets its own card",
 			"reshape the change",
 			"amend the vision in a separate `socrates-vision` run",
-			"Neither way forward is ever taken silently.",
+			"Never take either silently",
 		} {
 			if !strings.Contains(section, said) {
 				t.Errorf("the vision section on %v does not say %q, so a collision may be decided without the person:\n%s", host, said, section)
@@ -70,7 +70,7 @@ func TestTheDesignSkillNeverWritesTheVision(t *testing.T) {
 	for _, host := range skillkit.Hosts() {
 		section := sectionOf(t, skill.Document(host), readVisionHeading)
 
-		if !strings.Contains(section, "Only `socrates-vision` writes the vision.") {
+		if !strings.Contains(section, "only `socrates-vision` writes the vision.") {
 			t.Errorf("the vision section on %v does not leave the writing to socrates-vision:\n%s", host, section)
 		}
 	}
@@ -107,8 +107,8 @@ func TestTheSpecSectionQuotesTheLinesTheChangeServesAndLeavesVisionOutWhereThere
 		spec := sectionOf(t, skill.Document(host), specHeading)
 
 		for _, said := range []string{
-			"quotes the lines of the vision the change serves, each with one sentence on how",
-			"leave Vision out where there is no vision",
+			"quotes the vision lines the change serves, each with one sentence on how",
+			"omit Vision where there is no vision",
 		} {
 			if !strings.Contains(spec, said) {
 				t.Errorf("the spec section on %v does not say %q:\n%s", host, said, spec)

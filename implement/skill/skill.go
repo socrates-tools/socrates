@@ -25,9 +25,9 @@ const (
 )
 
 var (
-	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 16389, skillkit.Codex: 17139}
-	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 2253, skillkit.Codex: 2271}
-	AdvisorCeilings  = skillkit.Ceilings{skillkit.ClaudeCode: 2613, skillkit.Codex: 2619}
+	OverseerCeilings = skillkit.Ceilings{skillkit.ClaudeCode: 15673, skillkit.Codex: 16401}
+	AgentCeilings    = skillkit.Ceilings{skillkit.ClaudeCode: 2227, skillkit.Codex: 2245}
+	AdvisorCeilings  = skillkit.Ceilings{skillkit.ClaudeCode: 2593, skillkit.Codex: 2599}
 )
 
 var Namespaces = map[string]string{"implement": Name, "review": "socrates-review"}

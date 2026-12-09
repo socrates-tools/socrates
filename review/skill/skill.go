@@ -15,8 +15,8 @@ const (
 )
 
 var (
-	Ceilings         = skill.Ceilings{skill.ClaudeCode: 17030, skill.Codex: 17580}
-	HandoverCeilings = skill.Ceilings{skill.ClaudeCode: 18270, skill.Codex: 18820}
+	Ceilings         = skill.Ceilings{skill.ClaudeCode: 16322, skill.Codex: 16281}
+	HandoverCeilings = skill.Ceilings{skill.ClaudeCode: 17672, skill.Codex: 17705}
 )
 
 var Namespaces = map[string]string{
@@ -29,7 +29,7 @@ func Binaries() []string {
 }
 
 func Document(host skill.Host) string {
-	return assembled(skill.FrontMatter(host, Name, description), purpose, host.Guidance(reviewPage, true), rules(), thePage(theAnswerAPageCarries, passingTheAttachments), fmt.Sprintf(theLoop, host.Flag), prohibitions)
+	return assembled(skill.FrontMatter(host, Name, description), purpose, host.Guidance(reviewPage, true), rules(), thePage(theAnswerAPageCarries, passingTheAttachments), fmt.Sprintf(theLoop, host.Flag), host.Advising(reviewRejectingAFinding, reviewJudgingAFix), prohibitions)
 }
 
 func thePage(answer, attachments string) string {

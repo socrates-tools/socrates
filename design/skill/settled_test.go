@@ -14,8 +14,8 @@ func TestTheSkillStatesRoundTwoOpensWithWhatWasSettled(t *testing.T) {
 	document := skill.Document(skillkit.ClaudeCode)
 
 	for _, said := range []string{
-		"Round two opens with what round one settled, above what is still open",
-		"Nothing carries across a revision, so what was settled is not carried over from the round before it",
+		"From round two on, the page opens with what earlier rounds settled, above what is still open",
+		"Nothing carries across a revision: rebuild the settled list every round",
 	} {
 		if !strings.Contains(document, said) {
 			t.Errorf("the skill does not say %q, so a session has no rule for opening a later round with what is already settled", said)
@@ -43,10 +43,10 @@ func TestTheSkillStatesASettledAnswerGoesInTheSettledListRatherThanAmongTheDecis
 	settled := sectionOf(t, skill.Document(skillkit.ClaudeCode), settledHeading)
 
 	for _, said := range []string{
-		"A settled answer goes in the document's `settled` list rather than among its decisions",
-		"states the question, the labels the person chose and their own words",
-		"An identifier is either settled or still open",
-		"copy each one exactly as it came back rather than restating it",
+		"A settled answer goes in the document's `settled` list, not among its decisions",
+		"with the question, the chosen labels, the person's own words",
+		"An id is settled or open, never both",
+		"Copy each answer verbatim",
 	} {
 		if !strings.Contains(settled, said) {
 			t.Errorf("the settled section does not say %q:\n%s", said, settled)
@@ -70,8 +70,8 @@ func TestTheSkillStatesASettledAnswerIsReopenedThroughTheMessage(t *testing.T) {
 	settled := sectionOf(t, skill.Document(skillkit.ClaudeCode), settledHeading)
 
 	for _, said := range []string{
-		"A settled answer offers no field of its own",
-		"A person reopening one names it in the message the page carries for the whole round",
+		"A settled answer has no field of its own",
+		"a person reopens one by naming it in the round's message",
 		"the next round asks it again as a question",
 	} {
 		if !strings.Contains(settled, said) {
@@ -83,7 +83,7 @@ func TestTheSkillStatesASettledAnswerIsReopenedThroughTheMessage(t *testing.T) {
 func TestTheSkillLeavesWhatWasSettledOutOfThePreamble(t *testing.T) {
 	settled := sectionOf(t, skill.Document(skillkit.ClaudeCode), settledHeading)
 
-	if !strings.Contains(settled, "Never restate what was settled in the preamble") {
+	if !strings.Contains(settled, "Never restate settled answers in the preamble") {
 		t.Errorf("the settled section does not keep what was settled out of the preamble, so the line under the title repeats the block below it:\n%s", settled)
 	}
 	if strings.Contains(settled, "per settled question into the preamble") {
@@ -95,9 +95,9 @@ func TestTheSkillStatesIdentifiersAreStableForTheLifeOfTheDesign(t *testing.T) {
 	settled := sectionOf(t, skill.Document(skillkit.ClaudeCode), settledHeading)
 
 	for _, said := range []string{
-		"Identifiers are stable for the life of the design",
-		"q2 is q2 from the round it is first asked to the round the spec is written",
-		"A person reopening something they settled two rounds ago names it",
+		"Ids are stable for the whole design",
+		"q2 stays q2 from the round it is first asked to the spec",
+		"a person can reopen it by name rounds later",
 	} {
 		if !strings.Contains(settled, said) {
 			t.Errorf("the settled section does not say %q, so a session has no reason to keep an identifier from round to round:\n%s", said, settled)
@@ -108,7 +108,7 @@ func TestTheSkillStatesIdentifiersAreStableForTheLifeOfTheDesign(t *testing.T) {
 func TestTheSkillStatesThePageReadsWhatWasSettledFirstWhereverItIsListed(t *testing.T) {
 	settled := sectionOf(t, skill.Document(skillkit.ClaudeCode), settledHeading)
 
-	if !strings.Contains(settled, "The page reads what was settled ahead of every open question, as a block that offers nothing to answer") {
+	if !strings.Contains(settled, "The page shows settled answers above every open question, with nothing to answer") {
 		t.Errorf("the settled section does not say the page reads what was settled first:\n%s", settled)
 	}
 	if strings.Contains(settled, "the position you list it in is the position it renders in") {

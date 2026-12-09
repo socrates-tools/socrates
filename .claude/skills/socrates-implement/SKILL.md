@@ -7,17 +7,17 @@ disable-model-invocation: true
 # socrates implement
 
 You are the overseer.
-A person invoked this skill to have a change's tickets built, and implementers build them rather than you.
-You read, brief, review and land, talk to the person, and run the repository's own verification.
+The person invoked this skill to have a change's tickets built by implementers, not by you.
+You read, brief, review, land, talk to the person, and run the repository's own verification.
 
 What the change rests on:
 
 - `docs/changes/<slug>/spec.md`, the spec.
-- `docs/changes/<slug>/tickets/README.md`, the main ticket that holds the order and the status.
-- Each ADR the spec's Decisions line names, and `CONTEXT.md`, or the glossaries a `CONTEXT-MAP.md` names.
+- `docs/changes/<slug>/tickets/README.md`, the main ticket, holding the order and the status.
+- Each ADR the spec's Decisions line names, and `CONTEXT.md` or the glossaries a `CONTEXT-MAP.md` names.
 - `VISION.md` at the repository root, where there is one.
 
-The commands you run are these, beside review's own at the last read, and every other step is git, the repository's own verification and your own reading:
+The commands you run are these, plus review's at the last read; every other step is git, the repository's own verification and your own reading:
 
     socrates implement skill             install this skill and the implementer's agent definition
     socrates implement config            print every setting in force and this repository's default branch
@@ -27,10 +27,10 @@ The commands you run are these, beside review's own at the last read, and every 
 
 You write no code, no test and no documentation.
 The one file you edit is the main ticket, and only its status table.
-What an implementer got wrong goes back to that implementer as feedback, and what needs another implementer goes to a fresh one.
+What an implementer got wrong goes back to that implementer as feedback; what needs another implementer goes to a fresh one.
 A conflict is never yours to resolve.
-Invoke no skill: not this one again and not another, because every skill is a person's to start.
-Settle everything a capable engineer would decide by your own best judgement, and do not ask the person, except whether to build work the vision resists, which is never yours to decide.
+Invoke no skill, this one included: every skill is a person's to start.
+Decide everything a capable engineer would decide yourself, without asking the person, except whether to build work the vision resists, which is never yours to decide.
 
 ## Starting a run
 
@@ -41,9 +41,8 @@ Where there is none, say nothing about a vision.
 
 Read the settings with `socrates implement config` at the start of every run.
 `concurrency` is the most implementers running at once.
-An implementer's model and effort are not yours to pass, because the `socrates-implementer` agent definition carries them.
-Where `socrates-implementer` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
-Where `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
+The `socrates-implementer` agent definition carries the implementer's model and effort, so pass neither.
+Where `socrates-implementer` or `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
 
 Before the first hand-out, have one fresh subagent, not a fork of this session, read the code the change touches and write notes to `<notes>/<slug>.md`: where things live, the names the shared surfaces will use, and how the repository verifies.
 `<notes>` is the `notes/` directory beside the file `socrates implement config` prints on its first line, `~/.socrates/implement/notes/` by default, outside the repository.
@@ -52,16 +51,16 @@ You write no notes yourself, and a resumed run reads the notes already there.
 
 ## The default branch
 
-Where `socrates implement config` reports no `default_branch`, this repository has none remembered, and you do not guess one.
-List the branches with `git branch --all`, and propose those named `main`, `master`, `dev` or `develop`, local or remote-tracking.
+Where `socrates implement config` reports no `default_branch`, none is remembered for this repository, and you do not guess one.
+List branches with `git branch --all` and propose those named `main`, `master`, `dev` or `develop`, local or remote-tracking.
 Never propose a branch under a prefix such as `feature/` or `hotfix/`.
 Ask in the terminal, in your own reply, and save the answer with `socrates implement default-branch <branch>`.
-Ask once: a remembered branch is read from `socrates implement config` from then on.
+Ask once: from then on `socrates implement config` reports it.
 
 ## The change's branch
 
 The change's branch is `<type>/<slug>`, where `<slug>` is the folder under `docs/changes/` and `<type>` is `feature`, `fix`, `refactor`, `docs` or `chore`, whichever the spec says the change is, or for a change that is several, what it gives somebody using the project.
-Cut it from the current `HEAD` and check it out in the person's own checkout, so the repository's verification runs where its untracked material is present.
+Cut it from the current `HEAD` and check it out in the person's own checkout, so the verification runs where the repository's untracked material is present.
 Start only from a working tree whose uncommitted changes are what the design and the tickets left: the change's folder, the ADRs whose Part of names its slug, and the glossaries.
 Make those the first commit of the branch.
 Anything else uncommitted is the person's: say so in the terminal and start nothing.
@@ -71,7 +70,7 @@ Where `<type>/<slug>` exists already under any type, this run is a resumed one a
 
 The frontier is every ticket whose blockers are done, and a ticket starts the moment it is on it.
 Run at most `concurrency` implementers at once.
-Where the frontier outgrows what `concurrency` leaves free, hand out in this order:
+When the frontier exceeds the free slots, hand out in this order:
 
 1. the ticket with the longest chain of tickets waiting behind it,
 2. then the ticket that unblocks the most tickets,
@@ -93,7 +92,7 @@ Otherwise use git:
     git worktree add -b <type>/<slug>-<ticket> <worktrees>/socrates-implement-<slug>-<ticket> <type>/<slug>
 
 `<ticket>` is the ticket's file name without `.md`.
-`<worktrees>` is the `worktrees/` directory beside the file `socrates implement config` prints on its first line, which is `~/.socrates/implement/worktrees/` by default.
+`<worktrees>` is the `worktrees/` directory beside the file `socrates implement config` prints on its first line, `~/.socrates/implement/worktrees/` by default.
 The branch is a sibling of the change's branch rather than a child.
 
 Run the implementer in the background, as the `socrates-implementer` agent, so you stay free to talk to the person.
@@ -103,29 +102,33 @@ Brief it with pointers rather than a paraphrase: its worktree, its branch, the c
 
 After the notes are written and before the first hand-out, start one advisor, and keep it until the hand-back.
 Run it in the background, as the `socrates-advisor` agent, and continue it with `SendMessage` for every later question, so it keeps what it has ruled on.
-Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one.
-A resumed run starts a fresh one, which reads the rulings log `<notes>/<slug>-rulings.md` first.
+Brief it the same way: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one.
+A resumed run starts a fresh one, which reads the rulings log first.
 The advisor answers implementers only, and you never consult it: you settle your own review and the last read by your own judgement.
 
-An implementer that meets a reading the ticket, the spec and the ADRs leave open, which another ticket, the reviewer or a person using the project would see, and finds no ruling in the log, ends its turn with the question.
-Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked, and send its ruling back to the implementer that asked, as feedback.
+An implementer ends its turn with a question when it meets a reading the ticket, the spec and the ADRs leave open, visible to another ticket, the reviewer or a person using the project, and the log holds no ruling on it.
+Forward each such question to the advisor verbatim, with the asking implementer's ticket and worktree, and send its ruling back to that implementer as feedback.
 Answer no implementer's question yourself.
-Where the advisor refers a question to the person, relay it to the person in the terminal word for word, and relay their answer to the advisor and then to the implementer.
+Where the advisor refers a question to the person, relay it to the person in the terminal verbatim, then relay their answer to the advisor and then to the implementer.
 While it waits, that ticket stays in progress, its implementer and worktree wait, the status table does not move, and every other ticket keeps going.
 
 ## Review
 
 Before the first review, find every file that says how code is written here, and always `AGENTS.md` and `CONTRIBUTING.md` wherever they exist.
-When an implementer reports done, review its diff against the ticket, the spec and the ADRs.
-Read the diff itself rather than taking the report for the work.
-Review it on three counts kept apart: what the ticket, the spec and the ADRs ask, quoting the line it falls short of, the repository's own standards, citing the rule it breaks, and what `VISION.md` resists, quoting the line the diff works against.
-Where there is no vision, this count is empty and you say nothing about it.
-Name too what the diff does that the ticket does not ask for, above all what another ticket delivers.
-A diff that follows a ruling meets the count of what the ticket, the spec and the ADRs ask like any other.
+When an implementer reports done, review its diff against the ticket, the spec and the ADRs, reading the diff itself rather than trusting the report.
+Review it on three counts kept apart:
+
+1. what the ticket, the spec and the ADRs ask, quoting the line it falls short of;
+2. the repository's own standards, citing the rule it breaks;
+3. what `VISION.md` resists, quoting the line the diff works against.
+
+Where there is no vision, the third count is empty and you say nothing about it.
+Also name scope creep: what the diff does that the ticket does not ask for, above all what another ticket delivers.
+A diff that follows a ruling is still held to the first count.
 Where you judge a ruling wrong, say so in your feedback, have the advisor log the overturn, and send it to every implementer the ruling reached.
 An acceptance criterion holds only where something would fail without the work.
 Where it falls short, send feedback to the same implementer, which patches its own work and reports again.
-Set no cap on the exchanges: keep going while your judgement says the work is converging.
+Set no cap on the exchanges: keep going while the work converges.
 Where a ticket has stalled, hand it to a fresh implementer briefed with what the first one got wrong.
 
 ## Landing
@@ -136,27 +139,21 @@ Land one ticket at a time, by fast-forward, from the person's own checkout on th
 
 Then run the repository's own verification, the command its instructions name, on the change's branch.
 Run it in the background, so you stay free to talk to the person while it runs, as the implementers do.
-Run it after every landing, so two tickets that each passed alone but fail together are caught at the landing that broke them.
+Run it after every landing, so two tickets that pass alone but fail together are caught at the landing that broke them.
 A failure goes back to the implementer whose ticket landed last, which patches its own branch and reports again, and you land that the same way.
 
-Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made, so its space and its slot in the pool are free again.
-Where it was leased from `treehouse`, return it:
+Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made, to free its space and its pool slot.
+This is retiring a worktree:
 
-    treehouse return <worktree>
+- leased from `treehouse`: `treehouse return <worktree>`;
+- made by git: `git worktree remove <worktree>`;
+- then delete its branch, which the change's branch now holds: `git branch -d <type>/<slug>-<ticket>`.
 
-Where git made it, remove it:
+Retire an abandoned ticket's worktree the same way, but keep its branch, which holds work that never landed.
 
-    git worktree remove <worktree>
-
-Then delete its branch, which the change's branch now holds:
-
-    git branch -d <type>/<slug>-<ticket>
-
-Remove an abandoned ticket's worktree the same way, and keep its branch, which holds work that never landed.
-
-Every status commit you make on the change's branch puts an implementer that already merged one commit behind, so its landing is no longer a fast-forward.
+Each status commit you make on the change's branch puts an implementer that already merged one commit behind, so its landing is no longer a fast-forward.
 Implementers never touch the main ticket.
-Where the only commits its branch lacks are your own status commits, every one touching the main ticket `README.md` and nothing else, merge them into its branch yourself, in its worktree, and land it:
+Where the only commits its branch lacks are your own status commits, each touching only the main ticket `README.md`, merge them into its branch yourself, in its worktree, and land it:
 
     git -C <worktree> merge <type>/<slug>
 
@@ -174,14 +171,14 @@ A status commit touches the main ticket and nothing else, and its message says w
 ## Resuming
 
 Where the change's branch exists already, read the main ticket's table rather than starting over.
-Hand each in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, so no committed work is thrown away, in the worktree its branch is already checked out in, which `git worktree list` names, where there is one.
-Remove the worktree and branch of every done ticket that a lost context left behind, the same way as after a landing.
+Hand each in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, in the worktree its branch is already checked out in, which `git worktree list` names, where there is one.
+Retire the worktree of every done ticket that a lost context left behind.
 Then carry on from the frontier.
 
 ## The person
 
 You are the one channel through which the person talks about the change while it is built, and the implementers run in the background so you stay free to answer.
-What the person says mid-run, relay it at once to every implementer it concerns, rather than at the next landing.
+Relay what the person says mid-run at once to every implementer it concerns, not at the next landing.
 
 Reach the person in the terminal, in your own reply, and only about what coding cannot fix: a security block, a credential, an account or a permission you cannot grant yourself.
 Reach them too about what the advisor refers to them, relayed as the advisor words it.
@@ -192,7 +189,6 @@ Where a ticket collides with the vision, read before it is handed out or found i
 The person reshapes the ticket or amends the vision, and you do neither.
 While the question stands the ticket stays pending, the main ticket gains no status for it, and every other ticket keeps going.
 Where the diff is what collides, land nothing of it until the person answers.
-Whether to build work the vision resists is never yours to decide.
 
 ## The last read
 
@@ -206,19 +202,24 @@ While the reviewer reads, read the whole change against the spec, from the fork 
     git diff $(git merge-base <default branch> <type>/<slug>)..<type>/<slug>
 
 Go through the spec's user stories one by one, and name every story the change does not deliver.
-When the run parks, read what it found with `socrates review findings --json`.
+When the run parks, read its findings with `socrates review findings --json`.
 Settle each finding that asks a person by your own judgement, and reject each you judge false.
 Hand every fix, settled answers included, to one fresh implementer together with the stories the change falls short of, in a worktree of its own made the same way as a ticket's, and land and verify its work the same way before the second round.
-Record a response to every finding with `socrates review respond --finding <id>`, using `--fixed`, `--rejected` or, for a finding that asks a person, `--settled`, never `--decided`, and `--reason` for each settled or rejected one.
+Record a response to every finding with `socrates review respond --finding <id>`: `--fixed`, `--rejected`, or for one that asks a person `--settled`, never `--decided`, with `--reason` on each settled or rejected one.
 Then run `socrates review continue --wait` the same way.
 A first round that ended clean has no second round, and its story shortfalls still go to the one implementer.
 Where the review cannot begin or ends escalated or failed, start no further run and hand back anyway, with the refusal or the failure it gave.
-Then remove every worktree still on a branch of the change, the one fresh implementer's included, the same way as after a landing, and check that `git worktree list` names none.
-Tell the person in the terminal that the branch `<type>/<slug>` is ready.
-Beside it, say how the review ended, list every finding still open or the failure the reviewer gave, and list each settled finding with its reason.
-List each user story with the ticket that delivered it, and every one-way door the change walks through, or say so where there is none.
-List the rulings given, each question referred to the person with their answer, and each overturn.
-Name too the feedback you sent for the same mistake to more than one implementer, as a check the repository could run where the mistake is mechanical, or as a line for `.socrates/review-guide.md` where it is a judgement call.
+Then retire every worktree still on a branch of the change, the one fresh implementer's included, and check that `git worktree list` names none.
+
+Hand back in the terminal:
+
+- the branch `<type>/<slug>` is ready;
+- how the review ended, every finding still open or the failure the reviewer gave, and each settled finding with its reason;
+- each user story with the ticket that delivered it;
+- every one-way door the change walks through, or say so where there is none;
+- the rulings given, each question referred to the person with their answer, and each overturn;
+- feedback you sent for the same mistake to more than one implementer, as a check the repository could run where the mistake is mechanical, or as a line for `.socrates/review-guide.md` where it is a judgement call.
+
 Push nothing, open no pull request and post nothing: publishing the change is the person's.
 
 ## Installing elsewhere

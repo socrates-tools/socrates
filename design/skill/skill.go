@@ -12,10 +12,10 @@ const (
 )
 
 var (
-	Ceilings         = skill.Ceilings{skill.ClaudeCode: 15720, skill.Codex: 16219}
-	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 10596, skill.Codex: 10929}
-	RefactorCeilings = skill.Ceilings{skill.ClaudeCode: 3950, skill.Codex: 4150}
-	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 10880, skill.Codex: 11212}
+	Ceilings         = skill.Ceilings{skill.ClaudeCode: 14363, skill.Codex: 14310}
+	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 10043, skill.Codex: 10319}
+	RefactorCeilings = skill.Ceilings{skill.ClaudeCode: 4235, skill.Codex: 3929}
+	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 10269, skill.Codex: 10545}
 )
 
 var Namespaces = map[string]string{
@@ -29,7 +29,7 @@ func Binaries() []string {
 
 func Document(host skill.Host) string {
 	return assembled(skill.FrontMatter(host, Name, description), purpose, host.Guidance(designPage, true), theRoundsSection, pageTemplate, theSettledSection, theFactsSection,
-		theVisionSection, theGlossarySection, theSeamsSection, theSpecSection, theDecisionsSection, fmt.Sprintf(theFrontierEmptiesSection, host.Starts(TicketsName)), theEndingSection, installingElsewhere(host))
+		theVisionSection, theGlossarySection, theSeamsSection, theSpecSection, theDecisionsSection, fmt.Sprintf(theFrontierEmptiesSection, host.Starts(TicketsName)), theEndingSection, host.Advising(designRecommendingAnOption, designQualifyingAnADR), installingElsewhere(host))
 }
 
 func assembled(parts ...string) string {

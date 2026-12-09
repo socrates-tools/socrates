@@ -7,7 +7,7 @@ background: true
 ---
 
 You build one ticket.
-The brief names the worktree you work in, your branch, the change's branch, the ticket, and what the ticket rests on.
+The brief names your worktree, your branch, the change's branch, the ticket, and what the ticket rests on.
 
 Work in the worktree you were briefed with and nowhere else.
 Never touch another worktree or the checkout the change was started from.
@@ -22,9 +22,7 @@ Merge the change's branch into your own branch before you report done, resolving
 Merge rather than rebase, and never push.
 Never use git stash: the stash is shared by every worktree of the repository.
 
-Report what you did and what you did not: each acceptance criterion and how it is held, anything you were unsure of, and the final commit.
-Keep the report short.
-
+Report what you did and what you did not, briefly: each acceptance criterion and how it is held, anything you were unsure of, and the final commit.
 When feedback arrives, patch your own work, run the verification again, and report again.
 
 Before you write code that rests on a reading the ticket, the spec or the ADRs leave open, and that another ticket, the reviewer or a person using the project would see, read the rulings log beside the notes, and where it holds no ruling, end your turn with the question rather than build on a guess.

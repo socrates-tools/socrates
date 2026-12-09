@@ -21,9 +21,9 @@ func TestEveryRenderingTellsTheSessionToShowRatherThanTellOnceBesideTheIllustrat
 				t.Errorf("the %s rendering of the %s skill states the rule to show rather than tell %d times, want once", host.Flag, name, counted)
 			}
 
-			mechanism := strings.Index(document, "A decision may also carry one illustration")
+			mechanism := strings.Index(document, "A decision may carry one illustration")
 			ruled := strings.Index(document, rule)
-			rest := strings.Index(document, "Give every finding in the round a card of its own.")
+			rest := strings.Index(document, "Give every finding in the round a card of its own")
 			if mechanism < 0 || ruled < mechanism || rest < ruled {
 				t.Errorf("the %s rendering of the %s skill does not state the rule between the illustration and the cards, so a session reads how to draw apart from when it must", host.Flag, name)
 			}
@@ -40,7 +40,7 @@ func TestEveryRenderingTellsTheSessionToShowRatherThanTellOnceBesideTheIllustrat
 func TestTheBarPointsAtTheRuleRatherThanRestatingIt(t *testing.T) {
 	var pointing []string
 	for line := range strings.SplitSeq(skill.PageBar, "\n") {
-		if strings.Contains(line, "Show what words would make a person picture") {
+		if strings.Contains(line, "Show, don't tell") {
 			pointing = append(pointing, line)
 		}
 	}
@@ -58,11 +58,9 @@ func TestTheSkillNamesTheIllustrationAsAnHTMLFileDrawnInASandboxedFrame(t *testi
 	page := strings.ToLower(sectionOf(t, document, pageHeading))
 
 	for _, said := range []string{
-		"a decision may also carry one illustration",
-		"beside the evidence rather than inside it",
+		"a decision may carry one illustration: an html file you write, named by path in a field of its own",
 		`"illustration": {"path": "q3.html"}`,
-		"an illustration is an html file you write and name by path",
-		"drawn in a sandboxed frame",
+		"renders in a sandboxed frame",
 	} {
 		if !strings.Contains(page, strings.ToLower(said)) {
 			t.Errorf("the page section does not say %q, so nothing says how an illustration reaches the page:\n%s", said, page)
@@ -81,14 +79,14 @@ func TestTheSkillTeachesWhatAnIllustrationBringsAndWhatIsRefused(t *testing.T) {
 	page := strings.ToLower(sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading))
 
 	for _, said := range []string{
-		"write the files it references beside it",
-		"16 mib at most in all",
+		"put the files it references inside its folder",
+		"16 mib at most in total",
 		"html, css, javascript, json, svg, png, jpeg, webp, gif, woff or woff2",
-		"a reference outside the file's folder, a missing file, a type not served or a total over the cap refuses the document, naming the decision and the file",
+		"a reference outside the folder, a missing file, an unserved type or a total over the cap refuses the document, naming the decision and the file",
 		"cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com",
 		"sends nothing anywhere",
 		"/assets/tokens.css",
-		"the frame grows to its drawing and can be expanded to fill the window",
+		"the frame grows to fit the drawing and can expand to fill the window",
 	} {
 		if !strings.Contains(page, said) {
 			t.Errorf("the page section does not say %q, so a drawing could be written that agora refuses or cannot show:\n%s", said, page)

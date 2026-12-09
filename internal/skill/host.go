@@ -32,6 +32,7 @@ type Host struct {
 	Escalation               string
 	Delegation               string
 	NoSkill                  string
+	ConsultsAnAdvisor        bool
 }
 
 var ClaudeCode = Host{
@@ -42,6 +43,8 @@ var ClaudeCode = Host{
 	AgentsDirectory: filepath.Join(".claude", "agents"),
 	SkillsCLIAgent:  "claude-code",
 	PersonOnlyField: "disable-model-invocation: true",
+
+	ConsultsAnAdvisor: true,
 
 	ConfigurationVariable:    "CLAUDE_CONFIG_DIR",
 	SkillsUnderConfiguration: true,
@@ -90,6 +93,17 @@ func (h Host) Guidance(page string, delegates bool) string {
 		return ""
 	}
 	return strings.Join(append([]string{fmt.Sprintf(guidanceHeading, h.Name), ""}, lines...), "\n")
+}
+
+func (h Host) Advising(moments ...string) string {
+	if !h.ConsultsAnAdvisor {
+		return ""
+	}
+	lines := []string{advisingHeading, "", advisingPreamble, ""}
+	for _, moment := range moments {
+		lines = append(lines, fmt.Sprintf(advisingMoment, moment))
+	}
+	return strings.Join(append(lines, "", advisingWeighed), "\n")
 }
 
 func (h Host) Starts(name string) string {

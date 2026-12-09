@@ -85,9 +85,9 @@ func TestTheVisionSkillMinesGitLogAddsMergedPullRequestsThroughGhAndStopsWithout
 		"`gh pr list --state merged`",
 		"where `gh` can reach the repository",
 		"`git log` alone is enough",
-		"Where no history is readable at all, stop and say so",
+		"If no history is readable at all, stop and say so",
 		"Never invent",
-		"evidence sheet outside the repository",
+		"evidence sheet in the OS temp directory, outside the repository",
 	)
 }
 
@@ -126,10 +126,10 @@ func TestTheVisionSkillServesEveryIndependentHypotheticalInOneRoundWithTheDraftA
 	visionSaysEach(t, pageHeading, "a person could be asked one hypothetical at a time, or never see what their answers changed",
 		"every hypothetical that depends on no other in one round",
 		"waits for a later round",
-		"The last card of every round is the current draft",
+		"The last card of every round is the whole current draft",
 		`"language": "markdown"`,
 		"approve",
-		"Not approved means",
+		"Until the person approves",
 		"serve another round",
 		"Mint the session once",
 		"socrates agora serve --session",
@@ -140,7 +140,7 @@ func TestTheVisionSkillFoldsVerdictsIntoProseAndWritesNoAnswersFileAnywhere(t *t
 	// scenario: The person's reasoning is folded into the vision and no answers file is left behind
 	visionSaysEach(t, foldingHeading, "the vision could become a ledger of questions and answers",
 		"fold the person's reasoning into the prose",
-		"Never copy a hypothetical, its identifier or the person's words into the vision",
+		"Never copy a hypothetical, its id or the person's words into the vision",
 		"Write no answers file anywhere",
 	)
 }
@@ -150,7 +150,7 @@ func TestTheVisionSkillProposesOnlyLineLevelChangesWithEvidenceWhereAVisionIsCom
 	visionSaysEach(t, readingHeading, "a second run could rewrite a vision the person already approved",
 		"`VISION.md` at the repository root, as committed at `HEAD`",
 		"`git show HEAD:VISION.md`",
-		"only line-level additions or edits are proposed",
+		"you propose only line-level additions or edits",
 		"each backed by history newer than the last commit that touched it",
 		"each acceptable on its own",
 		"An uncommitted `VISION.md` is not yet the vision",
@@ -162,7 +162,7 @@ func TestTheVisionSkillStatesARefusalAndWhyAndLeavesAPromisesTestToTheInstructio
 	visionSaysEach(t, readingHeading, "a promise could be written twice and drift",
 		"already hold a promise with a test",
 		"the vision states the refusal and why",
-		"leaves the test to those instructions",
+		"leaves the test to the instructions",
 	)
 }
 
@@ -225,8 +225,8 @@ func TestTheVisionSkillPutsEachSidesCaseInThatOptionsMeaningAndKeepsTheCardsMean
 	// scenario: A hypothetical's picture and its card carry no recommendation and no case for either side
 	visionSaysEach(t, hypotheticalsHead, "a card's words could argue a side the person has not chosen",
 		"The card's own meaning names the principle it tests, quoting the draft, and nothing more",
-		"Each option's meaning carries its side's case, as strongly as that side can be made",
-		"`accept`'s meaning the case for accepting, `resist`'s the case for resisting",
+		"Each option's meaning makes its side's strongest case",
+		"`accept`'s the case for accepting, `resist`'s the case for resisting",
 		"A hypothetical recommends nothing, in its options or in its words",
 	)
 	for _, one := range visionRenderings(t) {
@@ -249,13 +249,13 @@ func TestTheVisionSkillsExampleHypotheticalCarriesEachCaseInItsOptionAndThePrinc
 }
 
 func TestTheVisionSkillTeachesTheIllustrationFieldWrittenOutsideTheRepository(t *testing.T) {
-	// scenario: A hypothetical about a screen names an HTML file drawn in a sandboxed frame
+	// scenario: A hypothetical about a screen names an HTML file renders in a sandboxed frame
 	visionSaysEach(t, pageHeading, "the rule to show asks for illustrations and a session would guess the field",
 		`{"illustration": {"path": "q3.html"}}`,
-		"an HTML file you write and name by path",
-		"drawn in a sandboxed frame",
+		"an HTML file you write, named by path",
+		"renders in a sandboxed frame",
 		"cannot reach the page or write into the answer",
-		"Write each illustration's files outside the repository, in the OS temp directory",
+		"Write each illustration's files in the OS temp directory, outside the repository",
 	)
 }
 
@@ -269,7 +269,7 @@ func TestTheVisionAndTheDesignSkillsTeachTheIllustrationInTheSameWords(t *testin
 				vision = sectionOf(t, one.Rendered(), pageHeading)
 			}
 		}
-		taught := design[strings.Index(design, "A decision may also carry one illustration"):strings.Index(design, "An illustration never draws code")]
+		taught := design[strings.Index(design, "A decision may carry one illustration"):strings.Index(design, "Never draw code as an illustration")]
 		if len(taught) < 200 {
 			t.Fatalf("the design skill's teaching of the illustration was not found:\n%s", design)
 		}
@@ -282,9 +282,9 @@ func TestTheVisionAndTheDesignSkillsTeachTheIllustrationInTheSameWords(t *testin
 func TestAnApprovingRoundThatAlsoCarriesVerdictsFoldsThemInBeforeAnythingIsWritten(t *testing.T) {
 	// scenario: A person answers hypotheticals and approves in the same round
 	visionSaysEach(t, writingItHeading, "a draft could be written that leaves out the verdicts given beside the approval",
-		"Where the round that comes back approved also carries verdicts, fold them in first",
-		"Where that changes the draft, serve the changed draft alone for approval",
-		"Where it changes nothing, the approval stands and the file is written",
-		"Never write a draft that leaves out verdicts the person gave",
+		"If the round that comes back approved also carries verdicts, fold them in first",
+		"If that changes the draft, serve the changed draft alone for approval",
+		"If it changes nothing, the approval stands: write the file",
+		"Never write a draft that leaves out a verdict the person gave",
 	)
 }

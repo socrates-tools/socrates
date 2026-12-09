@@ -63,7 +63,7 @@ func TestTheSpecSectionsAreNamedInTemplateOrder(t *testing.T) {
 func TestTheSpecSectionSaysFurtherNotesCarriesWhatADesignEndedEarlyLeftOpen(t *testing.T) {
 	spec := sectionOf(t, skill.Document(skillkit.ClaudeCode), specHeading)
 
-	if !strings.Contains(spec, "where a design ends early, what it left open") {
+	if !strings.Contains(spec, "what a design that ended early left open") {
 		t.Errorf("the spec section does not connect Further Notes to a design that ended early:\n%s", spec)
 	}
 }

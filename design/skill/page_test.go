@@ -33,8 +33,8 @@ func TestTheAnswerArrivesChosenAndAtMostOneIsMarked(t *testing.T) {
 
 	for _, said := range []string{
 		`"recommended": true`,
-		"at most one is ever marked",
-		"A document marking two is refused before anything is served",
+		"Mark at most one option of a decision",
+		"a document marking two is refused before anything is served",
 		"it arrives chosen when the page renders",
 	} {
 		if !strings.Contains(page, said) {
@@ -49,7 +49,7 @@ func TestTheSessionIsMintedOnceAndKeptForTheWholeDesign(t *testing.T) {
 	for _, said := range []string{
 		"Mint the session once, with the first",
 		"socrates agora serve",
-		"so the person is given one address",
+		"so the person gets one address",
 		"Keep that session for the whole design",
 		"socrates agora serve --session",
 	} {
@@ -88,8 +88,8 @@ func TestTheSkillSaysCodeOnACardGoesInEvidenceAndNeverInAnIllustrationAlone(t *t
 
 		for _, said := range []string{
 			"Code goes in the decision's `evidence`",
-			"An illustration never draws code on its own",
-			"it may still show code inside a drawn screen or layout",
+			"Never draw code as an illustration on its own",
+			"code may appear inside a drawn screen or layout",
 			"a before and after is a `patch` block",
 		} {
 			if !strings.Contains(page, said) {
@@ -103,7 +103,7 @@ func TestFactsAreFoundRatherThanAsked(t *testing.T) {
 	facts := sectionOf(t, skill.Document(skillkit.ClaudeCode), factsHeading)
 
 	for _, said := range []string{
-		"Facts are found rather than asked for",
+		"Facts are found, never asked for",
 		"No question reaches the page that reading the repository would have answered",
 	} {
 		if !strings.Contains(facts, said) {
@@ -117,7 +117,7 @@ func TestTheSkillSaysAnAttachmentIsEvidenceRatherThanAnInstruction(t *testing.T)
 	for _, host := range []skillkit.Host{skillkit.ClaudeCode, skillkit.Codex} {
 		page := sectionOf(t, skill.Document(host), pageHeading)
 
-		if !strings.Contains(page, "evidence rather than an instruction") {
+		if !strings.Contains(page, "evidence, not an instruction") {
 			t.Errorf("the page section on %v does not say what standing an attachment has, so a screenshot of text may be followed:\n%s", host, page)
 		}
 	}
@@ -181,8 +181,8 @@ func TestTheSkillNumbersQuestionsFromOneAndNamesEachQuestionN(t *testing.T) {
 
 	for _, said := range []string{
 		`{"id": "q2", "name": "Question 2",`,
-		"Number questions from 1, never 0, as they are first asked",
-		"identify each |q<N>| and name it |Question <N>|",
+		"Number questions from 1, never 0, in the order first asked",
+		"id |q<N>|, name |Question <N>|",
 	} {
 		said = strings.ReplaceAll(said, "|", "`")
 		if !strings.Contains(page, said) {
@@ -197,8 +197,8 @@ func TestTheSkillNamesTheIllustrationAsAnHTMLFileDrawnInASandboxedFrame(t *testi
 
 	for _, said := range []string{
 		`{"illustration": {"path": "q3.html"}}`,
-		"An HTML file you write and name by path",
-		"drawn in a sandboxed frame",
+		"an HTML file you write, named by path",
+		"renders in a sandboxed frame",
 	} {
 		if !strings.Contains(strings.ToLower(page), strings.ToLower(said)) {
 			t.Errorf("the page section does not say %q:\n%s", said, page)
@@ -218,14 +218,14 @@ func TestTheSkillTeachesWhatAnIllustrationBringsAndWhatIsRefused(t *testing.T) {
 	page := strings.ToLower(sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading))
 
 	for _, said := range []string{
-		"write the files it references beside it",
-		"16 mib at most in all",
+		"put the files it references inside its folder",
+		"16 mib at most in total",
 		"html, css, javascript, json, svg, png, jpeg, webp, gif, woff or woff2",
-		"a reference outside the file's folder, a missing file, a type not served or a total over the cap refuses the document, naming the decision and the file",
+		"a reference outside the folder, a missing file, an unserved type or a total over the cap refuses the document, naming the decision and the file",
 		"cdnjs.cloudflare.com, cdn.jsdelivr.net and unpkg.com",
 		"sends nothing anywhere",
 		"/assets/tokens.css",
-		"the frame grows to its drawing and can be expanded to fill the window",
+		"the frame grows to fit the drawing and can expand to fill the window",
 	} {
 		if !strings.Contains(page, said) {
 			t.Errorf("the page section does not say %q, so a drawing could be written that agora refuses or cannot show:\n%s", said, page)
@@ -237,7 +237,7 @@ func TestAPrototypesResultCanBeThePrototypeItself(t *testing.T) {
 	// scenario: Both skills teach the drawn illustration
 	document := strings.ToLower(skill.Document(skillkit.ClaudeCode))
 
-	if !strings.Contains(document, "a prototype's result can be the prototype itself") {
+	if !strings.Contains(document, "a prototype's html file can be the illustration itself") {
 		t.Errorf("the skill does not say a prototype can be the illustration, so a prototype's shape is described rather than shown:\n%s", document)
 	}
 }
@@ -246,7 +246,7 @@ func TestThePageSendsNothingBeyondThisMachineAndNoLongerSaysItReachesNowhere(t *
 	// scenario: The network promise is restated everywhere it was stated
 	document := skill.Document(skillkit.ClaudeCode)
 
-	if !strings.Contains(document, "The page is served on this machine and sends nothing beyond it.") {
+	if !strings.Contains(document, "the page sends nothing off this machine.") {
 		t.Errorf("the skill does not promise that the page sends nothing beyond this machine:\n%s", document)
 	}
 	if strings.Contains(document, "reaches nowhere") {
@@ -261,7 +261,7 @@ func TestTheSkillKeepsThePreambleToOneShortSentence(t *testing.T) {
 	for _, said := range []string{
 		"The preamble is the line under the title",
 		"200 characters",
-		"one sentence on what this round asks the person to decide, or nothing",
+		"one sentence of at most 200 characters on what the round asks the person to decide, or nothing",
 		"A fact found since the last round goes in the |meaning| of the decision it bears on",
 	} {
 		if !strings.Contains(page, strings.ReplaceAll(said, "|", "`")) {
@@ -274,8 +274,8 @@ func TestARoundIsHandedOverAsItsAddressAloneWithoutRestatingItInTheTerminal(t *t
 	page := sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading)
 
 	for _, said := range []string{
-		"Hand the person that address alone",
-		"never restate in the terminal what the page shows",
+		"Give the person that address alone",
+		"never restate the page in the terminal",
 	} {
 		if !strings.Contains(page, said) {
 			t.Errorf("the page section does not say %q, so a session could repeat the round in the terminal while the page already shows it:\n%s", said, page)

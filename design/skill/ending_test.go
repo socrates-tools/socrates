@@ -29,7 +29,7 @@ func TestEndingEarlyStillWritesFromWhatIsSettled(t *testing.T) {
 	if !strings.Contains(ending, "Write the spec anyway") {
 		t.Errorf("the ending section does not say to write the spec anyway:\n%s", ending)
 	}
-	if !strings.Contains(ending, "Everything settled up to that point becomes its answer in the spec exactly as it would on a normal end") {
+	if !strings.Contains(ending, "Every settled answer goes into it as on a normal end") {
 		t.Errorf("the ending section does not say what was settled still becomes the spec's answer:\n%s", ending)
 	}
 }
@@ -38,7 +38,7 @@ func TestUnsettledQuestionsGoUnderAHeadingSayingTheDesignEndedEarly(t *testing.T
 	ending := sectionOf(t, skill.Document(skillkit.ClaudeCode), endingHeading)
 
 	for _, said := range []string{
-		"is listed under a heading in Further Notes that says the design ended early",
+		"goes under this heading in Further Notes",
 		"### The design ended early",
 	} {
 		if !strings.Contains(ending, said) {

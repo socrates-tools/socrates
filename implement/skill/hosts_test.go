@@ -81,7 +81,7 @@ func TestTheCodexOverseerChecksAtTheStartOfEveryRunThatItCanWriteTheDirectoryBes
 }
 
 func TestTheCodexOverseerTellsThePersonToRunSocratesImplementSkillWhereTheImplementerIsNotARoleItCanSpawn(t *testing.T) {
-	want := "Where `socrates-implementer` is not a role you can spawn, tell the person to run `socrates implement skill` and start nothing."
+	want := "Where `socrates-implementer` or `socrates-advisor` is not a role you can spawn, tell the person to run `socrates implement skill` and start nothing."
 	if rendered := skill.Document(skillkit.Codex); !strings.Contains(rendered, want) {
 		t.Errorf("the Codex overseer does not say %q:\n%s", want, rendered)
 	}

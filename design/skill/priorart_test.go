@@ -23,22 +23,22 @@ func designSaysEach(t *testing.T, heading, why string, said ...string) {
 
 func TestALookupStillRunningHoldsBackOnlyTheQuestionsDownstreamOfIt(t *testing.T) {
 	designSaysEach(t, factsHeading, "a slow lookup could hold back a whole round",
-		"Look facts up in subagents, while the round goes out",
-		"A lookup still running is an unsettled prerequisite",
-		"only the questions downstream of it wait for it",
+		"not forks of this session, while the round is out",
+		"A running lookup is an unsettled prerequisite",
+		"only the questions downstream of it wait",
 	)
 }
 
 func TestALookupStartsAFreshSubagentRatherThanAForkOfTheSession(t *testing.T) {
 	designSaysEach(t, factsHeading, "a lookup could inherit the whole interview and answer from it rather than from the repository",
-		"Start each one fresh rather than as a fork of this session",
+		"Look facts up in fresh subagents, not forks of this session",
 	)
 }
 
 func TestTheGlossaryIsChallengedRatherThanOnlyChecked(t *testing.T) {
 	designSaysEach(t, glossaryHeading, "a fuzzy word or a contradicted claim could reach the spec unchallenged",
-		"Challenge the words rather than only checking them, each on a card of its own",
-		"a fuzzy word, offered as the things it could mean",
+		"Challenge the vocabulary, each on its own card",
+		"an ambiguous word, offered as its candidate meanings",
 		"an invented scenario at the boundary between two terms",
 		"a claim the code contradicts",
 	)
@@ -46,9 +46,9 @@ func TestTheGlossaryIsChallengedRatherThanOnlyChecked(t *testing.T) {
 
 func TestAGlossaryEntrySaysWhatATermIsAndNamesTheSynonymsItGivesUp(t *testing.T) {
 	designSaysEach(t, glossaryHeading, "an entry could drift into implementation detail or leave synonyms in use",
-		"says what a term is rather than what it does",
+		"defines what a term is, not what it does",
 		"holds no implementation detail",
-		"names the synonyms it gives up",
+		"names the synonyms it rejects",
 	)
 }
 
@@ -56,7 +56,7 @@ func TestACardAsksWhereTheChangeIsTestedPreferringTheHighestExistingSeam(t *test
 	designSaysEach(t, seamsHeading, "the spec's testing decisions could be the session's guess",
 		"a card asks where it is tested",
 		"existing seams before new ones",
-		"the highest seam that can see the behaviour, ideally one",
+		"the highest seam that can observe the behaviour, ideally one",
 		"Testing Decisions",
 	)
 }
@@ -76,18 +76,18 @@ func TestAnInterfaceDraftComesFromAFreshSubagentRatherThanAFork(t *testing.T) {
 func TestAnInterfaceQuestionOffersDraftsMadeUnderDifferentConstraints(t *testing.T) {
 	designSaysEach(t, seamsHeading, "a card could offer only the first design the session thought of",
 		"each draft one under a different constraint",
-		"offer the drafts that really differ as the card's options",
+		"offer the materially different drafts as the card's options",
 		"The Rejected section is built from those options",
 	)
 }
 
 func TestAPrototypeAnswersAQuestionWordsCannotSettleOutsideTheRepository(t *testing.T) {
 	designSaysEach(t, seamsHeading, "a prototype could be left in the repository or never built at all",
-		"Where a card cannot settle a question in words",
+		"Where words cannot settle a question",
 		"build a prototype that answers that one question",
-		"Write it outside the repository",
-		"remove it once the question is settled",
-		"marked as coming from the prototype",
+		"in a temporary directory outside the repository",
+		"delete it once the question settles",
+		"marked as from the prototype",
 	)
 }
 
@@ -107,9 +107,9 @@ func TestTheSeamsSectionSitsBetweenTheGlossaryAndTheSpec(t *testing.T) {
 
 func TestTheDecisionsSectionNamesWhereAllThreeOftenHoldWithoutLooseningTheTest(t *testing.T) {
 	designSaysEach(t, decisionsHeading, "a scope decision or a deliberate deviation could go unrecorded",
-		"All three often hold for a scope decision",
-		"a deliberate deviation the next engineer would otherwise fix",
-		"a constraint the code does not show",
-		"Each still has to pass all three",
+		"Scope decisions, deliberate deviations",
+		"deliberate deviations the next engineer would otherwise fix",
+		"constraints the code does not show",
+		"each must still pass all three",
 	)
 }

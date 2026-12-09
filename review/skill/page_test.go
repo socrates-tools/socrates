@@ -51,7 +51,7 @@ func TestTheBarNamesEachWayThePageFailsAPerson(t *testing.T) {
 		{named: "an option said in the words of the thing being built", stated: []string{"what each option gets the person", "words of the thing being built", "without opening the code"}},
 		{named: "saying which option you would take, and marking one and no other", stated: []string{"which option you would take", "marking that option and no other"}},
 		{named: "an example where a finding is purely technical", stated: []string{"purely technical", "example"}},
-		{named: "showing what words would make a person picture", stated: []string{"show what words would make a person picture", "by the rule"}},
+		{named: "showing what words would make a person picture", stated: []string{"show, don't tell", "by the rule"}},
 		{named: "restraint about tokens", stated: []string{"spend tokens"}},
 		{named: "a preamble of one short sentence or none", stated: []string{"preamble", "one sentence", "200 characters", "or nothing"}},
 	} {
@@ -141,7 +141,7 @@ func TestEveryBranchThatHasAResultSaysToServeThePage(t *testing.T) {
 			"delegate",
 			"subagent",
 			"whichever of the two it holds",
-			"read again on every one of those turns",
+			"read again on every turn that follows",
 			"what costs you is the finding prose rather than who answers it",
 			"socrates review findings --json",
 			"the document and a sentence",
@@ -221,8 +221,8 @@ func TestARoundWithNothingToAnswerIsStillARoundInFull(t *testing.T) {
 	page := sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading)
 
 	for _, said := range []string{
-		"every finding is still a card and none of them carries an option",
-		"Nothing on it is theirs to answer, so nobody is waiting on it",
+		"every finding is still a card, none carries an option",
+		"nobody waits on the page",
 		"Such a page states what was found and what was done about it",
 	} {
 		if !strings.Contains(page, said) {
@@ -336,7 +336,7 @@ func TestThePageSaysWhatChoosingAnOptionMeansForTheChange(t *testing.T) {
 	}
 }
 
-const recommendingLine = "Say which option you would take, where you would take one, by marking that option and no other."
+const recommendingLine = "Say which option you would take, if any, by marking that option and no other."
 
 func TestTheSkillNamesTheMarkWhereItNamesTheDocument(t *testing.T) {
 	page := sectionOf(t, skill.Document(skillkit.ClaudeCode), pageHeading)
@@ -394,9 +394,9 @@ func TestEveryFindingInTheRoundIsACard(t *testing.T) {
 
 	for _, said := range []string{
 		"give every finding in the round a card of its own",
-		"shorten no finding, reduce none of them to a list, and omit none",
-		"a person signs off on the round",
-		"signs off on the round rather than on the part of it that survived triage",
+		"shorten none, reduce none to a list, omit none",
+		"the person signs off on the whole round",
+		"signs off on the whole round, not on what survived triage",
 	} {
 		if !strings.Contains(page, said) {
 			t.Errorf("the page section does not say %q, so a finding the person never sees in full is a line somebody else wrote:\n%s", said, page)
@@ -456,7 +456,7 @@ func TestTheReasonForOfferingNoOptionsIsGiven(t *testing.T) {
 	for _, said := range []string{
 		"a control that changes nothing reads as a question the person still has to answer",
 		"something is still expected of them",
-		"states no mode either",
+		"carries no options and states no mode",
 		"still carries the field a person writes in",
 	} {
 		if !strings.Contains(page, said) {
@@ -472,7 +472,7 @@ func TestForegroundingSurvivesWithoutDemotingAnything(t *testing.T) {
 		"the order the cards arrive in and the absence of controls",
 		"most severe first and informational last",
 		"the first card they meet",
-		"shorten no finding, reduce none of them to a list, and omit none",
+		"shorten none, reduce none to a list, omit none",
 	} {
 		if !strings.Contains(page, said) {
 			t.Errorf("the page section does not say %q, so foregrounding is bought by demoting a finding:\n%s", said, page)

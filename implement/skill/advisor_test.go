@@ -96,7 +96,7 @@ func TestTheAdvisorsInstructionsStateWhatItReadsAndWritesAndWhomItAnswers(t *tes
 	for _, promise := range []string{
 		"You advise one change",
 		"you answer implementers, and only implementers, never the overseer",
-		"word for word",
+		"verbatim",
 		"Read the change and the code, and read them only",
 		"the spec, the tickets, the ADRs the spec names, the glossaries",
 		"VISION.md as committed at HEAD where there is one",
@@ -106,7 +106,7 @@ func TestTheAdvisorsInstructionsStateWhatItReadsAndWritesAndWhomItAnswers(t *tes
 		"<notes>/<slug>-rulings.md beside the notes, outside the repository",
 		"names the ticket and the implementer that asked, the question, the ruling, the lines it rests on, a confidence, and whether it is a one-way door",
 		"Where the person answers a question you referred, the overseer relays the answer to you, and you record it in the log as a ruling the person gave",
-		"Where the overseer overturns a ruling, she relays the overturn to you, and you record it in the log beside the ruling it overturns",
+		"Where the overseer overturns a ruling, it relays the overturn to you, and you record it in the log beside the ruling it overturns",
 	} {
 		if !strings.Contains(document, promise) {
 			t.Errorf("the advisor's instructions do not say %q", promise)

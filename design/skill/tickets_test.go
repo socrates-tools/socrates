@@ -63,9 +63,9 @@ func TestTheTicketsSkillSlicesTracerBullets(t *testing.T) {
 
 func TestATicketNamesItsBlockersAndItsWaveIsDerivedFromThem(t *testing.T) {
 	ticketsSaysEach(t, wavesHeading, "a ticket's name and its blockers could disagree",
-		"names the tickets that block it",
-		"one more than the highest wave among its blockers",
-		"1 for a ticket with none",
+		"names its blockers",
+		"one more than the highest wave among them",
+		"1 with none",
 		"N-<task>.md",
 		"N.1-<task>.md",
 		"gates nothing",
@@ -74,7 +74,7 @@ func TestATicketNamesItsBlockersAndItsWaveIsDerivedFromThem(t *testing.T) {
 
 func TestANameIsFixedWhenTheTicketsAreWritten(t *testing.T) {
 	ticketsSaysEach(t, wavesHeading, "abandoning a ticket could rename others and break every link to them",
-		"A name is fixed once the tickets are written",
+		"Names are fixed once written",
 		"renames nothing",
 	)
 }
@@ -105,11 +105,11 @@ func TestTheBreakdownMintsItsOwnSessionAndNamesNoDesignHandingOn(t *testing.T) {
 
 func TestTheTicketsAreWrittenOnceEveryCardIsKeptWithoutAFurtherPage(t *testing.T) {
 	ticketsSaysEach(t, writingThemHeading, "a person would be asked a second time to approve a breakdown they already kept",
-		"Nothing is written before a round comes back with every card kept",
+		"Write nothing until a round comes back with every card kept",
 		"serve no further page",
 		"socrates agora end --session <session>",
 		"docs/changes/<slug>/tickets/",
-		"say in the terminal every path you wrote",
+		"list in the terminal every path you wrote",
 	)
 
 	writing := sectionOf(t, skill.TicketsDocument(skillkit.ClaudeCode), writingThemHeading)
@@ -121,8 +121,8 @@ func TestTheTicketsAreWrittenOnceEveryCardIsKeptWithoutAFurtherPage(t *testing.T
 func TestEachCardCarriesTheWholeTicketItWouldBeWrittenAs(t *testing.T) {
 	ticketsSaysEach(t, breakdownHeading, "a person could approve a summary while the acceptance criteria and blockers were written unseen",
 		`"evidence": [{"language": "markdown", "code":`,
-		"one block of the whole file it would be written as",
-		"acceptance criteria, its stories and its blockers",
+		"one block holding the whole file it would be written as",
+		"acceptance criteria, stories and blockers",
 	)
 	ticketsSaysEach(t, writingThemHeading, "a ticket could be rewritten from memory after the person approved its card",
 		"exactly the evidence its card carried in that round",
@@ -138,14 +138,14 @@ func TestTheMainTicketIsTheReadmeAndPointsAtTheSpecRatherThanRepeatingIt(t *test
 	ticketsSaysEach(t, mainTicketHeading, "an implementer could be handed a second copy of the design",
 		"README.md",
 		"outside the numbering",
-		"points at the spec and each ADR it names",
-		"repeats no decision and argues for none",
+		"links the spec and each ADR the spec names",
+		"repeats and argues no decision",
 	)
 }
 
 func TestStatusLivesOnlyInTheMainTicketInFourStates(t *testing.T) {
 	ticketsSaysEach(t, mainTicketHeading, "an implementing session could lose track of what it handed out",
-		"the one place a ticket's status is kept",
+		"the only place a ticket's status is kept",
 		"pending",
 		"in progress",
 		"done",
@@ -170,7 +170,7 @@ func TestTheMainTicketSaysToCommitBeforeAnythingIsHandedOut(t *testing.T) {
 		"Commit this folder before handing out any ticket",
 	)
 	ticketsSaysEach(t, committingHeading, "the skill could commit without being asked",
-		"Ask the person in your own reply whether to commit and push the change's branch now",
+		"Ask the person in your reply whether to commit and push the change's branch now",
 		"commit nothing until they say yes",
 	)
 }
@@ -224,8 +224,8 @@ func TestTheTicketsSkillStatesItsSectionsInTheOrderTheWorkHappens(t *testing.T) 
 
 func TestAChangeThatFitsOneFreshContextIsOneTicket(t *testing.T) {
 	ticketsSaysEach(t, slicingHeading, "a small change could be cut into a dozen tickets",
-		"A change that fits one fresh context whole is one ticket",
-		"one ticket is a breakdown",
+		"A change that fits one fresh context is one ticket",
+		"one ticket is a valid breakdown",
 	)
 }
 
@@ -237,9 +237,9 @@ func TestABlockerIsNamedOnlyWhereTheTicketCannotStartWithoutIt(t *testing.T) {
 
 func TestTheBreakdownAsksAboutGranularityAndBlockersAndLeavesNoStoryUndeliveredBeforeServing(t *testing.T) {
 	ticketsSaysEach(t, breakdownHeading, "a cut could be too fine, gated by blockers that do not gate, or leave a story out",
-		"whether it is cut too coarse or too fine",
+		"whether the cut is too coarse or too fine",
 		"whether every blocker gates the ticket it blocks",
-		"the person reads its acceptance criteria, its stories and its blockers",
+		"the person reads its acceptance criteria, stories and blockers",
 		"Before serving, cut a ticket for any user story in the spec that no ticket delivers",
 	)
 }
@@ -249,7 +249,7 @@ func TestATicketNamesItsUserStoriesAndWhatItNeedsAPersonFor(t *testing.T) {
 		"## User stories",
 		"## Needs a person",
 		"a credential, an account, a permission or a manual step",
-		"leaves out Needs a person",
+		"Omit Needs a person",
 	)
 }
 
@@ -259,7 +259,7 @@ func TestEveryAcceptanceCriterionIsFalseWhereTheTicketStarts(t *testing.T) {
 		"is false at the commit the ticket starts from",
 		"already true there",
 		"only another ticket's work can meet",
-		"restates the title",
+		"restating the title",
 	)
 }
 
@@ -267,13 +267,13 @@ func TestATicketNamesWhatItLeavesToTheTicketsBesideIt(t *testing.T) {
 	ticketsSaysEach(t, aTicketHeading, "an implementer could build ahead into a neighbouring ticket under way in another worktree",
 		"## Left to other tickets",
 		"- 2.2-<task>.md: <what that ticket delivers that this one does not>",
-		"A ticket no other ticket could be mistaken for leaves out Left to other tickets",
+		"omit it where there is none",
 	)
 }
 
 func TestTheBreakdownIsHandedOverAsItsAddressAloneWithoutRestatingItInTheTerminal(t *testing.T) {
 	ticketsSaysEach(t, breakdownHeading, "a session could repeat every card in the terminal while the page already shows them",
-		"Hand the person that address alone",
-		"never restate in the terminal what the page shows",
+		"Give the person that address alone",
+		"never restate the page in the terminal",
 	)
 }

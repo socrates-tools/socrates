@@ -96,7 +96,7 @@ func TestTheRefactorSkillReadsTheVisionAsCommittedAtHeadBeforeTheReport(t *testi
 		document := one.Rendered()
 		section := sectionOf(t, document, weighingTheVisionHeading)
 		for _, said := range []string{
-			"Before the report is written, read `VISION.md` at the repository root, as committed at `HEAD`",
+			"Before writing the report, read `VISION.md` at the repository root, as committed at `HEAD`",
 			"An uncommitted `VISION.md` is not yet the vision.",
 		} {
 			if !strings.Contains(section, said) {
@@ -113,7 +113,7 @@ func TestEachRefactorCandidateCardNamesThePrincipleItServesOrStrainsAndThePerson
 	for _, one := range refactorRenderings(t) {
 		section := sectionOf(t, one.Rendered(), weighingTheVisionHeading)
 		for _, said := range []string{
-			"Each candidate card names the principle of the vision it serves or strains, quoting its line.",
+			"Each candidate card names the vision principle it serves or strains, quoting its line.",
 			"The vision ranks nothing: the person still picks on the page, and a candidate that strains a principle stays on it.",
 			"Never write `VISION.md`.",
 		} {

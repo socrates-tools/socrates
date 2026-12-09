@@ -343,7 +343,7 @@ func TestTheCommandsTheOverseerRunsAreNotCountedAsAllThatTheNamespaceHolds(t *te
 
 func TestWhereOnlyTheOverseersOwnStatusCommitsAreMissingSheMergesThemHerself(t *testing.T) {
 	saysEach(t, landingHeading, "every status commit would send a merged implementer back for a merge that cannot conflict",
-		"Every status commit you make on the change's branch puts an implementer that already merged one commit behind",
+		"Each status commit you make on the change's branch puts an implementer that already merged one commit behind",
 		"Implementers never touch the main ticket",
 		"the only commits its branch lacks are your own status commits",
 		"git -C <worktree> merge <type>/<slug>",
@@ -362,7 +362,7 @@ func TestALandedTicketsWorktreeAndBranchAreRemovedWhicheverWayTheWorktreeWasMade
 
 func TestAnAbandonedTicketsWorktreeIsRemovedAndItsBranchKept(t *testing.T) {
 	saysEach(t, landingHeading, "an abandoned ticket could keep its worktree forever, or lose work nobody landed",
-		"Remove an abandoned ticket's worktree the same way, and keep its branch",
+		"Retire an abandoned ticket's worktree the same way, but keep its branch",
 	)
 }
 
@@ -391,7 +391,7 @@ func TestAResumedOverseerContinuesEachInProgressTicketFromItsOwnBranchWithAFresh
 func TestAResumedOverseerReusesTheWorktreeALostContextLeftAndRemovesEveryDoneTicketsWorktree(t *testing.T) {
 	saysEach(t, resumingHeading, "a lost context could leave worktrees behind that no later step removes",
 		"in the worktree its branch is already checked out in, which `git worktree list` names, where there is one",
-		"Remove the worktree and branch of every done ticket that a lost context left behind, the same way as after a landing",
+		"Retire the worktree of every done ticket that a lost context left behind",
 	)
 }
 
@@ -420,7 +420,7 @@ func TestWhetherToBuildWorkTheVisionResistsIsNeverTheOverseersToDecide(t *testin
 		"except whether to build work the vision resists, which is never yours to decide",
 	)
 	saysEach(t, personHeading, "the person could be left unsure the overseer will not decide it",
-		"Whether to build work the vision resists is never yours to decide",
+		"The person reshapes the ticket or amends the vision, and you do neither",
 	)
 }
 
@@ -434,7 +434,7 @@ func TestTheOverseerSkillNamesNoSkillForTheVisionToBeAmended(t *testing.T) {
 
 func TestWhatThePersonSaysMidRunIsRelayedAtOnceToEveryImplementerItConcerns(t *testing.T) {
 	saysEach(t, personHeading, "an implementer could keep building to a brief the person has since corrected",
-		"relay it at once to every implementer it concerns",
+		"Relay what the person says mid-run at once to every implementer it concerns",
 		"the one channel through which the person talks about the change",
 	)
 }
@@ -444,7 +444,7 @@ func TestTheWholeChangeIsReadAgainstTheSpecFromTheDefaultBranchsForkPointAndNoth
 		"read the whole change against the spec",
 		"git merge-base <default branch> <type>/<slug>",
 		"to one fresh implementer",
-		"remove every worktree still on a branch of the change, the one fresh implementer's included, the same way as after a landing",
+		"retire every worktree still on a branch of the change, the one fresh implementer's included",
 		"check that `git worktree list` names none",
 		"the branch `<type>/<slug>` is ready",
 		"Push nothing",
@@ -546,7 +546,7 @@ func TestTheOverseerReviewsOnThreeCountsQuotingTheLineOrRuleMissed(t *testing.T)
 func TestTheThirdCountIsWhatTheVisionResistsQuotingTheLineTheDiffWorksAgainst(t *testing.T) {
 	saysEach(t, reviewHeading, "a vision problem could be mistaken for a convention problem, or reported without the line it works against",
 		"what `VISION.md` resists, quoting the line the diff works against",
-		"Where there is no vision, this count is empty and you say nothing about it",
+		"Where there is no vision, the third count is empty and you say nothing about it",
 	)
 }
 
@@ -565,7 +565,7 @@ func TestTheLastReadGoesThroughTheSpecsUserStoriesOneByOne(t *testing.T) {
 
 func TestTheOverseerNamesBehaviourTheTicketDidNotAskForAboveAllASiblingTicketsWork(t *testing.T) {
 	saysEach(t, reviewHeading, "an implementer could build ahead into a sibling ticket under way in another worktree",
-		"Name too what the diff does that the ticket does not ask for",
+		"name scope creep: what the diff does that the ticket does not ask for",
 		"above all what another ticket delivers",
 	)
 }
@@ -652,7 +652,7 @@ func TestAReviewThatCannotBeginOrEndsEscalatedOrFailedStartsNoFurtherRunAndIsHan
 
 func TestTheHandBackSaysHowTheReviewEndedWhatIsStillOpenAndEachSettledFindingWithItsReason(t *testing.T) {
 	saysEach(t, lastReadHeading, "the person could publish a change without knowing what the review left open or what the overseer decided for them",
-		"say how the review ended",
+		"how the review ended",
 		"every finding still open or the failure the reviewer gave",
 		"each settled finding with its reason",
 	)
@@ -662,7 +662,7 @@ func TestTheOverseerStartsOneAdvisorAfterTheNotesAndBeforeTheFirstHandOutAndKeep
 	saysEach(t, advisorHeading, "the advisor could be missing when the first implementer asks, or be started anew for each question",
 		"After the notes are written and before the first hand-out, start one advisor",
 		"keep it until the hand-back",
-		"A resumed run starts a fresh one, which reads the rulings log `<notes>/<slug>-rulings.md` first",
+		"A resumed run starts a fresh one, which reads the rulings log first",
 	)
 }
 
@@ -684,17 +684,17 @@ func TestTheCodexOverseerSpawnsTheAdvisorSendsToItCollectsFromItAndClosesItAtThe
 
 func TestAnAdvisorThatIsNotAnAgentOrRoleTheOverseerCanStartSendsThePersonToInstallItAndStartsNothing(t *testing.T) {
 	saysEachOn(t, skillkit.ClaudeCode, startingHeading, "a run could go on with no advisor to ask",
-		"Where `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.",
+		"Where `socrates-implementer` or `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.",
 	)
 	saysEachOn(t, skillkit.Codex, startingHeading, "a run could go on with no advisor to ask",
-		"Where `socrates-advisor` is not a role you can spawn, tell the person to run `socrates implement skill` and start nothing.",
+		"Where `socrates-implementer` or `socrates-advisor` is not a role you can spawn, tell the person to run `socrates implement skill` and start nothing.",
 	)
 }
 
 func TestAQuestionIsForwardedWordForWordAndTheRulingIsSentBackWhileTheOverseerAnswersNothingAndConsultsNoAdvisor(t *testing.T) {
 	saysEach(t, advisorHeading, "the overseer could rewrite a question, answer one herself or ask the advisor for her own review",
-		"Forward each such question to the advisor word for word",
-		"send its ruling back to the implementer that asked",
+		"Forward each such question to the advisor verbatim",
+		"send its ruling back to that implementer as feedback",
 		"Answer no implementer's question yourself",
 		"you never consult it",
 		"you settle your own review and the last read by your own judgement",
@@ -703,7 +703,7 @@ func TestAQuestionIsForwardedWordForWordAndTheRulingIsSentBackWhileTheOverseerAn
 
 func TestAReferredQuestionIsRelayedToThePersonWordForWordWhileThatTicketWaitsAndEveryOtherTicketKeepsGoing(t *testing.T) {
 	saysEach(t, advisorHeading, "a referred question could be answered by the overseer, or stop every ticket",
-		"relay it to the person in the terminal word for word",
+		"relay it to the person in the terminal verbatim",
 		"relay their answer to the advisor and then to the implementer",
 		"that ticket stays in progress",
 		"its implementer and worktree wait",
@@ -717,7 +717,7 @@ func TestAReferredQuestionIsRelayedToThePersonWordForWordWhileThatTicketWaitsAnd
 
 func TestADiffThatFollowsARulingMeetsTheCountOfWhatTheTicketTheSpecAndTheADRsAskAndAWrongRulingIsOverturnedAndSentToEveryImplementerItReached(t *testing.T) {
 	saysEach(t, reviewHeading, "a ruling could shield a diff from the count, or a wrong one could stand",
-		"A diff that follows a ruling meets the count of what the ticket, the spec and the ADRs ask",
+		"A diff that follows a ruling is still held to the first count",
 		"say so in your feedback",
 		"have the advisor log the overturn",
 		"send it to every implementer the ruling reached",
@@ -726,13 +726,13 @@ func TestADiffThatFollowsARulingMeetsTheCountOfWhatTheTicketTheSpecAndTheADRsAsk
 
 func TestTheHandBackListsTheRulingsGivenEachReferredQuestionWithTheAnswerAndEachOverturn(t *testing.T) {
 	saysEach(t, lastReadHeading, "the person could not see what was ruled on their behalf",
-		"List the rulings given, each question referred to the person with their answer, and each overturn",
+		"the rulings given, each question referred to the person with their answer, and each overturn",
 	)
 }
 
 func TestTheAdvisorIsBriefedWithPointersToWhatItReadsAndEachQuestionCarriesTheTicketAndWorktreeOfTheImplementerThatAsked(t *testing.T) {
 	saysEach(t, advisorHeading, "the advisor could be left with no pointers, and no worktree to read the asking implementer's code in",
-		"Brief the advisor with pointers rather than a paraphrase: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one",
-		"Forward each such question to the advisor word for word, together with the ticket and the worktree of the implementer that asked",
+		"Brief it the same way: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one",
+		"Forward each such question to the advisor verbatim, with the asking implementer's ticket and worktree",
 	)
 }

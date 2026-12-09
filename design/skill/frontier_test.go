@@ -16,9 +16,9 @@ func TestAnEmptyFrontierWritesTheSpecWithoutAFurtherPage(t *testing.T) {
 	for _, said := range []string{
 		"there is nothing left to ask, so serve no further page",
 		"socrates agora end --session <session>",
-		"write the spec and its decisions straight away",
+		"write the spec and its decisions immediately",
 		"docs/changes/<slug>/spec.md",
-		"say in the terminal every path you wrote",
+		"list in the terminal every path you wrote",
 	} {
 		if !strings.Contains(frontier, said) {
 			t.Errorf("the frontier section does not say %q, so a person could be asked to approve a spec nothing is left to decide about:\n%s", said, frontier)
@@ -47,7 +47,7 @@ func TestADesignHasNoRoundCap(t *testing.T) {
 
 	for _, said := range []string{
 		"There is no round cap",
-		"The frontier decides when a design stops, and it stops once the frontier is empty",
+		"the design stops once the frontier is empty",
 	} {
 		if !strings.Contains(frontier, said) {
 			t.Errorf("the frontier section does not say %q:\n%s", said, frontier)
