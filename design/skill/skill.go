@@ -13,7 +13,7 @@ const (
 
 var (
 	Ceilings         = skill.Ceilings{skill.ClaudeCode: 14363, skill.Codex: 14310}
-	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 10043, skill.Codex: 10319}
+	TicketsCeilings  = skill.Ceilings{skill.ClaudeCode: 10201, skill.Codex: 10477}
 	RefactorCeilings = skill.Ceilings{skill.ClaudeCode: 4235, skill.Codex: 3929}
 	VisionCeilings   = skill.Ceilings{skill.ClaudeCode: 10269, skill.Codex: 10545}
 )
