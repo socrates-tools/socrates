@@ -59,12 +59,14 @@ Ask once: from then on `socrates implement config` reports it.
 
 ## The change's branch
 
+The person names the change's folder, which may lie in another repository than the one you started in: run every command in the one holding it.
 The change's branch is `<type>/<slug>`, where `<slug>` is the folder under `docs/changes/` and `<type>` is `feature`, `fix`, `refactor`, `docs` or `chore`, whichever the spec says the change is, or for a change that is several, what it gives somebody using the project.
 Cut it from the current `HEAD` and check it out in the person's own checkout, so the verification runs where the repository's untracked material is present.
 Start only from a working tree whose uncommitted changes are what the design and the tickets left: the change's folder, the ADRs whose Part of names its slug, and the glossaries.
 Make those the first commit of the branch.
 Anything else uncommitted is the person's: say so in the terminal and start nothing.
-Where `<type>/<slug>` exists already under any type, this run is a resumed one and keeps that branch.
+Where `<type>/<slug>` exists already under any type, local or on `origin` after `git fetch origin`, this run is a resumed one: check that branch out and keep it.
+Where neither it nor the working tree holds the folder, say so and start nothing.
 
 ## The frontier
 

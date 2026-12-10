@@ -230,7 +230,17 @@ func TestTheChangesBranchIsNamedForTheKindOfChangeTheSpecAsksFor(t *testing.T) {
 
 func TestAResumedOverseerKeepsTheTypeTheChangesBranchAlreadyHas(t *testing.T) {
 	saysEach(t, branchHeading, "a resumed run could judge the type afresh and start a second branch beside the first",
-		"Where `<type>/<slug>` exists already under any type, this run is a resumed one and keeps that branch",
+		"Where `<type>/<slug>` exists already under any type",
+		"this run is a resumed one",
+	)
+}
+
+func TestAnOverseerStartedOutsideTheChangesRepositoryOrBranchWorksWhereTheChangeIs(t *testing.T) {
+	saysEach(t, branchHeading, "a session started in another directory or on another branch could not find the change it was asked to build",
+		"may lie in another repository than the one you started in: run every command in the one holding it",
+		"local or on `origin` after `git fetch origin`",
+		"check that branch out and keep it",
+		"Where neither it nor the working tree holds the folder, say so and start nothing",
 	)
 }
 

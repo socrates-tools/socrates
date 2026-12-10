@@ -435,7 +435,9 @@ Leave anything else uncommitted, and say so.
 
 Then give the person this line in a fenced code block, and tell them to compact this conversation and type it here, or start a clean session and paste it there:
 
-    %s docs/changes/<slug>
+    %s <repository top level>/docs/changes/<slug> on branch <type>/<slug>
+
+|<repository top level>| is |git rev-parse --show-toplevel| in the person's own checkout, never a worktree's.
 
 Start no other skill: the person types it themselves.`
 

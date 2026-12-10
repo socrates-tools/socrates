@@ -186,10 +186,18 @@ func TestTheCommitGoesOnTheChangesFeatureBranchNotADocsBranch(t *testing.T) {
 
 func TestTheTicketsSkillGivesAPromptForAFreshSessionToRunImplement(t *testing.T) {
 	ticketsSaysEach(t, committingHeading, "a person could not start the implementation with the spec and tickets in hand",
-		"/socrates-implement docs/changes/<slug>",
+		"/socrates-implement <repository top level>/docs/changes/<slug> on branch <type>/<slug>",
 		"compact this conversation",
 		"fenced code block",
 		"the person types it themselves",
+	)
+}
+
+func TestTheHandOffLineNamesTheRepositoryAndTheBranchSoASessionStartedElsewhereFindsTheChange(t *testing.T) {
+	ticketsSaysEach(t, committingHeading, "a session started in another directory or on another branch could not find the change's folder",
+		"<repository top level>/docs/changes/<slug>",
+		"on branch <type>/<slug>",
+		"`git rev-parse --show-toplevel` in the person's own checkout, never a worktree's",
 	)
 }
 
