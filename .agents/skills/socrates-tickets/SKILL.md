@@ -25,7 +25,7 @@ The breakdown is put to the person on a page, like a design round, not as a list
 
 ## On Codex
 
-Run `socrates agora serve`, `socrates agora poll` and `socrates agora end` outside the sandbox, which blocks the page's loopback port: set `sandbox_permissions` to `require_escalated` with a one-line `justification` naming the ticket breakdown page, so Codex asks the person first.
+For `socrates agora serve`, `socrates agora poll` and `socrates agora end`, set `sandbox_permissions` to `require_escalated` with a `justification` naming the ticket breakdown page.
 Invoke no skill: every socrates skill is a person's to start.
 
 ## The spec it starts from

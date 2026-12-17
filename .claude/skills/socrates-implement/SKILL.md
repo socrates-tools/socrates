@@ -7,7 +7,7 @@ disable-model-invocation: true
 # socrates implement
 
 You are the overseer.
-The person invoked this skill to have a change's tickets built by implementers, not by you.
+Implementers build the change's tickets.
 You read, brief, review, land, talk to the person, and run the repository's own verification.
 
 What the change rests on:
@@ -17,7 +17,7 @@ What the change rests on:
 - Each ADR the spec's Decisions line names, and `CONTEXT.md` or the glossaries a `CONTEXT-MAP.md` names.
 - `VISION.md` at the repository root, where there is one.
 
-The commands you run are these, plus review's at the last read; every other step is git, the repository's own verification and your own reading:
+The commands you run are these, plus git, verification and the final review:
 
     socrates implement skill             install this skill and the implementer's agent definition
     socrates implement config            print every setting in force and this repository's default branch

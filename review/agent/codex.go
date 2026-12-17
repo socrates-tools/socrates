@@ -23,6 +23,7 @@ const (
 	codexReadOnly        = "read-only"
 	codexSchemaFile      = "--output-schema"
 	codexNoUserConfig    = "--ignore-user-config"
+	codexSkipRepoCheck   = "--skip-git-repo-check"
 	codexOverride        = "-c"
 	codexNoProjectDoc    = "project_doc_max_bytes=0"
 	codexModel           = "-m"
@@ -177,6 +178,7 @@ func (a *codexAgent) arguments(routing Routing, request Request) ([]string, stri
 		codexEventStream,
 		codexSandbox, codexReadOnly,
 		codexNoUserConfig,
+		codexSkipRepoCheck,
 		codexOverride, codexNoProjectDoc,
 	}
 
@@ -284,7 +286,7 @@ func parseCodexStream(input io.Reader) (codexStreamed, error) {
 			read.threadID = event.ThreadID
 		case codexItemCompleted:
 			if event.Item != nil && event.Item.Type == codexAgentMessage {
-				read.text += event.Item.Text
+				read.text = event.Item.Text
 			}
 		case codexErrorEvent:
 			read.account = AccountOf(read.account, Bounded(event.Message))

@@ -29,7 +29,15 @@ func Binaries() []string {
 }
 
 func Document(host skill.Host) string {
-	return assembled(skill.FrontMatter(host, Name, description), purpose, host.Guidance(reviewPage, true), rules(), thePage(theAnswerAPageCarries, passingTheAttachments), fmt.Sprintf(theLoop, host.Flag), host.Advising(reviewRejectingAFinding, reviewJudgingAFix), prohibitions)
+	return assembled(skill.FrontMatter(host, Name, description), purpose, hostGuidance(host, reviewPage), rules(), thePage(theAnswerAPageCarries, passingTheAttachments), fmt.Sprintf(theLoop, host.Flag), host.Advising(reviewRejectingAFinding, reviewJudgingAFix), prohibitions)
+}
+
+func hostGuidance(host skill.Host, page string) string {
+	guidance := host.Guidance(page, true)
+	if host == skill.Codex {
+		guidance += "\n" + skill.CodexReviewerLaunch + "\n" + codexResponsePermissions
+	}
+	return guidance
 }
 
 func thePage(answer, attachments string) string {

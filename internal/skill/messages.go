@@ -31,12 +31,14 @@ const (
 const (
 	guidanceHeading = "## On %s"
 
-	escalatesThePage = `Run |socrates agora serve|, |socrates agora poll| and |socrates agora end| outside the sandbox, which blocks the page's loopback port: set |sandbox_permissions| to |require_escalated| with a one-line |justification| naming %s, so Codex asks the person first.`
+	escalatesThePage = `For |socrates agora serve|, |socrates agora poll| and |socrates agora end|, set |sandbox_permissions| to |require_escalated| with a |justification| naming %s.`
 
-	spawnsAndWaitsForAgents = `Start each subagent with |spawn_agent| and collect it with |wait_agent|, keeping each wait short enough to answer the person between waits.`
+	spawnsAndWaitsForAgents = `Use |spawn_agent| and short |wait_agent| or |wait| calls so you can answer the person between waits.`
 
 	invokesNoSkill = `Invoke no skill: every socrates skill is a person's to start.`
 )
+
+const CodexReviewerLaunch = `Run |socrates review begin| and |socrates review continue| outside the sandbox with |require_escalated| and a |justification|.`
 
 const (
 	advisingHeading = "## Consulting the advisor"

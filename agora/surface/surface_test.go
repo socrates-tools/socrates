@@ -694,6 +694,15 @@ func TestAHeldAddressIsRefusedNamingTheWaysToMoveTheSurface(t *testing.T) {
 	}
 }
 
+func TestAnInvalidPortReportsTheBindError(t *testing.T) {
+	const address = "127.0.0.1:65536"
+	err := surface.CheckFree(address, "/home/someone/.socrates/agora/config.yaml")
+	var cause *net.AddrError
+	if !errors.As(err, &cause) || !strings.Contains(err.Error(), address) {
+		t.Fatalf("checking %s returned %v, want the address and the bind error", address, err)
+	}
+}
+
 func TestTheAddressBoundWhereNothingStatesOneIsOneLoopbackPort(t *testing.T) {
 	if surface.DefaultAddress() != "127.0.0.1:24672" {
 		t.Errorf("the address bound where nothing states one is %q", surface.DefaultAddress())

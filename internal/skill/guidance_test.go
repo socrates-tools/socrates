@@ -52,3 +52,9 @@ func TestCodexIsToldToWaitBrieflyEnoughToAnswerThePerson(t *testing.T) {
 		t.Errorf("Codex's guidance does not keep its waits short enough to answer the person:\n%s", got)
 	}
 }
+
+func TestCodexDelegationNamesTheWaitToolInTheCLI(t *testing.T) {
+	if got := skill.Codex.Guidance(aPage, true); !strings.Contains(got, "|wait|") {
+		t.Errorf("Codex's guidance does not name the CLI's wait tool:\n%s", got)
+	}
+}

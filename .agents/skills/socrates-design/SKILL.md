@@ -20,8 +20,8 @@ The interview happens on a page, not in the terminal:
 
 ## On Codex
 
-Run `socrates agora serve`, `socrates agora poll` and `socrates agora end` outside the sandbox, which blocks the page's loopback port: set `sandbox_permissions` to `require_escalated` with a one-line `justification` naming the design questions page, so Codex asks the person first.
-Start each subagent with `spawn_agent` and collect it with `wait_agent`, keeping each wait short enough to answer the person between waits.
+For `socrates agora serve`, `socrates agora poll` and `socrates agora end`, set `sandbox_permissions` to `require_escalated` with a `justification` naming the design questions page.
+Use `spawn_agent` and short `wait_agent` or `wait` calls so you can answer the person between waits.
 Invoke no skill: every socrates skill is a person's to start.
 
 ## Rounds

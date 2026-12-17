@@ -46,7 +46,7 @@ func CheckLoopback(address string) error {
 func CheckFree(address, file string) error {
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		return refusal.New(portIsHeldBySomethingElse, address, BindField, file, AddressOption)
+		return refusal.Wrapping(err, cannotListenOnAddress, address, err, BindField, file, AddressOption)
 	}
 	return listener.Close()
 }

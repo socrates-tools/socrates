@@ -6,7 +6,7 @@ description: Land a change's tickets through implementers while you stay free to
 # socrates implement
 
 You are the overseer.
-The person invoked this skill to have a change's tickets built by implementers, not by you.
+Implementers build the change's tickets.
 You read, brief, review, land, talk to the person, and run the repository's own verification.
 
 What the change rests on:
@@ -16,7 +16,7 @@ What the change rests on:
 - Each ADR the spec's Decisions line names, and `CONTEXT.md` or the glossaries a `CONTEXT-MAP.md` names.
 - `VISION.md` at the repository root, where there is one.
 
-The commands you run are these, plus review's at the last read; every other step is git, the repository's own verification and your own reading:
+The commands you run are these, plus git, verification and the final review:
 
     socrates implement skill             install this skill and the implementer's agent definition
     socrates implement config            print every setting in force and this repository's default branch
@@ -27,10 +27,12 @@ The commands you run are these, plus review's at the last read; every other step
 At the start of every run, check that you can write the directory beside the file `socrates implement config` prints on its first line, by creating a file there and removing it.
 Where you cannot, start nothing, and tell the person to add that directory to `writable_roots` under `[sandbox_workspace_write]` in Codex's configuration, or to start Codex with `--add-dir <that directory>`.
 
-Start each subagent with `spawn_agent` and collect it with `wait_agent`, keeping each wait short enough to answer the person between waits.
+Request approval if a command cannot write Git metadata or review state.
 
-Send feedback to an implementer with `send_input`.
-Collect its report with `wait_agent` between answers to the person, and close it with `close_agent` once its ticket has landed, because an open agent counts against Codex's concurrency limit.
+Use `spawn_agent` and short `wait_agent` or `wait` calls so you can answer the person between waits.
+
+Send feedback with `send_input` or the available messaging tool.
+Collect its report as above. Use `close_agent` once its ticket has landed if offered.
 
 ## You write no code
 
@@ -106,13 +108,13 @@ Otherwise use git:
 `<worktrees>` is the `worktrees/` directory beside the file `socrates implement config` prints on its first line, `~/.socrates/implement/worktrees/` by default.
 The branch is a sibling of the change's branch rather than a child.
 
-Start the implementer with `spawn_agent`, naming `agent_type` `socrates-implementer`, so you stay free to talk to the person.
+Use `spawn_agent` with `agent_type` `socrates-implementer`.
 Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the rulings log beside the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one.
 
 ## The advisor
 
 After the notes are written and before the first hand-out, start one advisor, and keep it until the hand-back.
-Start it with `spawn_agent`, naming `agent_type` `socrates-advisor`, send each question to it with `send_input`, collect its ruling with `wait_agent`, and close it with `close_agent` at the hand-back.
+Use `spawn_agent`, naming `agent_type` `socrates-advisor`. Send questions with `send_input` or the available messaging tool. Collect rulings with `wait_agent` or `wait`. Use `close_agent` at the hand-back if offered.
 Brief it the same way: the change's branch, the spec, the main ticket and the tickets, the ADRs the spec names, the glossaries, the notes, the rulings log `<notes>/<slug>-rulings.md`, and `VISION.md` where there is one.
 A resumed run starts a fresh one, which reads the rulings log first.
 The advisor answers implementers only, and you never consult it: you settle your own review and the last read by your own judgement.
@@ -207,7 +209,7 @@ Once the last ticket has landed and passed, begin socrates review over the whole
 
     socrates review begin --wait --base <default branch> --nobody-to-ask --intent "This change builds docs/changes/<slug>/spec.md" --host codex
 
-Have a subagent run it, so you stay free to read the stories while it reads the change.
+Have a subagent run it. Run `socrates review begin` and `socrates review continue` outside the sandbox with `require_escalated` and a `justification`.
 While the reviewer reads, read the whole change against the spec, from the fork point of the default branch:
 
     git diff $(git merge-base <default branch> <type>/<slug>)..<type>/<slug>

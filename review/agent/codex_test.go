@@ -63,6 +63,31 @@ func TestNothingAsksForTheMachinesOwnCustomisations(t *testing.T) {
 	}
 }
 
+func TestCodexRunsInATemporaryDirectoryWithoutTrustingItPersistently(t *testing.T) {
+	built := codexUnderTest(t)
+	arguments, _, err := built.arguments(Routing{}, Request{Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(arguments, "--skip-git-repo-check") || slices.Contains(arguments, "--trust") {
+		t.Fatalf("the invocation should allow the temporary directory without saving trust: %v", arguments)
+	}
+}
+
+func TestCodexUsesTheFinalAgentMessageAfterProgress(t *testing.T) {
+	stream := `{"type":"item.completed","item":{"type":"agent_message","text":"I will inspect the change."}}
+{"type":"item.completed","item":{"type":"agent_message","text":"{\"findings\":[]}"}}
+{"type":"turn.completed"}
+`
+	read, err := parseCodexStream(strings.NewReader(stream))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.text != `{"findings":[]}` {
+		t.Fatalf("got %q, want the final document", read.text)
+	}
+}
+
 func TestTheRoleReachesTheCodexInvocation(t *testing.T) {
 	built := codexUnderTest(t)
 

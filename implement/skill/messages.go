@@ -15,7 +15,7 @@ const (
 	purpose = `# socrates implement
 
 You are the overseer.
-The person invoked this skill to have a change's tickets built by implementers, not by you.
+Implementers build the change's tickets.
 You read, brief, review, land, talk to the person, and run the repository's own verification.
 
 What the change rests on:
@@ -25,7 +25,7 @@ What the change rests on:
 - Each ADR the spec's Decisions line names, and |CONTEXT.md| or the glossaries a |CONTEXT-MAP.md| names.
 - |VISION.md| at the repository root, where there is one.
 
-The commands you run are these, plus review's at the last read; every other step is git, the repository's own verification and your own reading:
+The commands you run are these, plus git, verification and the final review:
 
     socrates implement skill             install this skill and the implementer's agent definition
     socrates implement config            print every setting in force and this repository's default branch
@@ -315,12 +315,12 @@ const (
 	claudeCodeNoun = "an agent"
 	claudeCodeVerb = "start"
 
-	codexStartsTheImplementer = "Start the implementer with |spawn_agent|, naming |agent_type| |socrates-implementer|, so you stay free to talk to the person."
+	codexStartsTheImplementer = "Use |spawn_agent| with |agent_type| |socrates-implementer|."
 	codexRunsTheVerification  = "Have a subagent run it, so you stay free to talk to the person while it runs, as the implementers do."
 	codexImplementersRun      = "the implementers run as subagents"
-	codexRunsTheReview        = "Have a subagent run it, so you stay free to read the stories while it reads the change."
+	codexRunsTheReview        = "Have a subagent run it. " + skillkit.CodexReviewerLaunch
 
-	codexStartsTheAdvisor = "Start it with |spawn_agent|, naming |agent_type| |socrates-advisor|, send each question to it with |send_input|, collect its ruling with |wait_agent|, and close it with |close_agent| at the hand-back."
+	codexStartsTheAdvisor = "Use |spawn_agent|, naming |agent_type| |socrates-advisor|. Send questions with |send_input| or the available messaging tool. Collect rulings with |wait_agent| or |wait|. Use |close_agent| at the hand-back if offered."
 
 	codexNoun = "a role"
 	codexVerb = "spawn"
@@ -330,8 +330,10 @@ const (
 At the start of every run, check that you can write the directory beside the file |socrates implement config| prints on its first line, by creating a file there and removing it.
 Where you cannot, start nothing, and tell the person to add that directory to |writable_roots| under |[sandbox_workspace_write]| in Codex's configuration, or to start Codex with |--add-dir <that directory>|.
 
+Request approval if a command cannot write Git metadata or review state.
+
 %s
 
-Send feedback to an implementer with |send_input|.
-Collect its report with |wait_agent| between answers to the person, and close it with |close_agent| once its ticket has landed, because an open agent counts against Codex's concurrency limit.`
+Send feedback with |send_input| or the available messaging tool.
+Collect its report as above. Use |close_agent| once its ticket has landed if offered.`
 )

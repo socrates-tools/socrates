@@ -13,9 +13,11 @@ socrates review has no forge, no credentials and no network, so it posts nothing
 
 ## On Codex
 
-Run `socrates agora serve`, `socrates agora poll` and `socrates agora end` outside the sandbox, which blocks the page's loopback port: set `sandbox_permissions` to `require_escalated` with a one-line `justification` naming the review handover page, so Codex asks the person first.
-Start each subagent with `spawn_agent` and collect it with `wait_agent`, keeping each wait short enough to answer the person between waits.
+For `socrates agora serve`, `socrates agora poll` and `socrates agora end`, set `sandbox_permissions` to `require_escalated` with a `justification` naming the review handover page.
+Use `spawn_agent` and short `wait_agent` or `wait` calls so you can answer the person between waits.
 Invoke no skill: every socrates skill is a person's to start.
+Run `socrates review begin` and `socrates review continue` outside the sandbox with `require_escalated` and a `justification`.
+Request approval if `socrates review respond` cannot write review state.
 
 ## Answering findings
 
@@ -40,7 +42,7 @@ Where that line is present, wait for the person.
 Where it is absent, hand over the address and get on with the work.
 Decide this from that line alone, never from the state or a count.
 
-The document is one decision per finding in the round, each citing the entry it came from:
+Each decision cites its source finding:
 
     {"title": "...", "preamble": "...",
      "source":    [{"id": "f3", "name": "Finding 3", "severity": "error", "audience": "needs a person", "location": "src/api/windows.py:41"}],
@@ -54,8 +56,8 @@ A finding showing code and a patch passes two blocks.
 Where the round holds nothing a person answers, every finding is still a card, none carries an option, and nobody waits on the page: serve it the same way and hand over the address.
 Such a page states what was found and what was done about it.
 
-One option of a decision may carry `"recommended": true`, and at most one: a document marking two is refused before anything is served.
-The page reads that option first, says on it in words that it is the one you would take, and it arrives selected, so agreeing costs one press.
+Mark at most one option with `"recommended": true`; two are refused before anything is served.
+The page reads that option first, recommends it in words, and it arrives selected.
 A decision offering options also offers taking none of them.
 
 The person answers on the page.
@@ -78,8 +80,6 @@ Give the surface the round as `socrates review findings --json` reported it, so 
 Name each decision from its identifier and never title it yourself: f3 is "Finding 3", so the person's finding 3 and your `socrates review respond --finding f3` name one thing.
 The surface takes the name, the severity and the audience from the source entry you cite, not from your decision.
 Say what choosing each option means for the change, and nothing about what you will type.
-
-Hold the page to this:
 
 - Get to the point: length is not thoroughness, and a person searching the page for their own decision has been handed the terminal output again.
 - Say in plain English what the finding means for the change; never restate the reviewer's technical prose.
@@ -129,7 +129,7 @@ It says what the finding was and what resolved it, and carries the diff where th
      "meaning": "the deletion is gone, and the entry is dropped by whichever reader took it last",
      "evidence": [{"patch": "..."}]}
 
-Such a card carries no options and states no mode: a control that changes nothing reads as a question the person still has to answer, telling them something is still expected of them.
+It carries no options and states no mode: a control that changes nothing reads as a question the person still has to answer, implying something is still expected of them.
 It still carries the field a person writes in.
 
 The surface orders both the source and the cards by severity, most severe first and informational last, so the thing to act on is the first card they meet.

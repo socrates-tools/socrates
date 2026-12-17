@@ -62,6 +62,20 @@ func TestTheWaitingCommandIsStatus(t *testing.T) {
 	}
 }
 
+func TestCodexReviewSkillsRequestApprovalBeforeLaunchingTheReviewer(t *testing.T) {
+	for _, rendering := range skill.All() {
+		var launchGuidance bool
+		for _, line := range strings.Split(rendering.Rendered(), "\n") {
+			if strings.Contains(line, "`socrates review begin`") && strings.Contains(line, "`socrates review continue`") && strings.Contains(line, "`require_escalated`") {
+				launchGuidance = true
+			}
+		}
+		if launchGuidance != (rendering.Host == skillkit.Codex) {
+			t.Errorf("%s on %s has reviewer launch guidance: %t", rendering.Name, rendering.Host.Name, launchGuidance)
+		}
+	}
+}
+
 func TestTheWaitingStepSaysHowOftenAndForHowLong(t *testing.T) {
 	waiting := strings.ToLower(numberedStep(t, skill.Document(skillkit.ClaudeCode), 3))
 

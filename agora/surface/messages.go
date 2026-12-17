@@ -31,7 +31,7 @@ const (
 	surfaceHoldsNoSuchSession = "the surface holds no session %q. A session comes into existence only when agora serve is given none, so run agora serve without --session to open one"
 	portIsHeldByAnotherRoot   = "an agora surface of the root %s holds %s and agora will not take that port from it. Move this surface with %s in %s or with %s, and run the command again"
 	surfaceStandsWithNoRecord = "an agora surface of this root stands, and what it is reached with was not written beside it. Stop that surface and run the command again"
-	portIsHeldBySomethingElse = "something is already listening on %s and agora will not take that port from it. Free it, or move the surface with %s in %s or with %s, and run the command again"
+	cannotListenOnAddress     = "agora could not listen on %s: %s. Check that the command can listen on loopback, or choose another address with %s in %s or with %s, and run it again"
 	bodyIsOverTheCeiling      = "what was sent is larger than the %d bytes the surface accepts. Send a smaller document"
 	waitIsNotADuration        = "the wait %q is not a length of time. Give one such as 30m and run the command again"
 

@@ -16,8 +16,9 @@ const (
 )
 
 const (
-	reviewPage   = "the review findings page"
-	handoverPage = "the review handover page"
+	reviewPage               = "the review findings page"
+	handoverPage             = "the review handover page"
+	codexResponsePermissions = `Request approval if |socrates review respond| cannot write review state.`
 )
 
 const (
@@ -68,7 +69,7 @@ Where that line is present, wait for the person.
 Where it is absent, hand over the address and get on with the work.
 Decide this from that line alone, never from the state or a count.
 
-The document is one decision per finding in the round, each citing the entry it came from:
+Each decision cites its source finding:
 
     {"title": "...", "preamble": "...",
      "source":    [{"id": "f3", "name": "Finding 3", "severity": "error", "audience": "needs a person", "location": "src/api/windows.py:41"}],
@@ -82,8 +83,8 @@ A finding showing code and a patch passes two blocks.
 Where the round holds nothing a person answers, every finding is still a card, none carries an option, and nobody waits on the page: serve it the same way and hand over the address.
 Such a page states what was found and what was done about it.
 
-One option of a decision may carry |"recommended": true|, and at most one: a document marking two is refused before anything is served.
-The page reads that option first, says on it in words that it is the one you would take, and it arrives selected, so agreeing costs one press.
+Mark at most one option with |"recommended": true|; two are refused before anything is served.
+The page reads that option first, recommends it in words, and it arrives selected.
 A decision offering options also offers taking none of them.
 
 The person answers on the page.
@@ -107,8 +108,6 @@ Name each decision from its identifier and never title it yourself: f3 is "Findi
 The surface takes the name, the severity and the audience from the source entry you cite, not from your decision.
 Say what choosing each option means for the change, and nothing about what you will type.
 
-Hold the page to this:
-
 ` + PageBar + `
 
 ` + theIllustration + `
@@ -122,7 +121,7 @@ It says what the finding was and what resolved it, and carries the diff where th
      "meaning": "the deletion is gone, and the entry is dropped by whichever reader took it last",
      "evidence": [{"patch": "..."}]}
 
-Such a card carries no options and states no mode: a control that changes nothing reads as a question the person still has to answer, telling them something is still expected of them.
+It carries no options and states no mode: a control that changes nothing reads as a question the person still has to answer, implying something is still expected of them.
 It still carries the field a person writes in.
 
 The surface orders both the source and the cards by severity, most severe first and informational last, so the thing to act on is the first card they meet.

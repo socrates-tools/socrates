@@ -19,7 +19,7 @@ The interview happens on a page, not in the terminal:
 
 ## On Codex
 
-Run `socrates agora serve`, `socrates agora poll` and `socrates agora end` outside the sandbox, which blocks the page's loopback port: set `sandbox_permissions` to `require_escalated` with a one-line `justification` naming the vision interview page, so Codex asks the person first.
+For `socrates agora serve`, `socrates agora poll` and `socrates agora end`, set `sandbox_permissions` to `require_escalated` with a `justification` naming the vision interview page.
 Invoke no skill: every socrates skill is a person's to start.
 
 ## Reading what is there

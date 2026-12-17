@@ -158,6 +158,7 @@ func parseArguments(arguments []string) (request, error) {
 	streaming := false
 	promptFromInput := false
 	ignoresUserConfig := false
+	skipsRepoCheck := false
 	suppressesProjectDoc := false
 
 	for position := 1; position < len(arguments); position++ {
@@ -166,6 +167,8 @@ func parseArguments(arguments []string) (request, error) {
 			streaming = true
 		case "--ignore-user-config":
 			ignoresUserConfig = true
+		case "--skip-git-repo-check":
+			skipsRepoCheck = true
 		case promptFromStdin:
 			promptFromInput = true
 		case "--sandbox", "-s":
@@ -221,6 +224,9 @@ func parseArguments(arguments []string) (request, error) {
 	}
 	if !ignoresUserConfig {
 		return request{}, fmt.Errorf("codexsim is not given the machine's own configuration, and --ignore-user-config was not given")
+	}
+	if !skipsRepoCheck {
+		return request{}, fmt.Errorf("codexsim needs --skip-git-repo-check to run in a temporary directory")
 	}
 	if !suppressesProjectDoc {
 		return request{}, fmt.Errorf("codexsim does not read the reviewed repository's own instructions, and %s was not given", projectDocCapped)

@@ -6,11 +6,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -66,7 +64,7 @@ func oneRealReview(t *testing.T, vendor agent.Vendor) {
 	if err != nil {
 		t.Fatalf("%s returned a document socrates cannot read: %v\n%s", vendor.Name, err, answer.Structured)
 	}
-	if answer.Model == "" {
+	if vendor.Routing[agent.Reviewer].Model != "" && answer.Model == "" {
 		t.Errorf("%s answered and nothing records which model did", vendor.Name)
 	}
 	if answer.Usage.InputTokens == 0 && answer.Usage.OutputTokens == 0 {
@@ -105,16 +103,33 @@ func oneRealReview(t *testing.T, vendor agent.Vendor) {
 		}
 		defer answered.Body.Close()
 
-		page, err := io.ReadAll(answered.Body)
-		if err != nil {
-			t.Fatalf("reading the page: %v", err)
-		}
 		if answered.StatusCode != http.StatusOK {
 			t.Fatalf("the page at %s answered with %d", address, answered.StatusCode)
 		}
-		for _, decision := range read.Decisions {
-			if !strings.Contains(string(page), decision.ID) {
-				t.Errorf("the page at %s does not hold %s, which the real reviewer reported", address, decision.ID)
+
+		request, err := http.NewRequest(http.MethodGet, address+surface.DocumentRoute, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set(surface.TokenHeader, opened.Token)
+		payload, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer payload.Body.Close()
+		if payload.StatusCode != http.StatusOK {
+			t.Fatalf("reading the page's document: %s", payload.Status)
+		}
+		var served surface.Served
+		if err := json.NewDecoder(payload.Body).Decode(&served); err != nil {
+			t.Fatalf("decoding the page's document: %v", err)
+		}
+		if len(served.Document.Decisions) != len(read.Decisions) {
+			t.Fatalf("served %d decisions, want %d", len(served.Document.Decisions), len(read.Decisions))
+		}
+		for i, decision := range read.Decisions {
+			if got := served.Document.Decisions[i]; got.ID != decision.ID || got.Question != decision.Question {
+				t.Errorf("the page at %s lost decision %s", address, decision.ID)
 			}
 		}
 		t.Logf("what the real reviewer answered was served as %d decisions at %s", len(read.Decisions), address)

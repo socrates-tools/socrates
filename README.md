@@ -20,15 +20,20 @@ In your coding session, run these skills in order:
 3. `/socrates-implement` builds the tickets on a branch.
 4. `/socrates-review` has an independent reviewer check the change before you push.
 
+These are the Claude Code invocations.
+In Codex, use `$socrates-design`, `$socrates-tickets`, `$socrates-implement` and `$socrates-review`.
+The same `$` prefix applies to the other skills below.
+
 Each step works on its own, so you can review any change without a spec.
 `/socrates-refactor` stands apart: it reviews a codebase's architecture on a page you annotate.
 `/socrates-vision` stands apart too: it interviews you about what your project refuses to become and writes `VISION.md`.
 
 ## What it needs
 
-- **Claude Code**, which runs the skills.
+- **Claude Code or Codex**, which runs the skills.
 - **For review, `claude`, `codex` or `opencode` on your `PATH`, signed in to an account.**
-  Review uses `claude` unless you set `reviewer_cli`, and `claude` must be 2.1.169 or later.
+  Review follows the skill's host when `reviewer_cli` is unset, and defaults to `claude` when started from the shell without `--host`.
+  The `claude` reviewer requires Claude Code 2.1.169 or later.
   socrates is free, but every review is a model call billed to that account.
 - **Linux or macOS.**
   On Windows, use WSL.
@@ -41,8 +46,9 @@ Each step works on its own, so you can review any change without a spec.
 curl -fsSL https://github.com/socrates-tools/socrates/releases/latest/download/install.sh | sh
 ```
 
-That puts `socrates` in `~/.local/bin` and installs every skill and agent definition under `$CLAUDE_CONFIG_DIR`, or `~/.claude/` where it is unset.
-Codex as a host is being built and is on the roadmap, not yet supported, though an install already writes Codex's copies under `~/.agents/skills` and the Codex agents directory.
+That puts `socrates` in `~/.local/bin` and installs skills and agents for both hosts.
+Claude Code uses `skills/` and `agents/` under `$CLAUDE_CONFIG_DIR` or `~/.claude/`.
+Codex uses `~/.agents/skills` for skills and `$CODEX_HOME/agents` or `~/.codex/agents` for the implementer and advisor roles.
 It checks the archive against the release's checksums, and the checksums against the release's signature where `cosign` is on your `PATH`, and installs nothing if a check fails.
 Running it again upgrades everything.
 
@@ -52,7 +58,10 @@ Running it again upgrades everything.
 curl -fsSL https://github.com/socrates-tools/socrates/releases/latest/download/install.sh | SOCRATES_INSTALL_DIR=/usr/local/bin SOCRATES_VERSION=v0.2.0 sh
 ```
 
-From a clone, `make install` does the same from source.
+From a clone, `make install` builds from source and installs the skills and agents.
+It puts the binary in `GOBIN`, or in `$(go env GOPATH)/bin` by default.
+To replace a release-script install in `~/.local/bin`, run `GOBIN="$HOME/.local/bin" make install`.
+Check `command -v socrates` and `socrates version`, then open a new coding session to load the installed skills and roles.
 
 `socrates version` says which release and commit you have, and `CHANGELOG.md` says what changed in each release.
 
@@ -74,6 +83,10 @@ Run `/socrates-implement` once the tickets are committed.
 It builds each ticket in a worktree of its own, reviews it, lands it on a branch such as `feature/<slug>`, and runs your repository's verification after every landing.
 Keep talking to it while it works: it only asks you what code cannot settle.
 Nothing is pushed.
+
+For Codex, start the session with `codex --add-dir "$HOME/.socrates/implement"` so the implementer can write its worktree and the advisor can write its rulings log.
+If you use `SOCRATES_HOME`, use its `implement` subdirectory instead.
+You can also add that path to `writable_roots` in Codex's `[sandbox_workspace_write]` settings.
 
 Each change also gets an advisor, which `socrates implement skill` installs beside the implementer, as an agent definition for Claude Code and a role for Codex.
 It runs on a stronger model than the implementers, `fable` on Claude Code and `gpt-6.2-astra` on Codex, both at `medium` effort, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
@@ -109,7 +122,7 @@ Each file is held to `guidance_ceiling` on its own, and one over it is left out 
 
 ### Which CLI reviews
 
-Set `reviewer_cli` to one of these:
+Leave `reviewer_cli` at its default to follow the host, or set it explicitly to one of these:
 
 | reviewer CLI | how it produces the findings document | what keeps the repository's instructions out |
 | --- | --- | --- |
@@ -128,6 +141,9 @@ socrates implement configure   # how many implementers run at once, and the mode
 ```
 
 `socrates review config` and `socrates implement config` print every setting in force.
+To always use Codex for review, open `socrates review configure`, select `reviewer_cli`, and confirm `codex`.
+If you previously set a reviewer model or effort for another CLI, reset those rows to their defaults or choose values Codex accepts.
+Use `socrates implement configure` to choose the Codex model and effort for each role.
 Settings live in `~/.socrates/<tool>/config.yaml`, and `SOCRATES_HOME` moves `~/.socrates`.
 
 ## Reading the page from another machine

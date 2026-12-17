@@ -54,6 +54,15 @@ func TestTheCodexOverseerIsNeverToldToRunAnythingInTheBackground(t *testing.T) {
 	}
 }
 
+func TestTheCodexOverseerCanRequestApprovalForGitWritesAndReviewerLaunches(t *testing.T) {
+	rendered := skill.Document(skillkit.Codex)
+	for _, want := range []string{"Git metadata", "`require_escalated`", "`socrates review begin` and `socrates review continue` outside the sandbox"} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("the Codex overseer lacks guidance about %q", want)
+		}
+	}
+}
+
 func TestClaudeCodesOverseerIsToldNothingOfCodexsTools(t *testing.T) {
 	rendered := skill.Document(skillkit.ClaudeCode)
 
