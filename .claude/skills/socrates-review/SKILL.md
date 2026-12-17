@@ -162,7 +162,10 @@ Report the change as unreviewed, and offer to start another review.
 
 Read `socrates review findings` and hand every finding to the person as a page.
 Draft it here, in this session, for the same reason: nothing follows an escalated run either.
-Serve it with `socrates agora serve`, handing over the address unless an earlier round of this run already gave them one, and wait on `socrates agora poll`, as `socrates review findings` says for this round.
+Show each finding and its classification on a read-only page.
+Omit decision controls and response commands.
+Serve with `socrates agora serve`, then close replies with `socrates agora end --session`.
+Hand over the address unless an earlier round of this run already gave them one.
 `socrates review status` prints why the run escalated: a finding holds the change while its own action asks for nothing, or the last permitted round still found something blocking.
 No further round is possible.
 A run has two rounds at most, and no flag gives it a third.

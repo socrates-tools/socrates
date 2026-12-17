@@ -44,7 +44,7 @@ func TestARoundThatCompletedAReviewIsHandedOverAsAPage(t *testing.T) {
 			scenario: dialogueScenario(unanswerableFinding, nothingFoundAgain),
 			state:    runstate.Escalated,
 			decisions: func(_ *testing.T, read reportedRound) []map[string]any {
-				return everyFindingAsADecision(read)
+				return handoffCards(read)
 			},
 		},
 	} {
@@ -63,12 +63,18 @@ func TestARoundThatCompletedAReviewIsHandedOverAsAPage(t *testing.T) {
 				decisions = driven.decisions(t, journey.reported(name))
 			}
 			read, address := journey.handedOver(name, "what an independent reviewer said", decisions)
+			if state == runstate.Escalated {
+				journey.closeHandoff()
+			}
 
 			if err := surface.CheckLoopback(originOf(t, address)[len("http://"):]); err != nil {
 				t.Fatalf("agora serve handed back %q: %v", address, err)
 			}
 
 			page := openingEither(t, address, len(decisions) > 0)
+			if state == runstate.Escalated {
+				rendersClosed(t, page, "the escalated handoff")
+			}
 
 			var headed string
 			page.evaluate(`document.querySelector('.heading h1').textContent`, &headed)

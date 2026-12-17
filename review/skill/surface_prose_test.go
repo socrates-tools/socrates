@@ -11,6 +11,7 @@ import (
 
 func TestProseNamingTheProductIsNotAnInvocation(t *testing.T) {
 	common := []string{
+		"agora end",
 		"agora poll",
 		"agora serve",
 		"socrates-review begin",
@@ -21,10 +22,7 @@ func TestProseNamingTheProductIsNotAnInvocation(t *testing.T) {
 		"socrates-review watch",
 	}
 
-	for host, want := range map[skillkit.Host][]string{
-		skillkit.ClaudeCode: common,
-		skillkit.Codex:      slices.Concat([]string{"agora end"}, common),
-	} {
+	for _, host := range []skillkit.Host{skillkit.ClaudeCode, skillkit.Codex} {
 		var commands []string
 		for _, named := range skillkit.Named(skill.For(host), skill.Namespaces) {
 			attributed := named.Binary + " " + named.Command
@@ -34,7 +32,7 @@ func TestProseNamingTheProductIsNotAnInvocation(t *testing.T) {
 		}
 		slices.Sort(commands)
 
-		if diff := cmp.Diff(want, commands); diff != "" {
+		if diff := cmp.Diff(common, commands); diff != "" {
 			t.Errorf("the commands the skill is read to name on %s differ (-want +got):\n%s\na prose sentence about socrates is not an invocation, and an invocation is written as code", host.Name, diff)
 		}
 	}

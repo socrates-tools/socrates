@@ -95,8 +95,8 @@ func TestARoundOfQuestionsDoesNotAwaitAPersonWhereNobodyIsToAsk(t *testing.T) {
 	if dialogue.AwaitsAPerson(classified, runstate.AwaitingResponse, dialogue.NobodyToAsk) {
 		t.Error("a parked round holding a question awaits a person where nobody is to ask")
 	}
-	if !dialogue.AwaitsAPerson(classified, runstate.Escalated, dialogue.NobodyToAsk) {
-		t.Error("an escalated round does not await a person where nobody is to ask, and nobody settled it")
+	if dialogue.AwaitsAPerson(classified, runstate.Escalated, dialogue.NobodyToAsk) {
+		t.Error("an escalated round waits on a person after the run closed to responses")
 	}
 
 	waiting := (dialogue.Responses{}).Unanswered(asking, dialogue.Mine)

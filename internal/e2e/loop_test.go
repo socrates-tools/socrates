@@ -312,7 +312,10 @@ func TestALaterRoundIsWrittenToThePageThePersonAlreadyHas(t *testing.T) {
 	}
 
 	second := driven.reported(name)
-	secondAddress := driven.serveAgain(documentFor(t, "what the second round could not settle", second, oneQuestionAsADecision(t, second)))
+	if second.AwaitsAPerson {
+		t.Fatal("the escalated round still asks the person to answer")
+	}
+	secondAddress := driven.serveAgain(documentFor(t, "what the second round could not settle", second, handoffCards(second)))
 
 	if secondAddress != firstAddress {
 		t.Fatalf("the person was handed %q for the first round and %q for the second, and one review is one page", firstAddress, secondAddress)
@@ -321,13 +324,7 @@ func TestALaterRoundIsWrittenToThePageThePersonAlreadyHas(t *testing.T) {
 		t.Fatalf("the second round was written to the session %q, and the first was served under %q", held.opened, opened)
 	}
 
-	held.answer(surface.Sent{
-		Decisions: []surface.Choice{{ID: whatOnlyAPersonAnswers(t, second).ID, Chosen: []int{0}, Words: "the sentinel stays"}},
-		Ends:      true,
-	})
-	if read := driven.polled(); len(read.Decisions) != 1 || read.Decisions[0].Words != "the sentinel stays" {
-		t.Fatalf("agora poll on the one session returned %+v, and the second round was answered on the page the first was served under", read.Decisions)
-	}
+	driven.closeHandoff()
 
 	driven.wroteNothingItself()
 	driven.namedNothingTheSkillDoesNot()

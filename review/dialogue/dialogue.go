@@ -27,14 +27,7 @@ func Classified(document findings.Document, authorship Authorship) findings.Clas
 }
 
 func AwaitsAPerson(classified findings.Classification, state runstate.State, presence Presence) bool {
-	switch state {
-	case runstate.Escalated:
-		return true
-	case runstate.AwaitingResponse:
-		return presence == SomebodyToAsk && len(AnsweredByAPerson(classified)) > 0
-	default:
-		return false
-	}
+	return state == runstate.AwaitingResponse && presence == SomebodyToAsk && len(AnsweredByAPerson(classified)) > 0
 }
 
 func Answerable(classified findings.Classification) []findings.Finding {

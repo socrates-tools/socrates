@@ -134,25 +134,23 @@ func documentFor(t *testing.T, title string, read reportedRound, decisions []map
 	return string(written)
 }
 
-func everyFindingAsADecision(read reportedRound) []map[string]any {
-	decisions := make([]map[string]any, 0, len(read.Findings))
+func handoffCards(read reportedRound) []map[string]any {
+	cards := make([]map[string]any, 0, len(read.Findings))
 	for _, finding := range read.Findings {
-		decisions = append(decisions, map[string]any{
+		cards = append(cards, map[string]any{
 			"id":       finding.ID,
-			"name":     "whatever the session felt like",
-			"severity": "whatever the session felt like",
-			"audience": "whoever the session felt like",
-			"location": "wherever the session felt like",
 			"question": finding.Description,
-			"meaning":  "this is what it costs the change",
-			"mode":     "single-choice",
-			"options": []map[string]any{
-				{"label": "look again once I have changed this", "meaning": "a fresh reviewer reads the change as it then stands", "command": `socrates review begin --intent "` + finding.ID + `"`},
-				{"label": "read what it said again", "meaning": "the findings as socrates printed them", "command": "socrates review findings " + read.Run},
-			},
 		})
 	}
-	return decisions
+	return cards
+}
+
+func (j *journey) closeHandoff() {
+	j.t.Helper()
+
+	held := j.serving()
+	j.noted("agora", "end", []string{"--session"})
+	held.end(held.opened)
 }
 
 func TestADecisionMadeOnThePageIsRecordedInTheTerminal(t *testing.T) {

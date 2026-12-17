@@ -9,6 +9,7 @@ import (
 
 	"github.com/socrates-tools/socrates/internal/testing/harness"
 	"github.com/socrates-tools/socrates/review/dialogue"
+	"github.com/socrates-tools/socrates/review/findings"
 	"github.com/socrates-tools/socrates/review/prompt"
 	"github.com/socrates-tools/socrates/review/report"
 	"github.com/socrates-tools/socrates/review/runstate"
@@ -179,6 +180,31 @@ func TestTheRejectionRefusedJourney(t *testing.T) {
 		}
 		if _, err := os.Stat(session.Round(name, 3).Directory); !os.IsNotExist(err) {
 			t.Error("a third round was started")
+		}
+	})
+
+	t.Run("Escalation at the cap reports a handoff", func(t *testing.T) {
+		plain, failures, code := session.Socrates("findings", name)
+		if code != 1 {
+			t.Fatalf("socrates review findings exited %d: %s", code, failures)
+		}
+		if !strings.Contains(plain, "escalated: hand off these findings") || strings.Contains(plain, "awaits a person") {
+			t.Errorf("findings should describe a handoff:\n%s", plain)
+		}
+
+		encoded, failures, code := session.Socrates("findings", name, "--json")
+		if code != 1 {
+			t.Fatalf("socrates review findings --json exited %d: %s", code, failures)
+		}
+		var read reportedRound
+		if err := json.Unmarshal([]byte(encoded), &read); err != nil {
+			t.Fatalf("reading findings JSON: %v\n%s", err, encoded)
+		}
+		if read.State != string(runstate.Escalated) || read.AwaitsAPerson {
+			t.Errorf("findings JSON should report escalation without a wait: %+v", read)
+		}
+		if len(read.Findings) != 1 || read.Findings[0].Action != string(findings.AutoFix) {
+			t.Errorf("findings JSON should preserve the patchable finding: %+v", read.Findings)
 		}
 	})
 

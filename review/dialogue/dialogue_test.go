@@ -173,15 +173,15 @@ func TestWhatARoundLeadsTo(t *testing.T) {
 }
 
 func TestWhichRoundsWaitOnAPerson(t *testing.T) {
-	t.Run("An escalated round waits on a person", func(t *testing.T) {
+	t.Run("An escalated round waits on nobody", func(t *testing.T) {
 		beyondAnswering := classify(finding("f1", findings.Error, findings.NoOp))
-		if !dialogue.AwaitsAPerson(beyondAnswering, dialogue.After(beyondAnswering, 1), dialogue.SomebodyToAsk) {
-			t.Error("a round escalating for a finding that holds the change while asking for nothing waits on nobody, and nobody else can act on it")
+		if dialogue.AwaitsAPerson(beyondAnswering, dialogue.After(beyondAnswering, 1), dialogue.SomebodyToAsk) {
+			t.Error("a round escalating for a finding that asks for nothing waits on a person")
 		}
 
-		atTheCap := classify(finding("f1", findings.Error, findings.AutoFix))
-		if !dialogue.AwaitsAPerson(atTheCap, dialogue.After(atTheCap, dialogue.Cap), dialogue.SomebodyToAsk) {
-			t.Error("a round escalating at the cap waits on nobody, and no round remains in which anything else could act on it")
+		atTheCap := classify(finding("f1", findings.Error, findings.AskUser))
+		if dialogue.AwaitsAPerson(atTheCap, dialogue.After(atTheCap, dialogue.Cap), dialogue.SomebodyToAsk) {
+			t.Error("a round escalating at the cap waits on a person after the run closed to responses")
 		}
 	})
 
@@ -233,13 +233,7 @@ func TestWhichRoundsWaitOnAPerson(t *testing.T) {
 			for _, state := range runstate.States() {
 				got := dialogue.AwaitsAPerson(classified, state, dialogue.SomebodyToAsk)
 
-				want := false
-				switch state {
-				case runstate.Escalated:
-					want = true
-				case runstate.AwaitingResponse:
-					want = blocksAskingAPerson(held)
-				}
+				want := state == runstate.AwaitingResponse && blocksAskingAPerson(held)
 				if got != want {
 					t.Fatalf("%v in state %q waits on a person: %t, want %t", describe(held), state, got, want)
 				}
@@ -253,15 +247,7 @@ func TestWhichRoundsWaitOnAPerson(t *testing.T) {
 				reached := dialogue.After(classified, asked)
 				got := dialogue.AwaitsAPerson(classified, reached, dialogue.SomebodyToAsk)
 
-				want := false
-				switch {
-				case !blocks(held):
-					want = false
-				case blocksBeyondAnswering(held), asked >= dialogue.Cap:
-					want = true
-				default:
-					want = blocksAskingAPerson(held)
-				}
+				want := asked < dialogue.Cap && !blocksBeyondAnswering(held) && blocksAskingAPerson(held)
 				if got != want {
 					t.Fatalf("round %d of %v led to %q and waits on a person: %t, want %t", asked, describe(held), reached, got, want)
 				}

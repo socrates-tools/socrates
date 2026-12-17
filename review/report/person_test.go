@@ -24,8 +24,6 @@ func TestARoundThatWaitsOnAPersonSaysSo(t *testing.T) {
 		state    runstate.State
 		document string
 	}{
-		{named: "a run that escalated for a finding no response addresses", state: runstate.Escalated, document: beyondAnsweringDocument},
-		{named: "a run that escalated at the cap", state: runstate.Escalated, document: patchableDocument},
 		{named: "a parked round holding a question", state: runstate.AwaitingResponse, document: questioningDocument},
 	} {
 		t.Run(reported.named, func(t *testing.T) {
@@ -51,13 +49,15 @@ func TestARoundThatWaitsOnAPersonSaysSo(t *testing.T) {
 	}
 }
 
-func TestARoundTheAuthorAnswersAloneSaysNothingAboutWaiting(t *testing.T) {
+func TestARoundThatWaitsOnNobodySaysNothingAboutWaiting(t *testing.T) {
 	for _, reported := range []struct {
 		named    string
 		state    runstate.State
 		document string
 	}{
 		{named: "a clean run", state: runstate.Clean, document: patchableDocument},
+		{named: "a run that escalated for a finding no response addresses", state: runstate.Escalated, document: beyondAnsweringDocument},
+		{named: "a run that escalated at the cap", state: runstate.Escalated, document: questioningDocument},
 		{named: "a parked round the author answers alone", state: runstate.AwaitingResponse, document: patchableDocument},
 		{named: "a run that failed before answering", state: runstate.Failed, document: ""},
 		{named: "a cancelled run", state: runstate.Cancelled, document: questioningDocument},

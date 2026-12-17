@@ -115,7 +115,7 @@ func TestEveryFindingOfAChangeThatIsNotMineIsAPersons(t *testing.T) {
 	}
 }
 
-func TestEveryRoundOfAChangeThatIsNotMineWaitsOnAPerson(t *testing.T) {
+func TestEveryParkedRoundOfAChangeThatIsNotMineWaitsOnAPerson(t *testing.T) {
 	kinds := everyKind()
 
 	for selection := range 1 << len(kinds) {
@@ -131,7 +131,7 @@ func TestEveryRoundOfAChangeThatIsNotMineWaitsOnAPerson(t *testing.T) {
 			}
 
 			got := dialogue.AwaitsAPerson(classified, reached, dialogue.SomebodyToAsk)
-			want := reached != runstate.Clean
+			want := reached == runstate.AwaitingResponse
 			if got != want {
 				t.Fatalf("round %d of %v on a change that is not mine led to %q and waits on a person: %t, want %t", asked, describe(held), reached, got, want)
 			}

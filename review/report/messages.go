@@ -28,6 +28,7 @@ const (
 	readyLine              = "ready to continue: run socrates review continue to start the next round"
 
 	awaitsAPersonLine = "awaits a person: this round holds what only a person can act on, so wait for what they answer"
+	escalatedLine     = "escalated: hand off these findings. This run is closed to responses."
 
 	rulesHeading = "How to answer these findings:"
 	ruleLine     = "  - %s"

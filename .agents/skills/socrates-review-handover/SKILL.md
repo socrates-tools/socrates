@@ -177,8 +177,11 @@ Nothing has been checked, so report the change as unreviewed and post nothing.
 
 ### escalated
 
-Read `socrates review findings` and hand every finding to the person as a page, drafted here.
-Serve it with `socrates agora serve`, hand over the address, and wait on `socrates agora poll`, as `socrates review findings` says for this round.
+Read `socrates review findings` and draft the handoff here.
+Show each finding and its classification on a read-only page.
+Omit decision controls and response commands.
+Serve with `socrates agora serve`, then close replies with `socrates agora end --session`.
+Hand over the address unless an earlier round of this run already gave them one.
 Decide nothing on their behalf.
 Looking again means a fresh run of `socrates review begin` against the change as it stands, read cold.
 

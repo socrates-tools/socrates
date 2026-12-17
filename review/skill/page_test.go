@@ -176,13 +176,25 @@ func TestTheSkillSaysWhichBranchesWait(t *testing.T) {
 		}
 	}
 
-	for _, waiting := range []string{escalatedHeading, parkedHeading} {
-		if !strings.Contains(strings.ToLower(sectionOf(t, document, waiting)), "socrates agora poll") {
-			t.Errorf("%s does not say to wait on the page, and socrates reports rounds of it as ones that await a person", waiting)
-		}
+	if parked := sectionOf(t, document, parkedHeading); !strings.Contains(parked, "socrates agora poll") {
+		t.Errorf("the parked branch does not say to wait on the page when findings await a person:\n%s", parked)
 	}
 	if clean := strings.ToLower(sectionOf(t, document, cleanHeading)); strings.Contains(clean, "socrates agora poll") {
 		t.Errorf("the clean branch waits on the page, and it stops a session for an answer nobody was asked for:\n%s", clean)
+	}
+}
+
+func TestEscalatedPagesShowFindingsWithoutResponseControls(t *testing.T) {
+	for _, document := range []string{skill.Document(skillkit.ClaudeCode), skill.HandoverDocument(skillkit.ClaudeCode)} {
+		escalated := sectionOf(t, document, escalatedHeading)
+		for _, instruction := range []string{"Show each finding and its classification", "Omit decision controls and response commands", "socrates agora serve", "socrates agora end --session"} {
+			if !strings.Contains(escalated, instruction) {
+				t.Errorf("the escalated branch omits %q:\n%s", instruction, escalated)
+			}
+		}
+		if strings.Contains(escalated, "socrates agora poll") {
+			t.Errorf("the escalated branch waits on a closed run:\n%s", escalated)
+		}
 	}
 }
 
@@ -570,7 +582,7 @@ func TestTheSessionIsStatedOnceRatherThanOnEveryBranch(t *testing.T) {
 		t.Errorf("the skill says how the session reaches socrates agora poll %d times, want once, and the copy a session reads first is the one that gets softened", counted)
 	}
 	for _, branch := range []string{escalatedHeading, parkedHeading} {
-		if strings.Contains(sectionOf(t, document, branch), "--session") {
+		if strings.Contains(sectionOf(t, document, branch), "socrates agora poll --session") {
 			t.Errorf("%s restates how the session reaches socrates agora poll, and it is stated once where the page is described", branch)
 		}
 	}

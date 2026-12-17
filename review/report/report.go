@@ -234,15 +234,13 @@ func (f Findings) Lines() []string {
 			fmt.Sprintf(descriptionLine, finding.Description))
 	}
 	lines = append(lines, fmt.Sprintf(riskLine, f.RiskLevel), fmt.Sprintf(rationaleLine, f.RiskRationale))
-	lines = append(lines, f.forAPerson()...)
-	return append(lines, f.rules()...)
-}
-
-func (f Findings) forAPerson() []string {
-	if !f.AwaitsAPerson {
-		return nil
+	switch {
+	case f.State == runstate.Escalated:
+		lines = append(lines, escalatedLine)
+	case f.AwaitsAPerson:
+		lines = append(lines, awaitsAPersonLine)
 	}
-	return []string{awaitsAPersonLine}
+	return append(lines, f.rules()...)
 }
 
 func (f Findings) rules() []string {

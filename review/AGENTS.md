@@ -106,6 +106,7 @@ None is a matter of care, and the reasoning for each is in this directory's `doc
 **Presentation**
 
 - Every round of a run that ended in `clean`, `awaiting-response` or `escalated` is handed over as a page, and a run that failed or was stopped is handed over as nothing whatever its rounds got as far as.
+- review reports a wait only for a round that can receive a person's response, and reports an escalated round as a handoff.
 - review states whether a round waits on a person and does nothing further about the page: no command, flag or run record names one, and it states nothing about whether a page is served.
 - `review/presentation` is the one place an event becomes a line, and `internal/exit` owns the exit-code table.
 - `status` prints the base commit the run resolved, as a bare fact and not a warning, and review says nothing about how far a named ref has moved past it.
