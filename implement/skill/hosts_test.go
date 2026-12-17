@@ -96,6 +96,22 @@ func TestTheCodexOverseerTellsThePersonToRunSocratesImplementSkillWhereTheImplem
 	}
 }
 
+func TestAManagedCodexResumeKeepsItsExistingStateWhenTheWriteProbeFails(t *testing.T) {
+	rendered := sectionOf(t, skillkit.Codex, "## On Codex")
+	for _, want := range []string{
+		"A command approval applies only to that command",
+		"relaunch with write access there",
+		"copy existing `config.yaml`, `installed.yaml` and `notes/` (with rulings)",
+		"same `SOCRATES_HOME`",
+		"repeat the in-sandbox probe",
+		"Keep existing worktrees at their registered paths and check write access before resuming",
+	} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("managed Codex recovery guidance is missing %q", want)
+		}
+	}
+}
+
 func TestEachHostsOverseerIsHeldToItsOwnCeiling(t *testing.T) {
 	for _, host := range skillkit.Hosts() {
 		if skill.OverseerCeilings.For(host) == 0 {

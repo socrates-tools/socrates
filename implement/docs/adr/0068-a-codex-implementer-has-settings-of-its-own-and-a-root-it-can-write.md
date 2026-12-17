@@ -16,8 +16,10 @@ With no Codex model set the role file names none, so the implementer runs on the
 `socrates implement configure` offers both rows and rewrites the Codex role file the moment one is confirmed, as ADR 50 has it for Claude Code's definition, and the record of where each was installed holds one directory per host.
 
 A Codex subagent inherits its parent's sandbox and working directory and cannot be given one of its own, and Codex's default sandbox cannot write `~/.socrates/implement`, where the worktrees and the notes live.
-So the Codex overseer checks at the start of every run that it can write there, and where it cannot it starts nothing and tells the person the one line that grants it: `writable_roots` under `[sandbox_workspace_write]` in Codex's configuration, or `--add-dir` when starting Codex.
-The README says the same.
+So the Codex overseer checks at the start of every run that it can write there inside the sandbox, and where it cannot it starts nothing.
+Where the host permits it, the person can relaunch with the state directory in `writable_roots` under `[sandbox_workspace_write]` or pass it to `--add-dir`.
+Approval for a single command does not extend a spawned agent's sandbox.
+The README documents how to preserve settings, notes and rulings when a managed session uses a different writable `SOCRATES_HOME`, and how to resume with existing worktrees.
 
 The surprise is twofold: the same setting has two keys, one per host, and a run on Codex can refuse to start over a sandbox it does not own.
 What is bought is that each host runs on values it accepts, and that a run never fails halfway through at its first `git worktree add`.

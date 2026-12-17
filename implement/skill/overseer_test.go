@@ -273,13 +273,19 @@ func TestAReadyTicketSharingASurfaceIsHeldBackAndNoBlockerIsWritten(t *testing.T
 func TestEachImplementerWorksInAWorktreeTheOverseerMadeOnABranchSheNamed(t *testing.T) {
 	saysEach(t, worktreesHeading, "an implementer could work anywhere, on a branch the overseer cannot find",
 		"Make each implementer's worktree and branch yourself, off the change's branch",
-		"Where `treehouse` is on the path, lease it from there",
 		"treehouse get --lease --base <type>/<slug> -b <type>/<slug>-<ticket>",
-		"Otherwise use git",
 		"git worktree add -b <type>/<slug>-<ticket>",
 		"the `worktrees/` directory beside the file `socrates implement config` prints on its first line",
 		"`~/.socrates/implement/worktrees/` by default",
 		"a sibling of the change's branch rather than a child",
+	)
+}
+
+func TestAnInstalledTreehouseWithoutAnyRequiredGetFlagFallsBackToGitBeforeAllocation(t *testing.T) {
+	saysEach(t, worktreesHeading, "an installed Treehouse can lack branch selection and refuse allocation",
+		"Lease from Treehouse only if `treehouse get --help` lists `--lease`, `--base` and `-b`",
+		"Otherwise use Git",
+		"git worktree add -b <type>/<slug>-<ticket> <worktrees>/socrates-implement-<slug>-<ticket> <type>/<slug>",
 	)
 }
 

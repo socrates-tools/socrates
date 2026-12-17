@@ -88,6 +88,24 @@ For Codex, start the session with `codex --add-dir "$HOME/.socrates/implement"` 
 If you use `SOCRATES_HOME`, use its `implement` subdirectory instead.
 You can also add that path to `writable_roots` in Codex's `[sandbox_workspace_write]` settings.
 
+### Resume in a managed Codex workspace
+
+The first line of `socrates implement config` gives the config path.
+The directory containing that file holds the implementation state.
+If the overseer's write check fails there, approval for a single command only covers that command.
+Spawned agents still need write access inside their sandbox.
+If the managed profile blocks writes to the original directory, relaunch with a profile that grants access to it, or supply a persistent state location the session and its agents can already write.
+
+To use a different state location, pause the original run and choose a fresh directory for `SOCRATES_HOME`.
+Create an `implement/` subdirectory there and copy any existing `config.yaml`, `installed.yaml` and `notes/` from the original state directory into it.
+Copy the whole notes directory so the advisor's rulings log comes with it.
+Keep existing worktrees at the paths reported by `git worktree list` and ensure the session and its agents can still write any in-progress worktree.
+Use the same absolute `SOCRATES_HOME` for the overseer and its agents, including on subsequent resumes.
+Before handing out tickets, confirm `socrates implement config` reports the copied state path and expected settings, and repeat the write check inside the sandbox.
+Resume on the existing change branch so the ticket statuses and branches remain available.
+
+### Advisor
+
 Each change also gets an advisor, which `socrates implement skill` installs beside the implementer, as an agent definition for Claude Code and a role for Codex.
 It runs on a stronger model than the implementers, `fable` on Claude Code and `gpt-6.2-astra` on Codex, both at `medium` effort, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
 `socrates implement configure` offers the same four settings, and rewrites the installed advisor at once without touching the implementer's files.

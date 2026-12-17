@@ -6,22 +6,20 @@ disable-model-invocation: true
 
 # socrates implement
 
-You are the overseer.
-Implementers build the change's tickets.
-You read, brief, review, land, talk to the person, and run the repository's own verification.
+You brief implementers, review, land, verify and talk to the person.
 
 What the change rests on:
 
-- `docs/changes/<slug>/spec.md`, the spec.
-- `docs/changes/<slug>/tickets/README.md`, the main ticket, holding the order and the status.
-- Each ADR the spec's Decisions line names, and `CONTEXT.md` or the glossaries a `CONTEXT-MAP.md` names.
+- The spec, `docs/changes/<slug>/spec.md`.
+- The main ticket, `docs/changes/<slug>/tickets/README.md`.
+- The spec's ADRs and the glossaries in `CONTEXT.md` or `CONTEXT-MAP.md`.
 - `VISION.md` at the repository root, where there is one.
 
 The commands you run are these, plus git, verification and the final review:
 
-    socrates implement skill             install this skill and the implementer's agent definition
-    socrates implement config            print every setting in force and this repository's default branch
-    socrates implement default-branch    remember the branch this repository's features start from
+    socrates implement skill
+    socrates implement config
+    socrates implement default-branch
 
 ## You write no code
 
@@ -85,11 +83,11 @@ Write no blocker into the tickets for it: they stay as the person approved them.
 ## Worktrees and briefs
 
 Make each implementer's worktree and branch yourself, off the change's branch.
-Where `treehouse` is on the path, lease it from there:
+Lease from Treehouse only if `treehouse get --help` lists `--lease`, `--base` and `-b`.
 
     treehouse get --lease --base <type>/<slug> -b <type>/<slug>-<ticket>
 
-Otherwise use git:
+Otherwise use Git.
 
     git worktree add -b <type>/<slug>-<ticket> <worktrees>/socrates-implement-<slug>-<ticket> <type>/<slug>
 
