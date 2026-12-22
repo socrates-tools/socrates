@@ -350,7 +350,7 @@ func TestImplementConfigureShowsTheAdvisorsFourSettingsEachWithItsValueInForce(t
 	drawn := openedOn(t, path, "").Drawn()
 
 	for key, want := range map[string][2]string{
-		advisorModelRow:       {"fable", string(config.Default)},
+		advisorModelRow:       {"opus", string(config.Default)},
 		advisorEffortRow:      {"max", string(config.Set)},
 		advisorCodexModelRow:  {"gpt-6.2-astra", string(config.Default)},
 		advisorCodexEffortRow: {"medium", string(config.Default)},

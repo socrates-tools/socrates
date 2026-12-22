@@ -282,8 +282,8 @@ func TestTheCodexImplementerCarriesWhatTheFileStatesAndNothingOfClaudeCodes(t *t
 func TestTheAdvisorDefaultsAreTheOnesTheSpecStates(t *testing.T) {
 	advisor, codexAdvisor := (config.Config{}).Advisor(), (config.Config{}).CodexAdvisor()
 
-	if advisor.Model != "fable" || advisor.Effort != "medium" {
-		t.Errorf("the advisor is %+v, want fable at medium", advisor)
+	if advisor.Model != "opus" || advisor.Effort != "xhigh" {
+		t.Errorf("the advisor is %+v, want opus at xhigh", advisor)
 	}
 	if codexAdvisor.Model != "gpt-6.2-astra" || codexAdvisor.Effort != "medium" {
 		t.Errorf("the Codex advisor is %+v, want gpt-6.2-astra at medium", codexAdvisor)
@@ -291,13 +291,13 @@ func TestTheAdvisorDefaultsAreTheOnesTheSpecStates(t *testing.T) {
 }
 
 func TestTheAdvisorCarriesWhatTheFileStatesAndChangesNothingOfTheImplementer(t *testing.T) {
-	loaded, err := config.LoadFrom(write(t, "roles:\n  advisor:\n    model: opus\n    codex:\n      effort: low\n"))
+	loaded, err := config.LoadFrom(write(t, "roles:\n  advisor:\n    model: fable\n    codex:\n      effort: low\n"))
 	if err != nil {
 		t.Fatalf("loading: %v", err)
 	}
 
-	if role := loaded.Advisor(); role.Model != "opus" || role.Effort != "medium" {
-		t.Errorf("the advisor is %+v, want opus at medium", role)
+	if role := loaded.Advisor(); role.Model != "fable" || role.Effort != "xhigh" {
+		t.Errorf("the advisor is %+v, want fable at xhigh", role)
 	}
 	if role := loaded.CodexAdvisor(); role.Model != "gpt-6.2-astra" || role.Effort != "low" {
 		t.Errorf("the Codex advisor is %+v, want gpt-6.2-astra at low", role)
@@ -423,7 +423,7 @@ func TestImplementConfigReportsWhatAPersonWroteAsSet(t *testing.T) {
 		"roles.implementer.codex.model":  {"gpt-5.5", string(config.Set)},
 		"roles.implementer.codex.effort": {"medium", string(config.Default)},
 
-		"roles.advisor.model":        {"fable", string(config.Default)},
+		"roles.advisor.model":        {"opus", string(config.Default)},
 		"roles.advisor.effort":       {"high", string(config.Set)},
 		"roles.advisor.codex.model":  {"gpt-5.5", string(config.Set)},
 		"roles.advisor.codex.effort": {"medium", string(config.Default)},

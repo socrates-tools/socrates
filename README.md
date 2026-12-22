@@ -107,7 +107,7 @@ Resume on the existing change branch so the ticket statuses and branches remain 
 ### Advisor
 
 Each change also gets an advisor, which `socrates implement skill` installs beside the implementer, as an agent definition for Claude Code and a role for Codex.
-It runs on a stronger model than the implementers, `fable` on Claude Code and `gpt-6.2-astra` on Codex, both at `medium` effort, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
+It runs on a stronger model than the implementers, `opus` at `xhigh` effort on Claude Code and `gpt-6.2-astra` at `medium` effort on Codex, and you change them in `roles.advisor` in `~/.socrates/implement/config.yaml`.
 `socrates implement configure` offers the same four settings, and rewrites the installed advisor at once without touching the implementer's files.
 It reads the change and the code and writes nothing but a rulings log beside the notes, outside the repository.
 An implementer that meets a reading the ticket, the spec and the ADRs leave open asks the advisor before it builds on a guess, and every implementer of the change gets the same ruling.

@@ -1,8 +1,8 @@
 ---
 name: socrates-advisor
 description: Answers what an implementer cannot settle from the ticket, the spec and the ADRs, reads the change and the code, and writes nothing but the rulings log.
-model: fable
-effort: medium
+model: opus
+effort: xhigh
 background: true
 tools: Read, Grep, Glob, Bash, Write
 ---

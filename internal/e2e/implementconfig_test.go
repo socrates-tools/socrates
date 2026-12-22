@@ -64,8 +64,8 @@ func TestImplementConfigWithNoFileReportsEverySettingAtItsDefault(t *testing.T) 
 		"roles.implementer.codex.model":  {"", string(config.Default)},
 		"roles.implementer.codex.effort": {"medium", string(config.Default)},
 
-		"roles.advisor.model":        {"fable", string(config.Default)},
-		"roles.advisor.effort":       {"medium", string(config.Default)},
+		"roles.advisor.model":        {"opus", string(config.Default)},
+		"roles.advisor.effort":       {"xhigh", string(config.Default)},
 		"roles.advisor.codex.model":  {"gpt-6.2-astra", string(config.Default)},
 		"roles.advisor.codex.effort": {"medium", string(config.Default)},
 	}

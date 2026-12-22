@@ -25,8 +25,8 @@ const (
 
 	DefaultCodexEffort = "medium"
 
-	DefaultAdvisorModel       = "fable"
-	DefaultAdvisorEffort      = "medium"
+	DefaultAdvisorModel       = "opus"
+	DefaultAdvisorEffort      = "xhigh"
 	DefaultAdvisorCodexModel  = "gpt-6.2-astra"
 	DefaultAdvisorCodexEffort = "medium"
 )

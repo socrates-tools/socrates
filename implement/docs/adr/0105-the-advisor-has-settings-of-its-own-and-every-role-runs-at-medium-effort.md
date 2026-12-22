@@ -4,6 +4,7 @@
 - Date: 2026-12-08
 - Part of: implement-advisor
 - Amends: ADR 50, ADR 68
+- Amended by: ADR 108, which moves the Claude Code advisor's defaults to `opus` at `xhigh`
 
 ## Decision
 

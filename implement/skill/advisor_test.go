@@ -39,8 +39,8 @@ func TestTheAdvisorDefinitionAtTheDefaultsCarriesWhatTheSpecStates(t *testing.T)
 
 	for key, want := range map[string]string{
 		"name":       skill.AdvisorName,
-		"model":      "fable",
-		"effort":     "medium",
+		"model":      "opus",
+		"effort":     "xhigh",
 		"background": "true",
 		"tools":      "Read, Grep, Glob, Bash, Write",
 	} {
