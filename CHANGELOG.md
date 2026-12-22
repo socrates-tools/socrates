@@ -10,8 +10,8 @@ While the major version is `0`, a minor release may change the surface half in w
 
 ### Changed
 
-- **On Claude Code, the design, refactor, review and review-handover skills now ask a subagent on `fable` for advice** when the session is unsure of a decision, rather than Claude Code's own `/advisor`, which is deprecated and turns off in January 2027.
-  You no longer need `/advisor fable` for them, and where `fable` is not available they carry on without it.
+- **On Claude Code, the design, refactor, review and review-handover skills now ask a subagent on `opus` at `xhigh` effort for advice** when the session is unsure of a decision, rather than Claude Code's own `/advisor`, which is deprecated and turns off in January 2027.
+  You no longer need `/advisor` for them.
 - **The implement advisor on Claude Code now defaults to `opus` at `xhigh` effort** rather than `fable` at `medium`.
   A model or effort you set yourself under `roles.advisor` is kept, and Codex's advisor is unchanged.
   Set `fable` and `medium` again in `socrates implement configure` if you prefer them.

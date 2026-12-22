@@ -43,12 +43,11 @@ const CodexReviewerLaunch = `Run |socrates review begin| and |socrates review co
 const (
 	advisingHeading = "## Consulting the advisor"
 
-	advisingPreamble = `Consult a fresh subagent on |fable|, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:`
+	advisingPreamble = `Consult a fresh subagent on |opus| at |xhigh| effort, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:`
 
 	advisingMoment = "- %s"
 
 	advisingWeighed = `Give it the decision, options and files to read, and have it edit nothing.
-Without |fable|, carry on.
 Its advice is input, never an answer you record as the person's.`
 )
 

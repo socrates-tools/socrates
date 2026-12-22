@@ -209,13 +209,12 @@ Whoever cancelled it did so on purpose, so ask before starting another one.
 
 ## Consulting the advisor
 
-Consult a fresh subagent on `fable`, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
+Consult a fresh subagent on `opus` at `xhigh` effort, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
 
 - whether a finding is wrong enough to reject, because the next reviewer judges the claim.
 - whether a fix addresses the cause rather than the symptom.
 
 Give it the decision, options and files to read, and have it edit nothing.
-Without `fable`, carry on.
 Its advice is input, never an answer you record as the person's.
 
 ## Constraints

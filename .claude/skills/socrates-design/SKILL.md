@@ -211,13 +211,12 @@ Name each with what it asked, so whoever picks up the spec sees what the intervi
 
 ## Consulting the advisor
 
-Consult a fresh subagent on `fable`, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
+Consult a fresh subagent on `opus` at `xhigh` effort, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
 
 - which option to recommend on a card whose trade-off is close.
 - whether a decision meets all three ADR criteria.
 
 Give it the decision, options and files to read, and have it edit nothing.
-Without `fable`, carry on.
 Its advice is input, never an answer you record as the person's.
 
 ## Installing elsewhere
