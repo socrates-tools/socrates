@@ -8,6 +8,12 @@ While the major version is `0`, a minor release may change the surface half in w
 
 ## [Unreleased]
 
+### Changed
+
+- **On Claude Code, the design, refactor, review and review-handover skills now ask a subagent on `fable` for advice** when the session is unsure of a decision, rather than Claude Code's own `/advisor`, which is deprecated and turns off in January 2027.
+  You no longer need `/advisor fable` for them, and where `fable` is not available they carry on without it.
+  Run `socrates skill` again to install the updated skills.
+
 ## [0.13.0] - 2026-12-08
 
 ### Added

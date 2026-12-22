@@ -216,12 +216,13 @@ Whoever cancelled it did so on purpose, so ask before starting another.
 
 ## Consulting the advisor
 
-Where this session has an advisor model, which the person sets with `/advisor fable`, consult it whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
+Consult a fresh subagent on `fable`, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:
 
 - whether a finding is worth raising with whoever wrote the change, or wrong.
 
-Where none is configured, carry on without one.
-Its advice is input you weigh, never an answer you record as the person's.
+Give it the decision, options and files to read, and have it edit nothing.
+Without `fable`, carry on.
+Its advice is input, never an answer you record as the person's.
 
 ## Posting what was forwarded
 

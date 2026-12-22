@@ -43,12 +43,13 @@ const CodexReviewerLaunch = `Run |socrates review begin| and |socrates review co
 const (
 	advisingHeading = "## Consulting the advisor"
 
-	advisingPreamble = `Where this session has an advisor model, which the person sets with |/advisor fable|, consult it whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:`
+	advisingPreamble = `Consult a fresh subagent on |fable|, not a fork, whenever your confidence in a decision of your own is low or the problem is genuinely complex, such as:`
 
 	advisingMoment = "- %s"
 
-	advisingWeighed = `Where none is configured, carry on without one.
-Its advice is input you weigh, never an answer you record as the person's.`
+	advisingWeighed = `Give it the decision, options and files to read, and have it edit nothing.
+Without |fable|, carry on.
+Its advice is input, never an answer you record as the person's.`
 )
 
 const Illustration = `A decision may carry one illustration: an HTML file you write, named by path in a field of its own:
