@@ -333,12 +333,53 @@ func TestRepeatedFeedbackIsNamedAsACheckWhereMechanicalAndAGuideLineWhereAJudgem
 	)
 }
 
-func TestLandingIsAFastForwardFollowedByTheRepositorysOwnVerificationAfterEveryLanding(t *testing.T) {
+func TestLandingIsAFastForwardFollowedByTheRepositorysOwnVerification(t *testing.T) {
 	saysEach(t, landingHeading, "the overseer could resolve a conflict herself or leave two tickets that fail together unnoticed",
 		"git merge --ff-only <type>/<slug>-<ticket>",
 		"run the repository's own verification",
-		"Run it after every landing",
-		"A failure goes back to the implementer whose ticket landed last",
+	)
+}
+
+func TestOneVerificationCoversEveryTicketLandedSinceTheLastUnlessItIsQuick(t *testing.T) {
+	saysEach(t, landingHeading, "a slow suite could run once per ticket, or a quick one could wait for a batch that saves nothing",
+		"One run covers every ticket landed since the last",
+		"where it is quick, run it after each landing",
+		"otherwise run it once four tickets have landed, a free slot has only tickets waiting on a landed one, or no implementer is building",
+	)
+}
+
+func TestNothingLandsWhileTheVerificationRuns(t *testing.T) {
+	saysEach(t, landingHeading, "a ticket could be marked done by a run that read half of it",
+		"Land nothing while it runs, and read its result before you mark anything done",
+	)
+}
+
+func TestAFailureIsTracedToItsTicketAndOnlyWhatFailedRunsAgain(t *testing.T) {
+	saysEach(t, landingHeading, "a failure could go to whoever landed last, or cost another whole run",
+		"Trace a failure to the ticket that caused it, by what failed and what each ticket changed, and send it back to that implementer",
+		"run only what failed and what the failure kept from running",
+	)
+}
+
+func TestEveryHeavyCommandOfTheRunTakesOneLockOnEachPlatform(t *testing.T) {
+	saysEach(t, worktreesHeading, "two agents could load the machine at once and time out each other's tests",
+		"Every test, build and start of the app, yours included, runs under one lock",
+		"lockf -k <lock> <command>",
+		"flock -o <lock> <command>",
+		"`<lock>` is `verify.lock` beside the file `socrates implement config` prints on its first line",
+		"Never take it inside itself, which waits forever, or hold it while you read or edit",
+	)
+}
+
+func TestEachBriefCarriesTheLockAndSaysWhetherTheVerificationIsQuick(t *testing.T) {
+	saysEach(t, worktreesHeading, "an implementer could run outside the lock, or not know whether to run the whole verification",
+		"Give it the lock command too, and say whether the repository's verification is quick, about a minute or less",
+	)
+}
+
+func TestTheWholeVerificationHasPassedOnTheCodeThatIsHandedBack(t *testing.T) {
+	saysEach(t, lastReadHeading, "a fix checked only by what had failed could be the last code to land",
+		"Where a fix landed after the whole verification last ran, run it whole once more",
 	)
 }
 
@@ -369,7 +410,7 @@ func TestWhereOnlyTheOverseersOwnStatusCommitsAreMissingSheMergesThemHerself(t *
 
 func TestALandedTicketsWorktreeAndBranchAreRemovedWhicheverWayTheWorktreeWasMade(t *testing.T) {
 	saysEach(t, landingHeading, "a worktree git made could stay on disk after its ticket landed, holding a slot and its space",
-		"Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made",
+		"Once a ticket is done, remove its worktree and its branch, whichever way the worktree was made",
 		"treehouse return <worktree>",
 		"git worktree remove <worktree>",
 		"git branch -d <type>/<slug>-<ticket>",
@@ -392,15 +433,22 @@ func TestInProgressIsCommittedBeforeAHandOutAndDoneOnceATicketHasLandedAndPassed
 	saysEach(t, statusHeading, "a session resuming after a lost context could hand a ticket out twice",
 		"You are the one writer of the status table",
 		"Commit in progress before a ticket is handed out",
-		"Commit done once a ticket has landed and passed the verification",
+		"Commit done once a ticket has landed and the verification covering it has passed, in one commit for all it covered",
+		"Until then a landed ticket stays in progress",
 		"abandoned, with a reason",
 	)
 }
 
 func TestAResumedOverseerContinuesEachInProgressTicketFromItsOwnBranchWithAFreshImplementer(t *testing.T) {
 	saysEach(t, resumingHeading, "committed work could be thrown away",
-		"Hand each in-progress ticket to a fresh implementer",
+		"Hand each other in-progress ticket to a fresh implementer",
 		"continue from that ticket's own branch",
+	)
+}
+
+func TestAResumedOverseerVerifiesWhatHadLandedUncheckedRatherThanBuildingItAgain(t *testing.T) {
+	saysEach(t, resumingHeading, "a ticket that landed before the context was lost could be built twice or marked done unchecked",
+		"An in-progress ticket whose own commits the change's branch already holds has landed unchecked: run the verification over those first",
 	)
 }
 

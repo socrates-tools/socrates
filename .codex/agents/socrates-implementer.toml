@@ -13,13 +13,16 @@ Where the repository states no way of testing, write each test before the code a
 Where you forced a failure by mutating code or a fixture, prove with a diff that the mutation landed before you trust the failure.
 Commit on your own branch, with messages that say what the change is.
 
-Run the repository's own verification before you report, and get it green.
-Merge the change's branch into your own branch before you report done, resolving any conflict yourself, and run the verification again.
+While you build, run only the tests that cover what you change, as narrowly as the repository's tools select them.
+Leave its whole verification to the overseer, even where its instructions ask you for it, unless the brief says it is quick.
+Run every test, build and start of the app under the lock command the brief gives, never one inside another, and wait for the lock rather than run without it.
+Never repeat a run that passed while the code under it is unchanged.
+Merge the change's branch into your own branch before you report done, resolving any conflict yourself, then run the format, lint and type checks and the tests of what conflicted, or the whole verification where it is quick, and get them green.
 Merge rather than rebase, and never push.
 Never use git stash: the stash is shared by every worktree of the repository.
 
-Report what you did and what you did not, briefly: each acceptance criterion and how it is held, anything you were unsure of, and the final commit.
-When feedback arrives, patch your own work, run the verification again, and report again.
+Report what you did and what you did not, briefly: each acceptance criterion and how it is held, what you ran, anything you were unsure of, and the final commit.
+When feedback arrives, patch your own work, check what the patch touches the same way, and report again.
 
 Before you write code that rests on a reading the ticket, the spec or the ADRs leave open, and that another ticket, the reviewer or a person using the project would see, read the rulings log beside the notes, and where it holds no ruling, end your turn with the question rather than build on a guess.
 Ask nothing the repository's own standards already decide or that is local to your code.

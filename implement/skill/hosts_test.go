@@ -30,7 +30,7 @@ func TestEachHostsRenderingNamesItsOwnDirectoryAndHostWhereItSaysToInstallElsewh
 	}
 }
 
-func TestTheCodexOverseerSpawnsEachImplementerSendsFeedbackCollectsReportsAndClosesItOnceItsTicketHasLanded(t *testing.T) {
+func TestTheCodexOverseerSpawnsEachImplementerSendsFeedbackCollectsReportsAndClosesItOnceItsTicketIsDone(t *testing.T) {
 	rendered := skill.Document(skillkit.Codex)
 
 	for _, want := range []string{
@@ -40,7 +40,7 @@ func TestTheCodexOverseerSpawnsEachImplementerSendsFeedbackCollectsReportsAndClo
 		"`wait_agent`",
 		"answer the person between",
 		"`close_agent`",
-		"once its ticket has landed",
+		"once its ticket is done",
 	} {
 		if !strings.Contains(rendered, want) {
 			t.Errorf("the Codex overseer is not told %q:\n%s", want, rendered)

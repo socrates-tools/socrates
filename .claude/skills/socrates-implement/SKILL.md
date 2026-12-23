@@ -42,7 +42,7 @@ Read the settings with `socrates implement config` at the start of every run.
 The `socrates-implementer` agent definition carries the implementer's model and effort, so pass neither.
 Where `socrates-implementer` or `socrates-advisor` is not an agent you can start, tell the person to run `socrates implement skill` and start nothing.
 
-Before the first hand-out, have one fresh subagent, not a fork of this session, read the code the change touches and write notes to `<notes>/<slug>.md`: where things live, the names the shared surfaces will use, and how the repository verifies.
+Before the first hand-out, have one fresh subagent, not a fork of this session, read the code the change touches and write notes to `<notes>/<slug>.md`: where things live, the names the shared surfaces will use, how the repository verifies and about how long that takes.
 `<notes>` is the `notes/` directory beside the file `socrates implement config` prints on its first line, `~/.socrates/implement/notes/` by default, outside the repository.
 The notes open with the commit they were read at, so a resumed run knows what may have moved since.
 You write no notes yourself, and a resumed run reads the notes already there.
@@ -97,6 +97,15 @@ The branch is a sibling of the change's branch rather than a child.
 
 Run the implementer in the background, as the `socrates-implementer` agent, so you stay free to talk to the person.
 Brief it with pointers rather than a paraphrase: its worktree, its branch, the change's branch, its ticket, the notes, the rulings log beside the notes, the spec and ADRs the ticket rests on, and `VISION.md` where there is one.
+Give it the lock command too, and say whether the repository's verification is quick, about a minute or less.
+
+Every test, build and start of the app, yours included, runs under one lock, so no two load the machine at once:
+
+    lockf -k <lock> <command>     on macOS
+    flock -o <lock> <command>     on Linux
+
+`<lock>` is `verify.lock` beside the file `socrates implement config` prints on its first line.
+Never take it inside itself, which waits forever, or hold it while you read or edit.
 
 ## The advisor
 
@@ -137,12 +146,18 @@ Land one ticket at a time, by fast-forward, from the person's own checkout on th
 
     git merge --ff-only <type>/<slug>-<ticket>
 
-Then run the repository's own verification, the command its instructions name, on the change's branch.
+Then run the repository's own verification, the command its instructions name, on the change's branch, under the lock.
 Run it in the background, so you stay free to talk to the person while it runs, as the implementers do.
-Run it after every landing, so two tickets that pass alone but fail together are caught at the landing that broke them.
-A failure goes back to the implementer whose ticket landed last, which patches its own branch and reports again, and you land that the same way.
+One run covers every ticket landed since the last:
 
-Once a ticket's landing has passed, remove its worktree and its branch, whichever way the worktree was made, to free its space and its pool slot.
+- where it is quick, run it after each landing;
+- otherwise run it once four tickets have landed, a free slot has only tickets waiting on a landed one, or no implementer is building.
+
+Land nothing while it runs, and read its result before you mark anything done.
+Trace a failure to the ticket that caused it, by what failed and what each ticket changed, and send it back to that implementer, which patches its own branch and reports again.
+Land that the same way, then run only what failed and what the failure kept from running.
+
+Once a ticket is done, remove its worktree and its branch, whichever way the worktree was made, to free its space and its pool slot.
 This is retiring a worktree:
 
 - leased from `treehouse`: `treehouse return <worktree>`;
@@ -164,14 +179,16 @@ Any other new commit on the change's branch goes back to the implementer to merg
 
 You are the one writer of the status table in the main ticket, and you commit each change to it on the change's branch.
 Commit in progress before a ticket is handed out, so a session resuming after you lose your context hands nothing out twice.
-Commit done once a ticket has landed and passed the verification.
+Commit done once a ticket has landed and the verification covering it has passed, in one commit for all it covered.
+Until then a landed ticket stays in progress.
 Commit abandoned, with a reason beside it, where building a ticket turns out to be wrong, and in the same commit give every ticket it blocked its blockers in its place.
 A status commit touches the main ticket and nothing else, and its message says what moved, as in `2.1 done, 3.2 in progress`.
 
 ## Resuming
 
 Where the change's branch exists already, read the main ticket's table rather than starting over.
-Hand each in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, in the worktree its branch is already checked out in, which `git worktree list` names, where there is one.
+An in-progress ticket whose own commits the change's branch already holds has landed unchecked: run the verification over those first.
+Hand each other in-progress ticket to a fresh implementer, briefed to continue from that ticket's own branch, in the worktree its branch is already checked out in, which `git worktree list` names, where there is one.
 Retire the worktree of every done ticket that a lost context left behind.
 Then carry on from the frontier.
 
@@ -209,6 +226,7 @@ Record a response to every finding with `socrates review respond --finding <id>`
 Then run `socrates review continue --wait` the same way.
 A first round that ended clean has no second round, and its story shortfalls still go to the one implementer.
 Where the review cannot begin or ends escalated or failed, start no further run and hand back anyway, with the refusal or the failure it gave.
+Where a fix landed after the whole verification last ran, run it whole once more, so the code you hand back has passed it.
 Then retire every worktree still on a branch of the change, the one fresh implementer's included, and check that `git worktree list` names none.
 
 Hand back in the terminal:
