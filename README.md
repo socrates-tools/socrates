@@ -80,7 +80,8 @@ Commit them.
 ## Implement
 
 Run `/socrates-implement` once the tickets are committed.
-It builds each ticket in a worktree of its own, reviews it, lands it on a branch such as `feature/<slug>`, and runs your repository's verification after every landing.
+It builds each ticket in a worktree of its own, reviews it, lands it on a branch such as `feature/<slug>`, and runs your repository's verification over what has landed.
+Where that verification takes minutes, one run covers several tickets, and no two agents run tests, builds or the app at the same time.
 Keep talking to it while it works: it only asks you what code cannot settle.
 Nothing is pushed.
 
