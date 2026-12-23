@@ -21,7 +21,7 @@ The lock is `lockf` on macOS and `flock` on Linux: both wait, return the command
 This replaces what the socrates-implement spec asked for: the whole verification by each implementer before its report, and again on the change's branch after every landing, so that two tickets that pass alone but fail together are caught at the landing that broke them.
 Where one verification takes five to ten minutes and four implementers run, those rules had several whole suites running at once.
 Tests timed out under the load, and each false failure led to another run.
-The person objected in their words: "please make sure no two agents are running full tests at the same time", and "don't you think that's a waste of resources and stupid".
+The person asked for no two whole suites at once, and for no repeated runs that tell nothing new.
 
 What is given up is that a failure no longer names its ticket: the overseer traces it among the few that landed together.
 A ticket cut from the change's branch may also rest on a landing not yet checked.
